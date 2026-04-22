@@ -9,7 +9,7 @@ Tushare 股票列表获取脚本
     python3 scripts/fetch_tushare_stock_list.py
 
 环境要求：
-    - 需要在 .env 中配置 TUSHARE_TOKEN
+    - 需要在 `local/config.json` 或系统环境变量中配置 TUSHARE_TOKEN
     - 需要安装 tushare: pip install tushare
     - 账号积分要求：
         * A股/港股：2000积分
@@ -31,10 +31,11 @@ from datetime import datetime
 from typing import Optional
 
 import pandas as pd
-from dotenv import load_dotenv
 
 # 添加项目根目录到路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from src.config import setup_env
 
 try:
     import tushare as ts
@@ -45,7 +46,7 @@ except ImportError:
 
 
 # 配置
-load_dotenv()
+setup_env()
 
 TUSHARE_TOKEN = os.getenv('TUSHARE_TOKEN')
 OUTPUT_DIR = Path(__file__).parent.parent / "data"
@@ -63,7 +64,7 @@ def get_tushare_api() -> Optional[ts.pro_api]:
     """
     if not TUSHARE_TOKEN:
         print("[错误] 未找到 TUSHARE_TOKEN")
-        print("请在 .env 文件中配置: TUSHARE_TOKEN=你的token")
+        print("请在 local/config.json 或系统环境变量中配置: TUSHARE_TOKEN=你的token")
         return None
 
     try:

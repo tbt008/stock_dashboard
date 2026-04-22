@@ -24,8 +24,8 @@
     ],
     "extraResources": [
       {
-        "from": "../../.env.example",
-        "to": ".env.example"
+        "from": "../../config.example.json",
+        "to": "config.example.json"
       },
       {
         "from": "../../dist/backend/stock_analysis",

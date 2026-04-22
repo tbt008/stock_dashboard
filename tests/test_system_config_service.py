@@ -796,7 +796,7 @@ class SystemConfigServiceTestCase(unittest.TestCase):
         run_warning = next(
             warning
             for warning in response["warnings"]
-            if "RUN_IMMEDIATELY 已写入 .env" in warning
+            if "RUN_IMMEDIATELY 已写入配置文件" in warning
         )
         schedule_warning = next(
             warning

@@ -17,12 +17,14 @@ function createDeferred<T>() {
 }
 
 const {
+  mockGetAvailability,
   mockGetSkills,
   mockDeleteChatSession,
   mockSendChat,
   mockDownloadSession,
   mockFormatSessionAsMarkdown,
 } = vi.hoisted(() => ({
+  mockGetAvailability: vi.fn(),
   mockGetSkills: vi.fn(),
   mockDeleteChatSession: vi.fn(),
   mockSendChat: vi.fn(),
@@ -62,6 +64,7 @@ const mockStoreState = {
 
 vi.mock('../../api/agent', () => ({
   agentApi: {
+    getAvailability: mockGetAvailability,
     getSkills: mockGetSkills,
     deleteChatSession: mockDeleteChatSession,
     sendChat: mockSendChat,
@@ -139,6 +142,7 @@ beforeEach(() => {
       last_active: '2026-03-15T09:05:00Z',
     },
   ];
+  mockGetAvailability.mockResolvedValue({ enabled: true });
   mockGetSkills.mockResolvedValue({
     skills: [
       { id: 'bull_trend', name: '趋势分析', description: '测试技能' },
@@ -152,6 +156,21 @@ beforeEach(() => {
 });
 
 describe('ChatPage', () => {
+  it('shows a setup prompt instead of loading skills when agent mode is unavailable', async () => {
+    mockGetAvailability.mockResolvedValue({ enabled: false });
+
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <ChatPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Agent 模式未开启' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '去系统设置开启' })).toHaveAttribute('href', '/settings');
+    expect(mockGetSkills).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+  });
+
   it('renders a fixed workspace shell with independent session and message viewports', async () => {
     render(
       <MemoryRouter initialEntries={['/chat']}>

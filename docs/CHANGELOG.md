@@ -9,9 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 本地持久化配置默认从根目录 `.env` 切换为 `local/config.json`，桌面端示例与配置导入导出同步适配 JSON，同时保留旧 `.env` 路径兼容兜底。
+- [改进] `/monitor` 盯盘页分时主图扩展到接近半屏的盯盘布局，补充成交额、均价偏离、接口耗时等盘中信息，并修正自动补全代码走错市场导致的慢加载问题。
+- [修复] 问股页现在会先探测 Agent 能力状态；当 Agent 模式未开启时，页面直接展示设置引导并禁用发送，避免进入功能后才弹出错误告警。
+- [新功能] WebUI 新增 `/monitor` 动态盯盘页，支持分时、1 分、5 分、日线、周线切换，并展示实时走势解读、量能观察与支撑压力位。
+- [改进] `/monitor` 盯盘页现接入真实行情 API，后端新增 `GET /api/v1/stocks/{code}/monitor` 聚合实时行情、分钟级图表与日/周线数据。
+- [改进] `/monitor` 的 A 股盯盘数据源现优先切换为东方财富系免费接口，分钟线优先 `efinance`，失败后回退 `akshare`。
+- [修复] `/monitor` 的 A 股分钟线在东方财富链路连续失败时，现会自动回退到 YFinance 分钟数据，避免接口直接返回 500。
+- [改进] `/monitor` 盯盘页现会并发请求 `/quote` 与 `/monitor`，优先显示先返回的实时行情；A 股东财 quote 源也改为并发抢首个可用结果。
+
 - [鏀硅繘] 灏?WebUI / FastAPI 榛樿鏈嶅姟绔彛缁熶竴浠?`8000` 璋冩暣涓?`8050`锛屽苟鍚屾妗岄潰绔€丏ocker銆佹祴璇曚笌鏂囨。銆?
 - [鏂板姛鑳絔 鏂板 `scripts/build-linux-release.ps1`銆乣scripts/install_linux_release.sh`銆乣scripts/start_linux_release.sh`锛屾敮鎸佷粠鏈湴宸ヤ綔鍖烘墦鍑?Linux 鍙戝竷鍖呭苟鍦ㄦ湇鍔″櫒瑙ｅ帇鍚庣洿鎺ュ畨瑁呰繍琛?
 - [鏂板姛鑳絔 鏂板 `scripts/run_with_hermes_codex.py`锛屽彲灏嗕粨搴撳唴 `hermes-agent-main` 浣滀负鏈湴 Hermes OpenAI 鍏煎 sidecar 鍚姩锛屽苟閫氳繃 Codex / Responses 閫傞厤閾捐矾椹卞姩 `daily_stock_analysis-main` 涓诲垎鏋愭祦绋?
+- [改进] Agent 问股 API 现改为通过 `hermes-agent-main` 执行底层 loop，保留现有系统提示词，并通过本地内部工具桥接复用 DSA 的行情、K 线、技术分析与新闻搜索工具
 <!-- 鏂版潯鐩牸寮忥細- [绫诲瀷] 鎻忚堪锛堢被鍨嬪彇鍊硷細鏂板姛鑳?鏀硅繘/淇/鏂囨。/娴嬭瘯/chore锛?->
 <!-- 姣忔潯鐙珛涓€琛岃拷鍔犲埌鏈鏈熬锛屾棤闇€鍒嗙被鏍囬锛屽悎骞舵椂鍐茬獊鏈€灏?-->
 

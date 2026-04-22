@@ -20,6 +20,8 @@ from api.v1.schemas.stocks import (
     ExtractFromImageResponse,
     ExtractItem,
     KLineData,
+    StockMonitorPoint,
+    StockMonitorResponse,
     StockHistoryResponse,
     StockQuote,
 )
@@ -386,4 +388,72 @@ def get_stock_history(
                 "error": "internal_error",
                 "message": f"获取历史行情失败: {str(e)}"
             }
+        )
+
+
+@router.get(
+    "/{stock_code}/monitor",
+    response_model=StockMonitorResponse,
+    responses={
+        200: {"description": "盯盘聚合数据"},
+        422: {"description": "不支持的粒度参数", "model": ErrorResponse},
+        500: {"description": "服务器错误", "model": ErrorResponse},
+    },
+    summary="获取股票盯盘数据",
+    description="获取指定股票的实时行情与分时/分钟/日线/周线图表数据。",
+)
+def get_stock_monitor(
+    stock_code: str,
+    granularity: str = Query("time", pattern="^(time|1m|5m|day|week)$", description="盯盘粒度"),
+) -> StockMonitorResponse:
+    try:
+        service = StockService()
+        result = service.get_monitor_data(stock_code=stock_code, granularity=granularity)
+
+        quote_payload = result.get("quote")
+        quote = None
+        if quote_payload is not None:
+            quote = StockQuote(
+                stock_code=quote_payload.get("stock_code", stock_code),
+                stock_name=quote_payload.get("stock_name"),
+                current_price=quote_payload.get("current_price", 0.0),
+                change=quote_payload.get("change"),
+                change_percent=quote_payload.get("change_percent"),
+                open=quote_payload.get("open"),
+                high=quote_payload.get("high"),
+                low=quote_payload.get("low"),
+                prev_close=quote_payload.get("prev_close"),
+                volume=quote_payload.get("volume"),
+                amount=quote_payload.get("amount"),
+                update_time=quote_payload.get("update_time"),
+            )
+
+        points = [StockMonitorPoint(**item) for item in result.get("data", [])]
+
+        return StockMonitorResponse(
+            stock_code=result.get("stock_code", stock_code),
+            stock_name=result.get("stock_name"),
+            market=result.get("market", ""),
+            granularity=result.get("granularity", granularity),
+            source=result.get("source"),
+            quote=quote,
+            data=points,
+            update_time=result.get("update_time"),
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "unsupported_granularity",
+                "message": str(e),
+            },
+        )
+    except Exception as e:
+        logger.error(f"获取盯盘数据失败: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "internal_error",
+                "message": f"获取盯盘数据失败: {str(e)}",
+            },
         )

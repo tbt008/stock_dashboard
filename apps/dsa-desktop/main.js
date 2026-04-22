@@ -17,11 +17,11 @@ function resolveWindowBackgroundColor() {
 const isWindows = process.platform === 'win32';
 const appRootDev = path.resolve(__dirname, '..', '..');
 
-function resolveEnvExamplePath() {
+function resolveConfigExamplePath() {
   if (app.isPackaged) {
-    return path.join(process.resourcesPath, '.env.example');
+    return path.join(process.resourcesPath, 'config.example.json');
   }
-  return path.join(appRootDev, '.env.example');
+  return path.join(appRootDev, 'config.example.json');
 }
 
 function resolveAppDir() {
@@ -89,18 +89,18 @@ function resolvePythonPath() {
   return process.env.DSA_PYTHON || 'python';
 }
 
-function ensureEnvFile(envPath) {
-  if (fs.existsSync(envPath)) {
+function ensureConfigFile(configPath) {
+  if (fs.existsSync(configPath)) {
     return;
   }
 
-  const envExample = resolveEnvExamplePath();
-  if (fs.existsSync(envExample)) {
-    fs.copyFileSync(envExample, envPath);
+  const configExample = resolveConfigExamplePath();
+  if (fs.existsSync(configExample)) {
+    fs.copyFileSync(configExample, configPath);
     return;
   }
 
-  fs.writeFileSync(envPath, '# Configure your API keys and stock list here.\n', 'utf-8');
+  fs.writeFileSync(configPath, '{\n  "STOCK_LIST": "600519"\n}\n', 'utf-8');
 }
 
 function findAvailablePort(startPort = 8050, endPort = 8150) {
@@ -283,7 +283,7 @@ function waitForHealth(
   });
 }
 
-function startBackend({ port, envFile, dbPath, logDir }) {
+function startBackend({ port, configFile, dbPath, logDir }) {
   const backendPath = resolveBackendPath();
   backendStartError = null;
   const launchStartedAt = Date.now();
@@ -291,7 +291,7 @@ function startBackend({ port, envFile, dbPath, logDir }) {
   const env = {
     ...process.env,
     DSA_DESKTOP_MODE: 'true',
-    ENV_FILE: envFile,
+    CONFIG_FILE: configFile,
     DATABASE_PATH: dbPath,
     LOG_DIR: logDir,
     PYTHONUTF8: '1',
@@ -453,9 +453,9 @@ async function createWindow() {
   });
 
   const appDir = resolveAppDir();
-  const envPath = path.join(appDir, '.env');
-  ensureEnvFile(envPath);
-  logStartup(`Env file ready: ${envPath}`);
+  const configPath = path.join(appDir, 'config.json');
+  ensureConfigFile(configPath);
+  logStartup(`Config file ready: ${configPath}`);
 
   const portFindStartedAt = Date.now();
   const port = await findAvailablePort(8050, 8150);
@@ -466,7 +466,7 @@ async function createWindow() {
   const logDir = path.join(appDir, 'logs');
 
   try {
-    const launchInfo = startBackend({ port, envFile: envPath, dbPath, logDir });
+    const launchInfo = startBackend({ port, configFile: configPath, dbPath, logDir });
     logStartup(`Backend launch mode=${launchInfo.mode}`);
     logStartup(`Backend launch command=${launchInfo.command}`);
     logStartup(`Backend launch cwd=${launchInfo.cwd}`);

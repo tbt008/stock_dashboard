@@ -17,9 +17,13 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple
 from urllib.parse import urlparse
-from dotenv import load_dotenv, dotenv_values
 from dataclasses import dataclass, field
 
+from src.core.config_storage import (
+    get_active_persisted_config_path,
+    load_persisted_config_into_environment,
+    read_persisted_config_map,
+)
 from src.report_language import (
     is_supported_report_language_value,
     normalize_report_language,
@@ -399,22 +403,17 @@ def get_effective_agent_models_to_try(config: "Config") -> List[str]:
 
 def setup_env(override: bool = False):
     """
-    Initialize environment variables from .env file.
+    Initialize environment variables from the persisted local config file.
 
     Args:
         override: If True, overwrite existing environment variables with values
-                  from .env file. Set to True when reloading config after updates.
-                  Default is False to preserve behavior on initial load where
-                  system environment variables take precedence.
+                  from the persisted config file. Set to True when reloading
+                  config after updates. Default is False to preserve behavior
+                  on initial load where process environment variables take
+                  precedence.
     """
     Config._capture_bootstrap_runtime_env_overrides()
-    # src/config.py -> src/ -> root
-    env_file = os.getenv("ENV_FILE")
-    if env_file:
-        env_path = Path(env_file)
-    else:
-        env_path = Path(__file__).parent.parent / '.env'
-    load_dotenv(dotenv_path=env_path, override=override)
+    load_persisted_config_into_environment(override=override)
 
 
 @dataclass
@@ -1706,24 +1705,9 @@ class Config:
 
     @classmethod
     def _get_env_file_value(cls, key: str) -> Optional[str]:
-        """Read one config key directly from the active `.env` file."""
-        env_file = os.getenv("ENV_FILE")
-        env_path = Path(env_file) if env_file else (Path(__file__).parent.parent / ".env")
-        if not env_path.exists():
-            return None
-
-        try:
-            env_values = dotenv_values(env_path)
-        except Exception as exc:  # pragma: no cover - defensive branch
-            logging.getLogger(__name__).warning(
-                "Failed to read %s while resolving %s: %s",
-                env_path,
-                key,
-                exc,
-            )
-            return None
-
-        value = env_values.get(key)
+        """Read one config key directly from the persisted local config file."""
+        config_values = read_persisted_config_map()
+        value = config_values.get(key.upper())
         if value is None:
             return None
         return str(value)
@@ -1802,7 +1786,7 @@ class Config:
             env_text = preexisting_env_value.strip()
             file_text = (file_value or "").strip()
             if file_text and env_text and env_text.lower() != file_text.lower():
-                env_file = os.getenv("ENV_FILE") or str(Path(__file__).parent.parent / ".env")
+                env_file = str(get_active_persisted_config_path())
                 logging.getLogger(__name__).warning(
                     "REPORT_LANGUAGE environment value '%s' overrides %s ('%s')",
                     preexisting_env_value,
@@ -1957,20 +1941,15 @@ class Config:
         热读取 STOCK_LIST 环境变量并更新配置中的自选股列表
         
         支持两种配置方式：
-        1. .env 文件（本地开发、定时任务模式） - 修改后下次执行自动生效
+        1. 本地持久化配置文件（默认 `local/config.json`） - 修改后下次执行自动生效
         2. 系统环境变量（GitHub Actions、Docker） - 启动时固定，运行中不变
         """
-        # 优先从 .env 文件读取最新配置，这样即使在容器环境中修改了 .env 文件，
-        # 也能获取到最新的股票列表配置
-        env_file = os.getenv("ENV_FILE")
-        env_path = Path(env_file) if env_file else (Path(__file__).parent.parent / '.env')
         stock_list_str = ''
-        if env_path.exists():
-            # 直接从 .env 文件读取最新的配置
-            env_values = dotenv_values(env_path)
-            stock_list_str = (env_values.get('STOCK_LIST') or '').strip()
+        config_values = read_persisted_config_map()
+        if config_values:
+            stock_list_str = (config_values.get('STOCK_LIST') or '').strip()
 
-        # 如果 .env 文件不存在或未配置，才尝试从系统环境变量读取
+        # 如果本地配置文件不存在或未配置，才尝试从系统环境变量读取
         if not stock_list_str:
             stock_list_str = os.getenv('STOCK_LIST', '')
 

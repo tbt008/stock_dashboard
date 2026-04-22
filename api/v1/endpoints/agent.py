@@ -6,10 +6,11 @@ Agent API endpoints.
 import asyncio
 import json
 import logging
+import secrets
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -92,6 +93,17 @@ class AgentModelsResponse(BaseModel):
     models: List[AgentModelDeployment]
 
 
+class AgentAvailabilityResponse(BaseModel):
+    enabled: bool
+
+
+@router.get("/availability", response_model=AgentAvailabilityResponse)
+async def get_agent_availability():
+    """Expose whether Agent features are currently available to the UI."""
+    config = get_config()
+    return AgentAvailabilityResponse(enabled=config.is_agent_available())
+
+
 @router.get("/models", response_model=AgentModelsResponse)
 async def get_agent_models():
     """Get configured Agent model deployments for frontend selection."""
@@ -146,7 +158,7 @@ async def get_strategies():
     )
 
 @router.post("/chat", response_model=ChatResponse)
-async def agent_chat(request: ChatRequest):
+async def agent_chat(request: ChatRequest, http_request: Request):
     """
     Chat with the AI Agent.
     """
@@ -160,6 +172,7 @@ async def agent_chat(request: ChatRequest):
     try:
         skills = request.effective_skills
         executor = _build_executor(config, skills or None)
+        executor._dsa_api_base_url = _resolve_dsa_api_base_url(config, http_request)
 
         # Pass explicit skills into context for the orchestrator.
         # Direct assignment so caller-provided skills always take precedence
@@ -272,8 +285,70 @@ async def send_chat_to_notification(request: SendChatRequest):
 
 def _build_executor(config, skills: Optional[List[str]] = None):
     """Build and return a configured AgentExecutor (sync helper)."""
-    from src.agent.factory import build_agent_executor
-    return build_agent_executor(config, skills=skills)
+    from src.agent.factory import get_tool_registry, resolve_skill_prompt_state
+    from src.agent.hermes_chat_executor import HermesAgentExecutor
+
+    registry = get_tool_registry()
+    prompt_state = resolve_skill_prompt_state(config, skills=skills)
+
+    return HermesAgentExecutor(
+        tool_registry=registry,
+        llm_adapter=None,
+        skill_instructions=prompt_state.skill_instructions,
+        default_skill_policy=prompt_state.default_skill_policy,
+        use_legacy_default_prompt=prompt_state.use_legacy_default_prompt,
+        max_steps=getattr(config, "agent_max_steps", 10),
+        timeout_seconds=getattr(config, "agent_orchestrator_timeout_s", 0),
+        config=config,
+        dsa_api_base_url=_resolve_dsa_api_base_url(config),
+    )
+
+
+def _resolve_dsa_api_base_url(config, request: Optional[Request] = None) -> str:
+    if request is not None:
+        return str(request.base_url).rstrip("/")
+
+    host = getattr(config, "webui_host", "127.0.0.1") or "127.0.0.1"
+    if host in {"0.0.0.0", "localhost"}:
+        host = "127.0.0.1"
+    port = int(getattr(config, "webui_port", 8050) or 8050)
+    return f"http://{host}:{port}"
+
+
+class InternalToolRequest(BaseModel):
+    tool: str
+    arguments: Dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/internal/tools/execute", include_in_schema=False)
+async def execute_internal_tool(
+    payload: InternalToolRequest,
+    x_dsa_hermes_token: Optional[str] = Header(default=None),
+):
+    from src.agent.factory import get_tool_registry
+    from src.agent.hermes_sidecar import get_tool_token
+    from src.agent.runner import serialize_tool_result
+
+    expected = get_tool_token()
+    if not x_dsa_hermes_token or not secrets.compare_digest(x_dsa_hermes_token, expected):
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    registry = get_tool_registry()
+
+    def _run_tool():
+        result = registry.execute(payload.tool, **(payload.arguments or {}))
+        serialized = serialize_tool_result(result)
+        try:
+            return json.loads(serialized)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return serialized
+
+    try:
+        result = await asyncio.to_thread(_run_tool)
+        return {"success": True, "result": result}
+    except Exception as exc:
+        logger.warning("Hermes internal tool execution failed: %s", exc, exc_info=True)
+        return {"success": False, "error": str(exc)}
 
 
 async def _run_research_in_background(
@@ -371,7 +446,7 @@ async def agent_research(request: ResearchRequest):
 
 
 @router.post("/chat/stream")
-async def agent_chat_stream(request: ChatRequest):
+async def agent_chat_stream(request: ChatRequest, http_request: Request):
     """
     Chat with the AI Agent, streaming progress via SSE.
     Each SSE event is a JSON object with a 'type' field:
@@ -407,6 +482,7 @@ async def agent_chat_stream(request: ChatRequest):
     def run_sync():
         try:
             executor = _build_executor(config, skills or None)
+            executor._dsa_api_base_url = _resolve_dsa_api_base_url(config, http_request)
             result = executor.chat(
                 message=request.message,
                 session_id=session_id,

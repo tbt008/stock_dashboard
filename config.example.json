@@ -1,0 +1,9 @@
+{
+  "STOCK_LIST": "600519",
+  "WEBUI_AUTO_BUILD": "false",
+  "ADMIN_AUTH_ENABLED": "false",
+  "SCHEDULE_ENABLED": "false",
+  "RUN_IMMEDIATELY": "false",
+  "REPORT_LANGUAGE": "zh",
+  "REPORT_TYPE": "simple"
+}

@@ -76,6 +76,33 @@ class KLineData(BaseModel):
         }
 
 
+class StockMonitorPoint(BaseModel):
+    """盯盘图表数据点"""
+
+    timestamp: str = Field(..., description="时间戳")
+    label: str = Field(..., description="图表显示标签")
+    open: float = Field(..., description="开盘价")
+    high: float = Field(..., description="最高价")
+    low: float = Field(..., description="最低价")
+    close: float = Field(..., description="收盘/现价")
+    volume: Optional[float] = Field(None, description="成交量")
+    amount: Optional[float] = Field(None, description="成交额")
+    average: Optional[float] = Field(None, description="均价/均线")
+
+
+class StockMonitorResponse(BaseModel):
+    """盯盘聚合响应"""
+
+    stock_code: str = Field(..., description="股票代码")
+    stock_name: Optional[str] = Field(None, description="股票名称")
+    market: str = Field(..., description="市场标识")
+    granularity: str = Field(..., description="周期粒度")
+    source: Optional[str] = Field(None, description="主数据源")
+    quote: Optional[StockQuote] = Field(None, description="实时行情")
+    data: List[StockMonitorPoint] = Field(default_factory=list, description="图表数据")
+    update_time: Optional[str] = Field(None, description="更新时间")
+
+
 class ExtractItem(BaseModel):
     """单条提取结果（代码、名称、置信度）"""
 

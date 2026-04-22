@@ -25,8 +25,11 @@ import os
 from pathlib import Path
 from typing import Dict, Optional
 
-from dotenv import dotenv_values
 from src.config import setup_env
+from src.core.config_storage import (
+    get_active_persisted_config_path,
+    read_persisted_config_map,
+)
 
 _INITIAL_PROCESS_ENV = dict(os.environ)
 setup_env()
@@ -60,28 +63,21 @@ _RUNTIME_ENV_FILE_KEYS = set()
 
 
 def _get_active_env_path() -> Path:
-    env_file = os.getenv("ENV_FILE")
-    if env_file:
-        return Path(env_file)
-    return Path(__file__).resolve().parent / ".env"
+    return get_active_persisted_config_path()
 
 
 def _read_active_env_values() -> Optional[Dict[str, str]]:
-    env_path = _get_active_env_path()
-    if not env_path.exists():
+    config_path = _get_active_env_path()
+    if not config_path.exists():
         return {}
 
     try:
-        values = dotenv_values(env_path)
+        values = read_persisted_config_map(config_path)
     except Exception as exc:  # pragma: no cover - defensive branch
-        logger.warning("读取配置文件 %s 失败，继续沿用当前环境变量: %s", env_path, exc)
+        logger.warning("读取配置文件 %s 失败，继续沿用当前环境变量: %s", config_path, exc)
         return None
 
-    return {
-        str(key): "" if value is None else str(value)
-        for key, value in values.items()
-        if key is not None
-    }
+    return values
 
 
 _ACTIVE_ENV_FILE_VALUES = _read_active_env_values() or {}
@@ -95,7 +91,7 @@ _env_bootstrapped = True
 
 
 def _bootstrap_environment() -> None:
-    """Load .env and apply optional local proxy settings.
+    """Load persisted config and apply optional local proxy settings.
 
     Guarded to be idempotent so it can safely be called from lazy-import
     paths used by API / bot consumers.
@@ -180,7 +176,7 @@ def __getattr__(name: str):
 
 
 def _reload_env_file_values_preserving_overrides() -> None:
-    """Refresh `.env`-managed env vars without clobbering process env overrides."""
+    """Refresh persisted-config values without clobbering process env overrides."""
     global _RUNTIME_ENV_FILE_KEYS
 
     latest_values = _read_active_env_values()

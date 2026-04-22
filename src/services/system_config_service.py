@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""System configuration service for `.env` based settings."""
+"""System configuration service for persisted local config settings."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class ConfigConflictError(Exception):
 
 
 class ConfigImportError(Exception):
-    """Raised when an imported `.env` payload is invalid."""
+    """Raised when an imported config payload is invalid."""
 
     def __init__(self, message: str):
         super().__init__(message)
@@ -197,7 +197,7 @@ class SystemConfigService:
         }
 
     def validate(self, items: Sequence[Dict[str, str]], mask_token: str = "******") -> Dict[str, Any]:
-        """Validate submitted items without writing to `.env`."""
+        """Validate submitted items without writing to the persisted config."""
         issues = self._collect_issues(items=items, mask_token=mask_token)
         valid = not any(issue["severity"] == "error" for issue in issues)
         return {
@@ -206,7 +206,7 @@ class SystemConfigService:
         }
 
     def export_desktop_env(self) -> Dict[str, Any]:
-        """Return the raw active `.env` content for desktop-only backup."""
+        """Return the raw active config content for desktop-only backup."""
         if self._manager.env_path.exists():
             content = self._manager.env_path.read_text(encoding="utf-8")
         else:
@@ -225,7 +225,7 @@ class SystemConfigService:
         content: str,
         reload_now: bool = True,
     ) -> Dict[str, Any]:
-        """Merge imported `.env` assignments into the active config."""
+        """Merge imported config assignments into the active config."""
         current_version = self._manager.get_config_version()
         if current_version != config_version:
             raise ConfigConflictError(current_version=current_version)
@@ -501,7 +501,7 @@ class SystemConfigService:
         mask_token: str = "******",
         reload_now: bool = True,
     ) -> Dict[str, Any]:
-        """Validate and persist updates into `.env`, then reload runtime config."""
+        """Validate and persist updates into the config file, then reload runtime config."""
         current_version = self._manager.get_config_version()
         if current_version != config_version:
             raise ConfigConflictError(current_version=current_version)
@@ -610,7 +610,7 @@ class SystemConfigService:
             else:
                 warnings.append(
                     (
-                        f"MAX_WORKERS={max_workers} 已写入 .env，但本次未触发运行时重载"
+                        f"MAX_WORKERS={max_workers} 已写入配置文件，但本次未触发运行时重载"
                         "（reload_now=false）；重载后才会应用。"
                     )
                 )
@@ -621,7 +621,7 @@ class SystemConfigService:
         if startup_only_run_keys:
             warnings.append(
                 (
-                    f"{', '.join(sorted(startup_only_run_keys))} 已写入 .env。"
+                    f"{', '.join(sorted(startup_only_run_keys))} 已写入配置文件。"
                     "它属于启动期单次运行配置：当前已运行的 WebUI/API 进程不会因为本次保存立即触发分析；"
                     "请重启当前进程后，在非 schedule 模式下按新值生效。"
                 )
@@ -635,7 +635,7 @@ class SystemConfigService:
         if startup_only_schedule_keys:
             warnings.append(
                 (
-                    f"{', '.join(sorted(startup_only_schedule_keys))} 已写入 .env。"
+                    f"{', '.join(sorted(startup_only_schedule_keys))} 已写入配置文件。"
                     "这些属于启动期调度配置：当前已运行的 WebUI/API 进程不会因为本次保存立即触发分析，"
                     "也不会自动重建 scheduler；请重启当前进程，并以 schedule 模式重新启动后生效。"
                 )
@@ -657,10 +657,28 @@ class SystemConfigService:
 
     @staticmethod
     def _parse_imported_env_content(content: str) -> List[Dict[str, str]]:
-        """Parse raw `.env` text into update items using current dotenv semantics."""
+        """Parse raw JSON or legacy env text into update items."""
         normalized_content = content.replace("\ufeff", "")
         if not normalized_content.strip():
-            raise ConfigImportError("未识别到有效 .env 配置")
+            raise ConfigImportError("未识别到有效配置")
+
+        try:
+            parsed_json = json.loads(normalized_content)
+        except json.JSONDecodeError:
+            parsed_json = None
+
+        if isinstance(parsed_json, dict):
+            updates: List[Dict[str, str]] = []
+            for key, value in parsed_json.items():
+                updates.append(
+                    {
+                        "key": str(key).upper(),
+                        "value": "" if value is None else str(value),
+                    }
+                )
+            if not updates:
+                raise ConfigImportError("未识别到有效配置")
+            return updates
 
         from dotenv import dotenv_values
 
@@ -677,7 +695,7 @@ class SystemConfigService:
             )
 
         if not updates:
-            raise ConfigImportError("未识别到有效 .env 配置")
+            raise ConfigImportError("未识别到有效配置")
 
         return updates
 
@@ -858,7 +876,7 @@ class SystemConfigService:
 
     @staticmethod
     def _normalize_value_for_storage(value: str, field_schema: Dict[str, Any]) -> str:
-        """Normalize submitted values before persisting to the single-line .env file."""
+        """Normalize submitted values before persisting to the flat config file."""
         if field_schema.get("data_type", "string") != "json":
             return value
 

@@ -8,10 +8,12 @@
 
 ### 1. 配置 Token
 
-在项目根目录的 `.env` 文件中添加 Tushare Token：
+在项目根目录的 `local/config.json` 文件中添加 Tushare Token：
 
 ```bash
-TUSHARE_TOKEN=你的tushare_token
+{
+  "TUSHARE_TOKEN": "你的tushare_token"
+}
 ```
 
 > 获取 Token：访问 [Tushare Pro](https://tushare.pro/weborder/#/login) 注册并获取
@@ -117,7 +119,7 @@ python3 scripts/generate_index_from_csv.py         # 确认后生成
 ## 常见问题
 
 ### Q: 提示"未找到 TUSHARE_TOKEN"？
-**A**: 请在 `.env` 文件中配置 `TUSHARE_TOKEN=你的token`
+**A**: 请在 `local/config.json` 文件或系统环境变量中配置 `TUSHARE_TOKEN`
 
 ### Q: 提示"账号积分不足"？
 **A**:

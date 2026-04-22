@@ -34,6 +34,10 @@ export interface SkillsResponse {
   default_skill_id: string;
 }
 
+export interface AgentAvailabilityResponse {
+  enabled: boolean;
+}
+
 export interface ChatSessionItem {
   session_id: string;
   title: string;
@@ -50,6 +54,10 @@ export interface ChatSessionMessage {
 }
 
 export const agentApi = {
+  async getAvailability(): Promise<AgentAvailabilityResponse> {
+    const response = await apiClient.get<AgentAvailabilityResponse>('/api/v1/agent/availability');
+    return response.data;
+  },
   async chat(payload: ChatRequest): Promise<ChatResponse> {
     const response = await apiClient.post<ChatResponse>('/api/v1/agent/chat', payload, {
       timeout: 120000,

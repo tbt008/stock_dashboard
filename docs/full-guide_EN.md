@@ -267,6 +267,8 @@ Default schedule: Every weekday at **18:00 (Beijing Time)** automatic execution.
 
 > **Behavior Notes:**
 > - **A-shares**: Returns aggregated capabilities by `valuation/growth/earnings/institution/capital_flow/dragon_tiger/boards`.
+> - **A-share monitor minute charts**: `/monitor` now falls back to YFinance minute data when Eastmoney minute endpoints fail, reducing direct HTTP 500 errors during Eastmoney throttling.
+> - **Monitor page progressive rendering**: the Web `/monitor` page now requests `/quote` and `/monitor` in parallel, so the latest price can show up before chart data finishes loading.
 > - **ETFs**: Returns available items, marks missing capabilities as `not_supported`, and does not affect the original flow overall.
 > - **US/HK stocks**: Returns `not_supported` fallback block.
 > - Any exception uses fail-open logic, only logs errors without affecting the main technical/news/chip pipeline.

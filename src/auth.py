@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Optional, Tuple
 
-from dotenv import dotenv_values
+from src.core.config_storage import read_persisted_config_map
 
 logger = logging.getLogger(__name__)
 
@@ -67,13 +67,9 @@ def _get_credential_path() -> Path:
 
 
 def _is_auth_enabled_from_env() -> bool:
-    """Read ADMIN_AUTH_ENABLED from .env file."""
+    """Read ADMIN_AUTH_ENABLED from the persisted config file."""
     _ensure_env_loaded()
-    env_file = os.getenv("ENV_FILE")
-    env_path = Path(env_file) if env_file else Path(__file__).resolve().parent.parent / ".env"
-    if not env_path.exists():
-        return False
-    values = dotenv_values(env_path)
+    values = read_persisted_config_map()
     val = (values.get("ADMIN_AUTH_ENABLED") or "").strip().lower()
     return val in ("true", "1", "yes")
 

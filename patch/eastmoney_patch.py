@@ -163,6 +163,9 @@ def eastmoney_patch():
         )
         if not is_target:
             return original_request(self, method, url, **kwargs)
+        # 强制升级到 HTTPS，避免服务器拒绝明文 HTTP 连接
+        if url and url.startswith("http://"):
+            url = "https://" + url[7:]
         # 获取一个随机的 User-Agent
         user_agent = ua.random
         # 处理 Headers：确保不破坏业务代码传入的 headers

@@ -3,6 +3,7 @@
 本文档包含 A股智能分析系统的完整配置说明，适合需要高级功能或特殊部署方式的用户。
 
 > 💡 快速上手请参考 [README.md](../README.md)，本文档为进阶配置。
+> 💡 本地持久化配置默认使用 `local/config.json`；只有 Docker / CI 这类外部运行环境才建议继续通过系统环境变量注入。
 
 ## 📁 项目结构
 
@@ -354,8 +355,9 @@ git clone https://github.com/ZhuLinsen/daily_stock_analysis.git
 cd daily_stock_analysis
 
 # 2. 配置环境变量
-cp .env.example .env
-vim .env  # 填入 API Key 和配置
+mkdir -p local
+cp config.example.json local/config.json
+vim local/config.json  # 填入 API Key 和配置
 
 # 3. 启动容器
 docker-compose -f ./docker/docker-compose.yml up -d server     # Web 服务模式（推荐，提供 API 与 WebUI）
@@ -801,6 +803,7 @@ PUSHOVER_API_TOKEN=your_api_token
 1. 在 `.env` 中设置 `ENABLE_EASTMONEY_PATCH=true`
 2. 将 `MAX_WORKERS=1` 降低并发
 3. 若已配置 Tushare，可优先使用 Tushare 数据源
+4. Web `/monitor` 的 A 股分钟线现会在东财分钟接口失败时自动回退到 YFinance；若仍需东财字段完整性，建议继续开启补丁并降低并发
 
 ---
 
@@ -1139,6 +1142,20 @@ A: 检查是否启用了 Actions，以及 cron 表达式是否正确（注意是
   - cost method switch (`fifo` / `avg`)
   - concentration pie chart (Top Positions) with Recharts
   - snapshot KPI cards and risk summary cards
+
+### Web market monitor page
+- Added Web page route: `/monitor` (`apps/dsa-web/src/pages/MarketMonitorPage.tsx`).
+- Current implementation:
+  - dynamic stock monitor page styled for Eastmoney-like single-screen watching
+  - timeframe switch for time-sharing, 1-minute, 5-minute, daily, and weekly views
+  - linked price / average / volume charts with realtime refresh cadence
+  - on-page AI-style summary for trend, volume expansion, support, and resistance
+  - backend monitor API: `GET /api/v1/stocks/{code}/monitor?granularity=time|1m|5m|day|week`
+- Integration note:
+  - the page now uses backend-provided realtime quote and chart data instead of frontend-generated demo data
+  - A-share intraday monitor data now prefers Eastmoney-backed free sources (`efinance` first, `akshare` fallback)
+  - the page now requests `/quote` and `/monitor` in parallel so the latest price can render before chart data finishes loading
+  - daily/weekly series continue reusing the existing fetcher manager routing
 
 ### Agent tool
 - Added `get_portfolio_snapshot` data tool for account-aware LLM suggestions.

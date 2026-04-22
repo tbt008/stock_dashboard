@@ -243,21 +243,23 @@ git clone https://github.com/ZhuLinsen/daily_stock_analysis.git && cd daily_stoc
 # 瀹夎渚濊禆
 pip install -r requirements.txt
 
-# 閰嶇疆鐜鍙橀噺
-cp .env.example .env && vim .env
+# 配置本地配置文件
+mkdir -p local && cp config.example.json local/config.json && vim local/config.json
 
 # 杩愯鍒嗘瀽
 python main.py
 ```
 
-濡傛灉浣犱笉鐢?Web锛屾帹鑽愮洿鎺ュ湪 `.env` 閲屾寜鏉″啓妯″瀷娓犻亾锛?
-```env
-LLM_CHANNELS=primary
-LLM_PRIMARY_PROTOCOL=openai
-LLM_PRIMARY_BASE_URL=https://api.deepseek.com/v1
-LLM_PRIMARY_API_KEY=sk-xxxxxxxx
-LLM_PRIMARY_MODELS=deepseek-chat
-LITELLM_MODEL=openai/deepseek-chat
+如果你不用 Web，推荐直接在 `local/config.json` 里按键写模型渠道：
+```json
+{
+  "LLM_CHANNELS": "primary",
+  "LLM_PRIMARY_PROTOCOL": "openai",
+  "LLM_PRIMARY_BASE_URL": "https://api.deepseek.com/v1",
+  "LLM_PRIMARY_API_KEY": "sk-xxxxxxxx",
+  "LLM_PRIMARY_MODELS": "deepseek-chat",
+  "LITELLM_MODEL": "openai/deepseek-chat"
+}
 ```
 
 淇濆瓨鍚庝篃鍙互鍦?Web 璁剧疆椤电户缁紪杈戝悓涓€缁勫瓧娈碉紱涓嶄細瑕佹眰棰濆閰嶇疆鏂囦欢銆?
