@@ -34,7 +34,7 @@ This document compiles common issues encountered by users and their solutions.
 1. Fixed in v2.3.0, Tencent interface now supports volume ratio parsing
 2. Recommended real-time quote source priority:
    ```bash
-   REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,efinance,akshare_em
+   REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,tushare
    ```
 3. System has built-in 5-day average volume calculation as fallback
 
@@ -47,7 +47,7 @@ This document compiles common issues encountered by users and their solutions.
 **Symptom**: Log shows `Tushare data fetch failed: Your token is incorrect, please verify`
 
 **Solution**:
-1. **No Tushare account**: No need to configure `TUSHARE_TOKEN`, system will automatically use free data sources (AkShare, Efinance)
+1. **No Tushare account**: No need to configure `TUSHARE_TOKEN`, system will automatically use free data sources (Tencent / Sina / AkShare daily data)
 2. **Have Tushare account**: Verify Token is correct, check in [Tushare Pro](https://tushare.pro/weborder/#/login?reg=834638) personal center
 3. All core features of this project work normally without Tushare
 
@@ -57,12 +57,13 @@ This document compiles common issues encountered by users and their solutions.
 
 **Symptom**: Log shows `Circuit breaker triggered` or data returns `None`
 
-**Cause**: Free data sources (Eastmoney, Sina, etc.) have anti-scraping mechanisms, high-frequency requests get rate-limited.
+**Cause**: Free data sources (Tencent, Sina, etc.) can also rate-limit high-frequency requests or become temporarily unavailable.
 
 **Solution**:
 1. System has built-in multi-source auto-switching and circuit breaker protection
 2. Reduce watchlist size, or increase request intervals
 3. Avoid frequently manually triggering analysis
+4. Keep `REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,tushare` unless you have a specific reason to override it
 
 ---
 

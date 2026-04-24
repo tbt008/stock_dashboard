@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '../utils/cn';
 import { agentApi } from '../api/agent';
 import { ApiErrorAlert, Badge, Button, ConfirmDialog, EmptyState, InlineAlert, ScrollArea, Tooltip } from '../components/common';
-import { createParsedApiError, getParsedApiError } from '../api/error';
+import { getParsedApiError } from '../api/error';
 import type { SkillInfo } from '../api/agent';
 import { DashboardStateBlock } from '../components/dashboard';
 import {
@@ -52,9 +52,6 @@ const ChatPage: React.FC = () => {
   } | null>(null);
   const [copiedMessages, setCopiedMessages] = useState<Set<string>>(new Set());
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
-  const [agentAvailabilityLoading, setAgentAvailabilityLoading] = useState(true);
-  const [agentAvailabilityError, setAgentAvailabilityError] = useState<ReturnType<typeof createParsedApiError> | null>(null);
-  const [isAgentAvailable, setIsAgentAvailable] = useState(true);
   const copyResetTimerRef = useRef<Partial<Record<string, number>>>({});
   const messagesViewportRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -172,24 +169,8 @@ const ChatPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
 
-    const loadAgentAvailability = async () => {
-      setAgentAvailabilityLoading(true);
-      setAgentAvailabilityError(null);
-
+    const loadSkills = async () => {
       try {
-        const availability = await agentApi.getAvailability();
-        if (cancelled) {
-          return;
-        }
-
-        setIsAgentAvailable(availability.enabled);
-
-        if (!availability.enabled) {
-          setSkills([]);
-          setSelectedSkill('');
-          return;
-        }
-
         const res = await agentApi.getSkills();
         if (cancelled) {
           return;
@@ -201,19 +182,15 @@ const ChatPage: React.FC = () => {
           '';
         setSelectedSkill(defaultId);
       } catch (error) {
-        if (cancelled) {
-          return;
-        }
-
-        setAgentAvailabilityError(getParsedApiError(error));
-      } finally {
+        console.warn('Failed to load ask-stock skills, fallback to generic chat:', error);
         if (!cancelled) {
-          setAgentAvailabilityLoading(false);
+          setSkills([]);
+          setSelectedSkill('');
         }
       }
     };
 
-    void loadAgentAvailability();
+    void loadSkills();
 
     return () => {
       cancelled = true;
@@ -291,7 +268,7 @@ const ChatPage: React.FC = () => {
   const handleSend = useCallback(
     async (overrideMessage?: string, overrideSkill?: string) => {
       const msgText = overrideMessage || input.trim();
-      if (!msgText || loading || !isAgentAvailable) return;
+      if (!msgText || loading) return;
       const usedSkill = overrideSkill || selectedSkill;
       const usedSkillName =
         skills.find((s) => s.id === usedSkill)?.name ||
@@ -311,7 +288,7 @@ const ChatPage: React.FC = () => {
       requestScrollToBottom('smooth');
       await startStream(payload, { skillName: usedSkillName });
     },
-    [input, isAgentAvailable, loading, requestScrollToBottom, selectedSkill, skills, sessionId, startStream],
+    [input, loading, requestScrollToBottom, selectedSkill, skills, sessionId, startStream],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -322,9 +299,6 @@ const ChatPage: React.FC = () => {
   };
 
   const handleQuickQuestion = (q: (typeof QUICK_QUESTIONS)[0]) => {
-    if (!isAgentAvailable) {
-      return;
-    }
     setSelectedSkill(q.skill);
     handleSend(q.label, q.skill);
   };
@@ -767,54 +741,7 @@ const ChatPage: React.FC = () => {
             viewportClassName="space-y-6 p-4 md:p-6"
             testId="chat-message-scroll"
           >
-            {agentAvailabilityLoading && messages.length === 0 && !loading ? (
-              <div className="flex h-full items-center justify-center">
-                <DashboardStateBlock
-                  loading
-                  compact
-                  title="正在检查 Agent 能力..."
-                  description="稍等片刻，正在确认当前问股模式是否可用。"
-                  className="max-w-2xl rounded-2xl border border-dashed border-border/50 bg-card/55"
-                />
-              </div>
-            ) : agentAvailabilityError && messages.length === 0 && !loading ? (
-              <div className="flex h-full items-center justify-center">
-                <div className="w-full max-w-2xl">
-                  <ApiErrorAlert error={agentAvailabilityError} />
-                </div>
-              </div>
-            ) : !isAgentAvailable && messages.length === 0 && !loading ? (
-              <div className="flex h-full items-center justify-center">
-                <EmptyState
-                  title="Agent 模式未开启"
-                  description="当前问股页依赖 Agent 模式。请先在系统设置中开启 Agent Mode，或补齐 Agent 主模型后再回来重试。"
-                  className="max-w-2xl border-dashed bg-card/55"
-                  icon={(
-                    <svg
-                      className="h-8 w-8"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M12 9v3.75m0 3.75h.007v.008H12v-.008zm8.25-3.758a8.25 8.25 0 10-16.5 0 8.25 8.25 0 0016.5 0z"
-                      />
-                    </svg>
-                  )}
-                  action={(
-                    <Link
-                      to="/settings"
-                      className="inline-flex items-center rounded-xl border border-white/10 bg-white/6 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-white/10"
-                    >
-                      去系统设置开启
-                    </Link>
-                  )}
-                />
-              </div>
-            ) : messages.length === 0 && !loading ? (
+            {messages.length === 0 && !loading ? (
               <div className="flex h-full items-center justify-center">
                 <EmptyState
                   title="开始问股"
@@ -993,14 +920,6 @@ const ChatPage: React.FC = () => {
           <div className="border-t border-white/6 bg-card/88 p-4 md:p-6 relative z-20">
             <div className="space-y-3">
               {chatError ? <ApiErrorAlert error={chatError} /> : null}
-              {!agentAvailabilityLoading && !agentAvailabilityError && !isAgentAvailable ? (
-                <InlineAlert
-                  variant="danger"
-                  title="Agent 模式未开启"
-                  message="请先到系统设置中开启 Agent Mode 或补齐 Agent 主模型，然后再发送问题。"
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
-                />
-              ) : null}
               {isFollowUpContextLoading ? (
                 <InlineAlert
                   variant="info"
@@ -1066,7 +985,7 @@ const ChatPage: React.FC = () => {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="例如：分析 600519 / 茅台现在适合买入吗？ (Enter 发送, Shift+Enter 换行)"
-                  disabled={loading || agentAvailabilityLoading || !isAgentAvailable}
+                  disabled={loading}
                   rows={1}
                   className="input-surface input-focus-glow flex-1 min-h-[44px] max-h-[200px] rounded-xl border bg-transparent px-4 py-2.5 text-sm transition-all focus:outline-none resize-none disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ height: 'auto' }}
@@ -1079,7 +998,7 @@ const ChatPage: React.FC = () => {
                 <Button
                   variant="primary"
                   onClick={() => handleSend()}
-                  disabled={!input.trim() || loading || agentAvailabilityLoading || !isAgentAvailable}
+                  disabled={!input.trim() || loading}
                   isLoading={loading}
                   className="btn-primary flex-shrink-0"
                 >

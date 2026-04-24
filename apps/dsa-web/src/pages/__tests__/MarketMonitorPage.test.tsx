@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { systemConfigApi } from '../../api/systemConfig';
+import { useStockPoolStore } from '../../stores';
 import MarketMonitorPage from '../MarketMonitorPage';
 
 const { getMonitorMock, getQuoteMock } = vi.hoisted(() => ({
@@ -12,6 +14,14 @@ vi.mock('../../api/stocks', () => ({
     getMonitor: getMonitorMock,
     getQuote: getQuoteMock,
   },
+}));
+
+vi.mock('../../api/systemConfig', () => ({
+  systemConfigApi: {
+    getConfig: vi.fn(),
+    update: vi.fn(),
+  },
+  SystemConfigConflictError: class extends Error {},
 }));
 
 vi.mock('../../components/StockAutocomplete', () => ({
@@ -28,6 +38,41 @@ vi.mock('../../components/StockAutocomplete', () => ({
       onChange={(event) => onChange(event.target.value)}
     />
   ),
+}));
+
+vi.mock('../../hooks/useStockIndex', () => ({
+  useStockIndex: vi.fn(() => ({
+    index: [
+      {
+        canonicalCode: '600519.SH',
+        displayCode: '600519',
+        nameZh: '贵州茅台',
+        market: 'CN',
+        assetType: 'stock',
+        active: true,
+      },
+      {
+        canonicalCode: '000001.SZ',
+        displayCode: '000001',
+        nameZh: '平安银行',
+        market: 'CN',
+        assetType: 'stock',
+        active: true,
+      },
+      {
+        canonicalCode: '00700.HK',
+        displayCode: '00700',
+        nameZh: '腾讯控股',
+        market: 'HK',
+        assetType: 'stock',
+        active: true,
+      },
+    ],
+    loading: false,
+    error: null,
+    fallback: false,
+    loaded: true,
+  })),
 }));
 
 beforeAll(() => {
@@ -58,6 +103,13 @@ beforeAll(() => {
 beforeEach(() => {
   getQuoteMock.mockReset();
   getMonitorMock.mockReset();
+  useStockPoolStore.getState().resetDashboardState();
+
+  vi.mocked(systemConfigApi.getConfig).mockResolvedValue({
+    configVersion: 'v1',
+    maskToken: '******',
+    items: [{ key: 'STOCK_LIST', value: '600519,000001', rawValueExists: true, isMasked: false }],
+  });
 
   getQuoteMock.mockResolvedValue({
     stockCode: '600519',
@@ -122,6 +174,7 @@ describe('MarketMonitorPage', () => {
     expect(screen.getAllByText('均价偏离').length).toBeGreaterThan(0);
     expect(screen.getAllByText('预警提示').length).toBeGreaterThan(0);
     expect(screen.getByDisplayValue('600519')).toBeInTheDocument();
+    expect(await screen.findByText('平安银行')).toBeInTheDocument();
   });
 
   it('shows quote feedback before monitor series finishes loading', async () => {
@@ -131,5 +184,28 @@ describe('MarketMonitorPage', () => {
 
     expect(await screen.findByText('1,688.00')).toBeInTheDocument();
     expect(await screen.findByText('实时行情已返回，图表加载中')).toBeInTheDocument();
+  });
+
+  it('uses homepage watchlist as the quick switch list', async () => {
+    render(<MarketMonitorPage />);
+
+    expect(await screen.findByText('首页自选')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '贵州茅台' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '平安银行' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apple' })).not.toBeInTheDocument();
+  });
+
+  it('falls back to preset quick switch items when homepage watchlist is empty', async () => {
+    vi.mocked(systemConfigApi.getConfig).mockResolvedValue({
+      configVersion: 'v1',
+      maskToken: '******',
+      items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+    });
+
+    render(<MarketMonitorPage />);
+
+    expect(await screen.findByText('快捷切换')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apple' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'NVIDIA' })).toBeInTheDocument();
   });
 });

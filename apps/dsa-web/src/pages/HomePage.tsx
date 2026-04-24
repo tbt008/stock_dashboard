@@ -7,8 +7,11 @@ import { StockAutocomplete } from '../components/StockAutocomplete';
 import { HistoryList } from '../components/history';
 import { ReportMarkdown, ReportSummary } from '../components/report';
 import { TaskPanel } from '../components/tasks';
+import { WatchlistPanel } from '../components/watchlist';
 import { useDashboardLifecycle, useHomeDashboardState } from '../hooks';
+import { useStockIndex } from '../hooks/useStockIndex';
 import { getReportText, normalizeReportLanguage } from '../utils/reportLanguage';
+import { resolveWatchlistCandidate, resolveWatchlistDisplayItem } from '../utils/watchlist';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,9 +34,18 @@ const HomePage: React.FC = () => {
     isLoadingReport,
     activeTasks,
     markdownDrawerOpen,
+    watchlistCodes,
+    isLoadingWatchlist,
+    isSavingWatchlist,
+    watchlistError,
     setQuery,
     clearError,
+    clearWatchlistError,
+    setWatchlistError,
     loadInitialHistory,
+    loadWatchlist,
+    addWatchlistCode,
+    removeWatchlistCode,
     refreshHistory,
     loadMoreHistory,
     selectHistoryItem,
@@ -51,10 +63,16 @@ const HomePage: React.FC = () => {
     closeMarkdownDrawer,
     selectedIds,
   } = useHomeDashboardState();
+  const { index: stockIndex } = useStockIndex();
 
   useEffect(() => {
     document.title = '每日选股分析 - DSA';
   }, []);
+
+  useEffect(() => {
+    void loadWatchlist();
+  }, [loadWatchlist]);
+
   const reportLanguage = normalizeReportLanguage(selectedReport?.meta.reportLanguage);
   const reportText = getReportText(reportLanguage);
 
@@ -104,6 +122,53 @@ const HomePage: React.FC = () => {
     setShowDeleteConfirm(false);
   }, [deleteSelectedHistory]);
 
+  const handleAddWatchlist = useCallback(() => {
+    const candidate = resolveWatchlistCandidate(query, stockIndex);
+    if (!candidate) {
+      setWatchlistError('请输入准确的股票代码，或先从搜索建议中选中股票再加入自选。');
+      return;
+    }
+
+    clearWatchlistError();
+    void addWatchlistCode(candidate.stockCode);
+  }, [addWatchlistCode, clearWatchlistError, query, setWatchlistError, stockIndex]);
+
+  const handleAnalyzeWatchlistItem = useCallback((stockCode: string, stockName?: string) => {
+    void submitAnalysis({
+      stockCode,
+      stockName,
+      originalQuery: stockName || stockCode,
+      selectionSource: 'manual',
+    });
+  }, [submitAnalysis]);
+
+  const watchlistItems = useMemo(
+    () => watchlistCodes.map((stockCode) => resolveWatchlistDisplayItem(stockCode, stockIndex)),
+    [stockIndex, watchlistCodes],
+  );
+
+  const watchlistContent = useMemo(
+    () => (
+      <WatchlistPanel
+        items={watchlistItems}
+        isLoading={isLoadingWatchlist}
+        isSaving={isSavingWatchlist}
+        error={watchlistError}
+        onAnalyze={(item) => handleAnalyzeWatchlistItem(item.stockCode, item.stockName)}
+        onDelete={(item) => void removeWatchlistCode(item.stockCode)}
+        className="flex-1 overflow-hidden"
+      />
+    ),
+    [
+      handleAnalyzeWatchlistItem,
+      isLoadingWatchlist,
+      isSavingWatchlist,
+      removeWatchlistCode,
+      watchlistError,
+      watchlistItems,
+    ],
+  );
+
   const sidebarContent = useMemo(
     () => (
       <div className="flex min-h-0 h-full flex-col gap-3 overflow-hidden">
@@ -146,7 +211,7 @@ const HomePage: React.FC = () => {
       data-testid="home-dashboard"
       className="flex h-[calc(100vh-5rem)] w-full flex-col overflow-hidden md:flex-row sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-2rem)]"
     >
-      <div className="flex-1 flex flex-col min-h-0 min-w-0 max-w-full lg:max-w-6xl mx-auto w-full">
+      <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full">
         <header className="flex min-w-0 flex-shrink-0 items-center overflow-hidden px-3 py-3 md:px-4 md:py-4">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 md:flex-nowrap">
             <button
@@ -170,6 +235,15 @@ const HomePage: React.FC = () => {
                 className={inputError ? 'border-danger/50' : undefined}
               />
             </div>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={handleAddWatchlist}
+              disabled={!query || isSavingWatchlist}
+              className="h-10 flex-shrink-0 whitespace-nowrap"
+            >
+              加入自选
+            </Button>
             <label className="flex h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface/60 px-3 text-xs text-secondary-text select-none transition-colors hover:border-subtle-hover hover:text-foreground">
               <input
                 type="checkbox"
@@ -220,8 +294,21 @@ const HomePage: React.FC = () => {
             ) : null}
           </div>
         ) : null}
+        {!inputError && !duplicateError && watchlistError ? (
+          <div className="px-3 pb-2 md:px-4">
+            <InlineAlert
+              variant="warning"
+              title="自选股操作未完成"
+              message={watchlistError}
+              className="rounded-xl px-3 py-2 text-xs shadow-none"
+            />
+          </div>
+        ) : null}
 
         <div className="flex-1 flex min-h-0 overflow-hidden">
+          <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pl-4 pb-4 lg:flex">
+            {watchlistContent}
+          </div>
           <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pl-4 pb-4 md:flex lg:w-72">
             {sidebarContent}
           </div>
@@ -233,12 +320,15 @@ const HomePage: React.FC = () => {
                 className="dashboard-card absolute bottom-0 left-0 top-0 flex w-72 flex-col overflow-hidden !rounded-none !rounded-r-xl p-3 shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
               >
-                {sidebarContent}
+                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+                  {watchlistContent}
+                  {sidebarContent}
+                </div>
               </div>
             </div>
           ) : null}
 
-          <section className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto px-3 pb-4 md:px-6 touch-pan-y">
+          <section className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto px-2 pb-4 md:px-3 touch-pan-y">
             {error ? (
               <ApiErrorAlert
                 error={error}
@@ -251,7 +341,7 @@ const HomePage: React.FC = () => {
                 <DashboardStateBlock title="加载报告中..." loading />
               </div>
             ) : selectedReport ? (
-              <div className="max-w-4xl space-y-4 pb-8">
+              <div className="w-full space-y-4 pb-8">
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
                     variant="home-action-ai"

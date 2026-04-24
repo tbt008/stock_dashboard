@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   Bar,
   BarChart,
@@ -18,11 +19,15 @@ import { getParsedApiError, type ParsedApiError } from '../api/error';
 import { stocksApi, type MonitorGranularity, type StockMonitorResponse } from '../api/stocks';
 import { ApiErrorAlert, AppPage, Badge, Card, PageHeader } from '../components/common';
 import { StockAutocomplete } from '../components/StockAutocomplete';
+import { useStockIndex } from '../hooks/useStockIndex';
+import { useStockPoolStore } from '../stores';
 import { cn } from '../utils/cn';
+import { resolveWatchlistDisplayItem } from '../utils/watchlist';
 
 type StockOption = {
   code: string;
   name: string;
+  displayCode?: string;
 };
 
 type MonitorSummary = {
@@ -584,12 +589,25 @@ function summarizeMonitor(monitor: StockMonitorResponse): MonitorSummary {
 }
 
 const MarketMonitorPage: React.FC = () => {
+  const { index: stockIndex } = useStockIndex();
+  const {
+    watchlistCodes,
+    isLoadingWatchlist,
+    loadWatchlist,
+  } = useStockPoolStore(
+    useShallow((state) => ({
+      watchlistCodes: state.watchlistCodes,
+      isLoadingWatchlist: state.isLoadingWatchlist,
+      loadWatchlist: state.loadWatchlist,
+    })),
+  );
   const [query, setQuery] = useState(PRESET_STOCKS[0].code);
   const [selectedCode, setSelectedCode] = useState(PRESET_STOCKS[0].code);
   const [granularity, setGranularity] = useState<DisplayGranularity>('time');
   const [monitor, setMonitor] = useState<StockMonitorResponse | null>(null);
   const [quoteSnapshot, setQuoteSnapshot] = useState<StockMonitorResponse['quote']>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isMonitorLoading, setIsMonitorLoading] = useState(true);
+  const [isQuoteLoading, setIsQuoteLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<ParsedApiError | null>(null);
   const [loadStats, setLoadStats] = useState<MonitorLoadStats | null>(null);
@@ -599,6 +617,10 @@ const MarketMonitorPage: React.FC = () => {
   useEffect(() => {
     document.title = '盯盘 - DSA';
   }, []);
+
+  useEffect(() => {
+    void loadWatchlist();
+  }, [loadWatchlist]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -622,11 +644,12 @@ const MarketMonitorPage: React.FC = () => {
       if (silent) {
         setIsRefreshing(true);
       } else {
-        setIsLoading(true);
+        setIsMonitorLoading(true);
         setMonitor((current) => (current?.stockCode === normalizedCode ? current : null));
         setQuoteSnapshot((current) => (current?.stockCode === normalizedCode ? current : null));
       }
 
+      setIsQuoteLoading(true);
       void stocksApi.getQuote(normalizedCode).then((quote) => {
         if (requestSequenceRef.current !== requestId) {
           return;
@@ -644,6 +667,10 @@ const MarketMonitorPage: React.FC = () => {
         });
       }).catch(() => {
         // The monitor request still drives the page lifecycle; ignore fast quote failures here.
+      }).finally(() => {
+        if (requestSequenceRef.current === requestId) {
+          setIsQuoteLoading(false);
+        }
       });
 
       const response = await stocksApi.getMonitor(normalizedCode, nextGranularity);
@@ -674,7 +701,7 @@ const MarketMonitorPage: React.FC = () => {
       setError(getParsedApiError(err));
     } finally {
       if (requestSequenceRef.current === requestId) {
-        setIsLoading(false);
+        setIsMonitorLoading(false);
         setIsRefreshing(false);
       }
     }
@@ -687,7 +714,34 @@ const MarketMonitorPage: React.FC = () => {
   const activeQuote = monitor?.quote ?? quoteSnapshot;
   const series = useMemo(() => monitor?.data ?? [], [monitor]);
   const summary = useMemo(() => (monitor && series.length > 0 ? summarizeMonitor(monitor) : null), [monitor, series]);
-  const displayName = monitor?.stockName || activeQuote?.stockName || PRESET_STOCKS.find((item) => item.code === selectedCode)?.name || selectedCode;
+  const watchlistQuickSwitchItems = useMemo(
+    () => watchlistCodes.map((stockCode) => resolveWatchlistDisplayItem(stockCode, stockIndex)).map((item) => ({
+      code: item.stockCode,
+      name: item.stockName || item.displayCode,
+      displayCode: item.displayCode,
+    })),
+    [stockIndex, watchlistCodes],
+  );
+  const quickSwitchItems = watchlistQuickSwitchItems.length > 0 ? watchlistQuickSwitchItems : PRESET_STOCKS;
+
+  useEffect(() => {
+    if (watchlistQuickSwitchItems.length === 0) {
+      return;
+    }
+
+    const hasSelectedCodeInWatchlist = watchlistQuickSwitchItems.some((item) => item.code === selectedCode);
+    const usingInitialPresetSelection = selectedCode === PRESET_STOCKS[0].code && query === PRESET_STOCKS[0].code;
+    if (!hasSelectedCodeInWatchlist && usingInitialPresetSelection) {
+      const [firstWatchlistItem] = watchlistQuickSwitchItems;
+      setQuery(firstWatchlistItem.code);
+      setSelectedCode(firstWatchlistItem.code);
+    }
+  }, [query, selectedCode, watchlistQuickSwitchItems]);
+
+  const displayName = monitor?.stockName
+    || activeQuote?.stockName
+    || quickSwitchItems.find((item) => item.code === selectedCode)?.name
+    || selectedCode;
   const marketLabel = monitor?.market ?? '—';
   const isIntradayLineMode = granularity === 'time';
   void refreshTick;
@@ -731,7 +785,7 @@ const MarketMonitorPage: React.FC = () => {
     };
   }, [granularity, loadMonitor, marketSession.refreshMs, selectedCode]);
 
-  const renderEmpty = !isLoading && !hasQuoteOnlyState && (!monitor || series.length === 0 || !summary);
+  const renderEmpty = !isMonitorLoading && !hasQuoteOnlyState && (!monitor || series.length === 0 || !summary);
 
   return (
     <AppPage className="max-w-none space-y-6 px-3 pb-10 md:px-4 lg:px-6">
@@ -772,6 +826,8 @@ const MarketMonitorPage: React.FC = () => {
                     <Badge variant="default">{marketLabel}</Badge>
                     <Badge variant="info">{monitor?.source ?? '行情接口'}</Badge>
                     <Badge variant={marketSession.badgeVariant}>{marketSession.label}</Badge>
+                    {isQuoteLoading ? <Badge variant="warning">行情补齐中</Badge> : null}
+                    {isMonitorLoading ? <Badge variant="default">图表加载中</Badge> : null}
                   </div>
                   <div className="flex flex-wrap items-end gap-3">
                     <div>
@@ -810,8 +866,13 @@ const MarketMonitorPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {PRESET_STOCKS.map((stock) => (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs text-secondary-text">
+                  <span>{watchlistQuickSwitchItems.length > 0 ? '首页自选' : '快捷切换'}</span>
+                  {isLoadingWatchlist ? <span>同步中...</span> : null}
+                </div>
+                <div className="flex flex-wrap gap-2" data-testid="monitor-watchlist">
+                  {quickSwitchItems.map((stock) => (
                   <button
                     key={stock.code}
                     type="button"
@@ -828,7 +889,8 @@ const MarketMonitorPage: React.FC = () => {
                   >
                     {stock.name}
                   </button>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           </Card>
@@ -859,7 +921,7 @@ const MarketMonitorPage: React.FC = () => {
                 </div>
               </div>
 
-              {isLoading && hasQuoteOnlyState ? (
+              {isMonitorLoading && hasQuoteOnlyState ? (
                 <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-border/70 bg-background/65 px-6 text-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan/20 border-t-cyan" />
                   <div className="space-y-1">
@@ -869,7 +931,7 @@ const MarketMonitorPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-              ) : isLoading ? (
+              ) : isMonitorLoading ? (
                 <div className="flex h-[460px] items-center justify-center rounded-[1.5rem] border border-border/70 bg-background/65">
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan/20 border-t-cyan" />
                 </div>

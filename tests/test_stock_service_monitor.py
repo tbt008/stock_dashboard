@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pandas as pd
-from types import SimpleNamespace
 
 from src.services.stock_service import StockService
 
@@ -50,68 +49,8 @@ def test_get_daily_monitor_points_aggregates_weekly(monkeypatch):
     assert points[1]["high"] == 11.3
 
 
-def test_get_a_share_intraday_monitor_points_prefers_eastmoney(monkeypatch):
+def test_get_a_share_intraday_monitor_points_uses_generic_intraday_source(monkeypatch):
     service = StockService()
-
-    class FakeStockModule:
-        @staticmethod
-        def get_quote_history(**kwargs):
-            assert kwargs["stock_codes"] == "600519"
-            return pd.DataFrame(
-                [
-                    {"日期": "2026-04-22 09:30:00", "开盘": 10.0, "收盘": 10.1, "最高": 10.2, "最低": 9.9, "成交量": 1000, "成交额": 10100},
-                    {"日期": "2026-04-22 09:31:00", "开盘": 10.1, "收盘": 10.3, "最高": 10.4, "最低": 10.0, "成交量": 1200, "成交额": 12360},
-                ]
-            )
-
-    monkeypatch.setitem(__import__("sys").modules, "efinance", SimpleNamespace(stock=FakeStockModule()))
-
-    points, source = service._get_a_share_intraday_monitor_points("600519", "1m")
-
-    assert source == "eastmoney:efinance:1m"
-    assert len(points) == 2
-    assert points[-1]["close"] == 10.3
-
-
-def test_get_a_share_intraday_time_points_keep_latest_session(monkeypatch):
-    service = StockService()
-
-    class FakeStockModule:
-        @staticmethod
-        def get_quote_history(**kwargs):
-            return pd.DataFrame(
-                [
-                    {"日期": "2026-04-21 14:59:00", "开盘": 9.8, "收盘": 9.9, "最高": 10.0, "最低": 9.7, "成交量": 900, "成交额": 8910},
-                    {"日期": "2026-04-21 15:00:00", "开盘": 9.9, "收盘": 10.0, "最高": 10.1, "最低": 9.9, "成交量": 950, "成交额": 9500},
-                    {"日期": "2026-04-22 09:30:00", "开盘": 10.0, "收盘": 10.1, "最高": 10.2, "最低": 9.9, "成交量": 1000, "成交额": 10100},
-                    {"日期": "2026-04-22 09:31:00", "开盘": 10.1, "收盘": 10.3, "最高": 10.4, "最低": 10.0, "成交量": 1200, "成交额": 12360},
-                ]
-            )
-
-    monkeypatch.setitem(__import__("sys").modules, "efinance", SimpleNamespace(stock=FakeStockModule()))
-
-    points, source = service._get_a_share_intraday_monitor_points("600519", "time")
-
-    assert source == "eastmoney:efinance:1m"
-    assert [item["label"] for item in points] == ["09:30", "09:31"]
-    assert points[-1]["close"] == 10.3
-
-
-def test_get_a_share_intraday_monitor_points_falls_back_to_yfinance(monkeypatch):
-    service = StockService()
-
-    class BrokenStockModule:
-        @staticmethod
-        def get_quote_history(**kwargs):
-            raise RuntimeError("efinance unavailable")
-
-    class BrokenAkshareModule:
-        @staticmethod
-        def stock_zh_a_hist_min_em(**kwargs):
-            raise RuntimeError("akshare unavailable")
-
-    monkeypatch.setitem(__import__("sys").modules, "efinance", SimpleNamespace(stock=BrokenStockModule()))
-    monkeypatch.setitem(__import__("sys").modules, "akshare", BrokenAkshareModule())
     monkeypatch.setattr(
         service,
         "_get_intraday_monitor_points",
@@ -127,7 +66,59 @@ def test_get_a_share_intraday_monitor_points_falls_back_to_yfinance(monkeypatch)
                     "volume": 1000,
                     "amount": 10100,
                     "average": 10.1,
-                }
+                },
+                {
+                    "timestamp": "2026-04-22T09:31:00",
+                    "label": "09:31",
+                    "open": 10.1,
+                    "high": 10.4,
+                    "low": 10.0,
+                    "close": 10.3,
+                    "volume": 1200,
+                    "amount": 12360,
+                    "average": 10.2,
+                },
+            ],
+            "yfinance:1m",
+        ),
+    )
+
+    points, source = service._get_a_share_intraday_monitor_points("600519", "1m")
+
+    assert source == "yfinance:1m"
+    assert len(points) == 2
+    assert points[-1]["close"] == 10.3
+
+
+def test_get_a_share_intraday_time_points_keep_latest_session(monkeypatch):
+    service = StockService()
+    monkeypatch.setattr(
+        service,
+        "_get_intraday_monitor_points",
+        lambda stock_code, granularity: (
+            [
+                {
+                    "timestamp": "2026-04-22T09:30:00",
+                    "label": "09:30",
+                    "open": 10.0,
+                    "high": 10.2,
+                    "low": 9.9,
+                    "close": 10.1,
+                    "volume": 1000,
+                    "amount": 10100,
+                    "average": 10.1,
+                },
+                {
+                    "timestamp": "2026-04-22T09:31:00",
+                    "label": "09:31",
+                    "open": 10.1,
+                    "high": 10.4,
+                    "low": 10.0,
+                    "close": 10.3,
+                    "volume": 1200,
+                    "amount": 12360,
+                    "average": 10.2,
+                },
             ],
             "yfinance:1m",
         ),
@@ -136,8 +127,24 @@ def test_get_a_share_intraday_monitor_points_falls_back_to_yfinance(monkeypatch)
     points, source = service._get_a_share_intraday_monitor_points("600519", "time")
 
     assert source == "yfinance:1m"
-    assert len(points) == 1
-    assert points[0]["close"] == 10.1
+    assert [item["label"] for item in points] == ["09:30", "09:31"]
+    assert points[-1]["close"] == 10.3
+
+
+def test_get_a_share_intraday_monitor_points_raises_when_intraday_source_fails(monkeypatch):
+    service = StockService()
+    monkeypatch.setattr(
+        service,
+        "_get_intraday_monitor_points",
+        lambda stock_code, granularity: (_ for _ in ()).throw(RuntimeError("intraday unavailable")),
+    )
+
+    try:
+        service._get_a_share_intraday_monitor_points("600519", "time")
+    except ValueError as exc:
+        assert "分钟级盯盘数据" in str(exc)
+    else:
+        raise AssertionError("expected ValueError when generic intraday source fails")
 
 
 def test_infer_market_label_supports_canonical_suffix():
@@ -149,69 +156,100 @@ def test_infer_market_label_supports_canonical_suffix():
     assert service._infer_market_label("AAPL") == "美股"
 
 
-def test_get_a_share_monitor_quote_prefers_eastmoney_fetchers(monkeypatch):
+def test_get_a_share_monitor_quote_delegates_to_generic_realtime_quote(monkeypatch):
     service = StockService()
-
-    class FakeEfinanceFetcher:
-        def get_realtime_quote(self, stock_code: str):
-            return SimpleNamespace(
-                code=stock_code,
-                name="贵州茅台",
-                price=1688.0,
-                change_amount=12.0,
-                change_pct=0.72,
-                open_price=1676.0,
-                high=1692.0,
-                low=1668.0,
-                pre_close=1676.0,
-                volume=123000,
-                amount=207300000.0,
-                has_basic_data=lambda: True,
-            )
-
-    class FakeAkshareFetcher:
-        def get_realtime_quote(self, stock_code: str, source: str = "em"):
-            raise AssertionError("should not fall back to akshare when efinance succeeds")
-
-    monkeypatch.setattr("data_provider.efinance_fetcher.EfinanceFetcher", FakeEfinanceFetcher)
-    monkeypatch.setattr("data_provider.akshare_fetcher.AkshareFetcher", FakeAkshareFetcher)
+    monkeypatch.setattr(
+        service,
+        "get_realtime_quote",
+        lambda stock_code: {
+            "stock_code": stock_code,
+            "stock_name": "贵州茅台",
+            "current_price": 1688.0,
+            "change": 12.0,
+            "change_percent": 0.72,
+            "source": "tencent",
+        },
+    )
 
     quote = service._get_a_share_monitor_quote("600519")
 
     assert quote is not None
     assert quote["stock_name"] == "贵州茅台"
-    assert quote["source"] == "efinance"
+    assert quote["source"] == "tencent"
 
 
-def test_get_a_share_monitor_quote_returns_first_available_source(monkeypatch):
+def test_get_monitor_data_does_not_wait_for_slow_quote(monkeypatch):
     service = StockService()
+    monkeypatch.setattr(service, "_get_cached_monitor_data", lambda stock_code, granularity: None)
+    monkeypatch.setattr(service, "_set_cached_monitor_data", lambda stock_code, granularity, payload: None)
+    monkeypatch.setattr(service, "_infer_market_label", lambda stock_code: "A股")
+    monkeypatch.setattr(service, "_get_a_share_monitor_quote", lambda stock_code: {"stock_code": stock_code, "stock_name": "平安银行"})
+    monkeypatch.setattr(
+        service,
+        "_get_a_share_intraday_monitor_points",
+        lambda stock_code, granularity: (
+            [
+                {
+                    "timestamp": "2026-04-22T09:30:00",
+                    "label": "09:30",
+                    "open": 10.0,
+                    "high": 10.2,
+                    "low": 9.9,
+                    "close": 10.1,
+                    "volume": 1000,
+                    "amount": 10100,
+                    "average": 10.1,
+                }
+            ],
+            "infoway:1m",
+        ),
+    )
 
-    class BrokenEfinanceFetcher:
-        def get_realtime_quote(self, stock_code: str):
-            raise RuntimeError("efinance unavailable")
-
-    class FastAkshareFetcher:
-        def get_realtime_quote(self, stock_code: str, source: str = "em"):
-            return SimpleNamespace(
-                code=stock_code,
-                name="贵州茅台",
-                price=1688.0,
-                change_amount=12.0,
-                change_pct=0.72,
-                open_price=1676.0,
-                high=1692.0,
-                low=1668.0,
-                pre_close=1676.0,
-                volume=123000,
-                amount=207300000.0,
-                has_basic_data=lambda: True,
+    class _DoneFuture:
+        def result(self):
+            return (
+                [
+                    {
+                        "timestamp": "2026-04-22T09:30:00",
+                        "label": "09:30",
+                        "open": 10.0,
+                        "high": 10.2,
+                        "low": 9.9,
+                        "close": 10.1,
+                        "volume": 1000,
+                        "amount": 10100,
+                        "average": 10.1,
+                    }
+                ],
+                "infoway:1m",
             )
 
-    monkeypatch.setattr("data_provider.efinance_fetcher.EfinanceFetcher", BrokenEfinanceFetcher)
-    monkeypatch.setattr("data_provider.akshare_fetcher.AkshareFetcher", FastAkshareFetcher)
+        def done(self):
+            return True
 
-    quote = service._get_a_share_monitor_quote("600519")
+    class _PendingFuture:
+        def result(self):
+            raise AssertionError("slow quote future should not be awaited")
 
-    assert quote is not None
-    assert quote["stock_name"] == "贵州茅台"
-    assert quote["source"] == "akshare_em"
+        def done(self):
+            return False
+
+    class _FakeExecutor:
+        def __init__(self, max_workers: int):
+            self.max_workers = max_workers
+
+        def submit(self, fn):
+            if fn.__name__ == "load_series":
+                return _DoneFuture()
+            return _PendingFuture()
+
+        def shutdown(self, wait: bool = False, cancel_futures: bool = False):
+            return None
+
+    monkeypatch.setattr("src.services.stock_service.ThreadPoolExecutor", _FakeExecutor)
+
+    payload = service.get_monitor_data("000001", "time")
+
+    assert payload["source"] == "infoway:1m"
+    assert payload["quote"] is None
+    assert len(payload["data"]) == 1

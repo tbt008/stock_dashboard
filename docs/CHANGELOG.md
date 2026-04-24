@@ -8,7 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 > For user-friendly release highlights, see the [GitHub Releases](https://github.com/ZhuLinsen/daily_stock_analysis/releases) page.
 
 ## [Unreleased]
-
+- [改进] `/monitor` 盯盘页顶部快捷切换现优先复用首页 `STOCK_LIST` 自选列表；当首页暂无自选时再回退到内置示例股票
+- [新功能] 新增 Infoway 中国 A 股实时行情数据源；配置 `INFOWAY_API_KEY` 后，可为 A 股实时行情、日线/周线与 `/monitor` 分钟线提供额外数据来源
+- [改进] `/monitor` 聚合接口不再等待慢速 quote 才返回，页面现按 quote / 图表分块加载，先到的数据先显示
+- [新功能] Web 首页新增自选股面板，支持把搜索结果加入 `STOCK_LIST`、从自选股直接发起分析，以及在首页删除自选项
+- [修复] Hermes 问股工具现会先把股票名称、代码和 `query` 统一解析为标准证券标识，避免中文名称直接传入数据源或搜索工具导致整链路失败
+- [改进] 问股页不再依赖 AGENT_MODE 开关预检，现会直接尝试通过 Hermes Agent 执行并返回真实运行错误
+- [修复] 问股页会根据 Agent 不可用的具体原因展示准确引导，并识别缺少模型运行时来源的不可用状态
 - [改进] 本地持久化配置默认从根目录 `.env` 切换为 `local/config.json`，桌面端示例与配置导入导出同步适配 JSON，同时保留旧 `.env` 路径兼容兜底。
 - [改进] `/monitor` 盯盘页分时主图扩展到接近半屏的盯盘布局，补充成交额、均价偏离、接口耗时等盘中信息，并修正自动补全代码走错市场导致的慢加载问题。
 - [修复] 问股页现在会先探测 Agent 能力状态；当 Agent 模式未开启时，页面直接展示设置引导并禁用发送，避免进入功能后才弹出错误告警。
@@ -17,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [改进] `/monitor` 的 A 股盯盘数据源现优先切换为东方财富系免费接口，分钟线优先 `efinance`，失败后回退 `akshare`。
 - [修复] `/monitor` 的 A 股分钟线在东方财富链路连续失败时，现会自动回退到 YFinance 分钟数据，避免接口直接返回 500。
 - [改进] `/monitor` 盯盘页现会并发请求 `/quote` 与 `/monitor`，优先显示先返回的实时行情；A 股东财 quote 源也改为并发抢首个可用结果。
+- [改进] 默认实时行情与 `/monitor` A 股分时链路已停用东方财富相关接口；运行时会跳过 `efinance` / `akshare_em`，默认改走 `tencent,akshare_sina,tushare` 与通用分钟线源。
 
 - [鏀硅繘] 灏?WebUI / FastAPI 榛樿鏈嶅姟绔彛缁熶竴浠?`8000` 璋冩暣涓?`8050`锛屽苟鍚屾妗岄潰绔€丏ocker銆佹祴璇曚笌鏂囨。銆?
 - [鏂板姛鑳絔 鏂板 `scripts/build-linux-release.ps1`銆乣scripts/install_linux_release.sh`銆乣scripts/start_linux_release.sh`锛屾敮鎸佷粠鏈湴宸ヤ綔鍖烘墦鍑?Linux 鍙戝竷鍖呭苟鍦ㄦ湇鍔″櫒瑙ｅ帇鍚庣洿鎺ュ畨瑁呰繍琛?

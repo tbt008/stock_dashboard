@@ -253,11 +253,13 @@ Default schedule: Every weekday at **18:00 (Beijing Time)** automatic execution.
 |--------|------|--------|:----:|
 | `TUSHARE_TOKEN` | Tushare Pro Token | - | Optional |
 | `TICKFLOW_API_KEY` | TickFlow API key; CN market review indices prefer TickFlow when configured, and market breadth does so only when the plan supports universe queries | - | Optional |
+| `INFOWAY_API_KEY` | [Infoway China A-shares realtime market data API](https://docs.infoway.io/readme/china-a-shares-realtime-market-data-api) key; when configured, it becomes an extra source for CN realtime quotes, day/week K-lines, and `/monitor` intraday charts | - | Optional |
+| `INFOWAY_BASE_URL` | Infoway API base URL | `https://data.infoway.io` | Optional |
 | `ENABLE_REALTIME_QUOTE` | Enable real-time quotes (if disabled, uses historical closing prices for analysis) | `true` | Optional |
 | `ENABLE_REALTIME_TECHNICAL_INDICATORS` | Intraday real-time technicals: Calculate MA5/MA10/MA20 and bull trends using real-time prices when enabled (Issue #234); uses yesterday's close if disabled. | `true` | Optional |
 | `ENABLE_CHIP_DISTRIBUTION` | Enable chip distribution analysis (this API is unstable, recommended to disable for cloud deployment). GitHub Actions users must set `ENABLE_CHIP_DISTRIBUTION=true` in Repository Variables to enable; disabled by default in workflows. | `true` | Optional |
-| `ENABLE_EASTMONEY_PATCH` | Eastmoney API patch: Recommended to set to `true` when Eastmoney APIs fail frequently (e.g., RemoteDisconnected, connection closed). Injects NID tokens and random User-Agents to reduce rate limiting probability. | `false` | Optional |
-| `REALTIME_SOURCE_PRIORITY` | Real-time quote source priority (comma-separated), e.g., `tencent,akshare_sina,efinance,akshare_em` | See .env.example | Optional |
+| `ENABLE_EASTMONEY_PATCH` | Eastmoney compatibility patch. The default realtime quote and `/monitor` paths no longer use Eastmoney, so this switch is only kept for legacy/manual compatibility scenarios. | `false` | Optional |
+| `REALTIME_SOURCE_PRIORITY` | Real-time quote source priority (comma-separated), for example `infoway,tencent,akshare_sina,tushare`. If `INFOWAY_API_KEY` is configured and this variable is not set explicitly, `infoway` is auto-prepended to the default order. | Code default | Optional |
 | `ENABLE_FUNDAMENTAL_PIPELINE` | Master switch for fundamental aggregation; when disabled, returns `not_supported` block only, without altering the original analysis pipeline. | `true` | Optional |
 | `FUNDAMENTAL_STAGE_TIMEOUT_SECONDS` | Total latency budget for the fundamental stage (seconds) | `1.5` | Optional |
 | `FUNDAMENTAL_FETCH_TIMEOUT_SECONDS` | Timeout for a single capability source call (seconds) | `0.8` | Optional |
@@ -266,9 +268,12 @@ Default schedule: Every weekday at **18:00 (Beijing Time)** automatic execution.
 | `FUNDAMENTAL_CACHE_MAX_ENTRIES` | Maximum entries for fundamental cache (evicted by time within TTL) | `256` | Optional |
 
 > **Behavior Notes:**
+> - With `INFOWAY_API_KEY` configured, CN `get_realtime_quote`, `get_daily_data`, and Web `/monitor` intraday charts gain an extra Infoway-backed source. The monitor page tries Infoway intraday candles first, then falls back to the existing generic intraday path.
+> - The `/monitor` aggregate endpoint now returns chart data as soon as it is ready and treats quote enrichment as best-effort, so the page can render partial monitor data earlier instead of waiting for every sub-request to finish.
 > - **A-shares**: Returns aggregated capabilities by `valuation/growth/earnings/institution/capital_flow/dragon_tiger/boards`.
-> - **A-share monitor minute charts**: `/monitor` now falls back to YFinance minute data when Eastmoney minute endpoints fail, reducing direct HTTP 500 errors during Eastmoney throttling.
+> - **A-share monitor minute charts**: `/monitor` now uses the generic intraday source path directly and no longer depends on Eastmoney minute endpoints.
 > - **Monitor page progressive rendering**: the Web `/monitor` page now requests `/quote` and `/monitor` in parallel, so the latest price can show up before chart data finishes loading.
+> - **Monitor quick switch list**: the top button row on `/monitor` now reuses the homepage watchlist from `STOCK_LIST`, and falls back to built-in examples when the watchlist is empty.
 > - **ETFs**: Returns available items, marks missing capabilities as `not_supported`, and does not affect the original flow overall.
 > - **US/HK stocks**: Returns `not_supported` fallback block.
 > - Any exception uses fail-open logic, only logs errors without affecting the main technical/news/chip pipeline.

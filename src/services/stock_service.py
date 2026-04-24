@@ -13,8 +13,8 @@ import logging
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from typing import Optional, Dict, Any, List
 
 import pandas as pd
@@ -169,30 +169,6 @@ class StockService:
         keep_columns = ["date", "open", "high", "low", "close", "volume", "amount"]
         return normalized[[column for column in keep_columns if column in normalized.columns]]
 
-    def _normalize_eastmoney_intraday_frame(self, df: pd.DataFrame) -> pd.DataFrame:
-        normalized = df.copy()
-        normalized = normalized.rename(columns={
-            "日期": "date",
-            "时间": "date",
-            "开盘": "open",
-            "收盘": "close",
-            "最高": "high",
-            "最低": "low",
-            "成交量": "volume",
-            "成交额": "amount",
-            "均价": "average",
-            "均价线": "average",
-        })
-
-        keep_columns = ["date", "open", "high", "low", "close", "volume", "amount", "average"]
-        available = [column for column in keep_columns if column in normalized.columns]
-        normalized = normalized[available]
-
-        if "amount" not in normalized.columns:
-            normalized["amount"] = normalized.get("volume", 0).fillna(0) * normalized.get("close", 0).fillna(0)
-
-        return normalized
-
     @staticmethod
     def _quote_to_payload(quote: Any, stock_code: str, source: Optional[str] = None) -> Optional[Dict[str, Any]]:
         if quote is None or not getattr(quote, "has_basic_data", lambda: False)():
@@ -215,99 +191,48 @@ class StockService:
         }
 
     def _get_a_share_monitor_quote(self, stock_code: str) -> Optional[Dict[str, Any]]:
-        from data_provider.akshare_fetcher import AkshareFetcher
-        from data_provider.efinance_fetcher import EfinanceFetcher
-
-        eastmoney_sources = [
-            ("efinance", lambda: EfinanceFetcher().get_realtime_quote(stock_code)),
-            ("akshare_em", lambda: AkshareFetcher().get_realtime_quote(stock_code, source="em")),
-        ]
-
-        executor = ThreadPoolExecutor(max_workers=len(eastmoney_sources))
-        futures = {executor.submit(loader): source_name for source_name, loader in eastmoney_sources}
-
-        try:
-            for future in as_completed(futures):
-                source_name = futures[future]
-                try:
-                    payload = self._quote_to_payload(future.result(), stock_code, source_name)
-                    if payload is not None:
-                        return payload
-                except Exception as exc:
-                    logger.warning(f"A股东财实时行情获取失败[{source_name}] {stock_code}: {exc}")
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
-
         return self.get_realtime_quote(stock_code)
 
     def _get_a_share_intraday_monitor_points(self, stock_code: str, granularity: str) -> tuple[List[Dict[str, Any]], str]:
-        end_dt = datetime.now()
-        lookback_days = 3 if granularity == "time" else 5 if granularity == "1m" else 15
-        start_dt = end_dt - timedelta(days=lookback_days)
-        start_date = start_dt.strftime("%Y%m%d")
-        end_date = end_dt.strftime("%Y%m%d")
-        klt = 1 if granularity in {"time", "1m"} else 5
-
-        def build_points(frame: pd.DataFrame) -> List[Dict[str, Any]]:
-            normalized = self._normalize_eastmoney_intraday_frame(frame)
-            normalized["date"] = self._normalize_datetime_series(normalized["date"])
-            normalized = normalized.dropna(subset=["date", "open", "high", "low", "close"]).sort_values("date")
-
-            if granularity == "time" and not normalized.empty:
-                latest_date = normalized["date"].dt.date.max()
-                normalized = normalized[normalized["date"].dt.date == latest_date]
-
-            return self._frame_to_monitor_points(
-                normalized,
-                label_format="%H:%M",
-                average_window=12 if granularity == "time" else 10,
-                limit=240 if granularity == "time" else 180 if granularity == "1m" else 120,
-            )
-
-        # efinance and akshare both encapsulate Eastmoney endpoints for A-share minute data.
-        try:
-            import efinance as ef
-
-            raw_df = ef.stock.get_quote_history(
-                stock_codes=stock_code,
-                beg=start_date,
-                end=end_date,
-                klt=klt,
-                fqt=1,
-            )
-            points = build_points(raw_df)
-            if points:
-                return points, f"eastmoney:efinance:{klt}m"
-        except Exception as exc:
-            logger.warning(f"A股东财分钟线获取失败[efinance] {stock_code} {granularity}: {exc}")
-
-        try:
-            import akshare as ak
-
-            raw_df = ak.stock_zh_a_hist_min_em(
-                symbol=stock_code,
-                start_date=start_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                end_date=end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                period=str(klt),
-                adjust="qfq",
-            )
-            points = build_points(raw_df)
-            if points:
-                return points, f"eastmoney:akshare:{klt}m"
-        except Exception as exc:
-            logger.warning(f"A股东财分钟线获取失败[akshare] {stock_code} {granularity}: {exc}")
+        infoway_points, infoway_source = self._get_infoway_intraday_monitor_points(stock_code, granularity)
+        if infoway_points:
+            return infoway_points, infoway_source
 
         try:
             points, source = self._get_intraday_monitor_points(stock_code, granularity)
             if points:
-                logger.warning(
-                    f"A股分钟线已回退到 YFinance: stock_code={stock_code}, granularity={granularity}, source={source}"
-                )
                 return points, source
         except Exception as exc:
-            logger.warning(f"A股分钟线回退 YFinance 失败 {stock_code} {granularity}: {exc}")
+            logger.warning(f"A股分钟线获取失败 {stock_code} {granularity}: {exc}")
 
         raise ValueError(f"未获取到 {stock_code} 的分钟级盯盘数据")
+
+    def _get_infoway_intraday_monitor_points(self, stock_code: str, granularity: str) -> tuple[List[Dict[str, Any]], str]:
+        try:
+            from data_provider.infoway_fetcher import InfowayFetcher
+
+            fetcher = InfowayFetcher()
+            if not fetcher._is_available():
+                return [], ""
+
+            frame = fetcher.get_intraday_data(stock_code, granularity=granularity)
+            if frame is None or frame.empty:
+                return [], ""
+
+            limit = 240 if granularity == "time" else 180 if granularity == "1m" else 120
+            points = self._frame_to_monitor_points(
+                frame,
+                label_format="%H:%M",
+                average_window=12 if granularity == "time" else 10,
+                limit=limit,
+            )
+            if not points:
+                return [], ""
+            suffix = "1m" if granularity in {"time", "1m"} else "5m"
+            return points, f"infoway:{suffix}"
+        except Exception as exc:
+            logger.warning("Infoway A股分钟线获取失败 %s %s: %s", stock_code, granularity, exc)
+            return [], ""
 
     def _get_intraday_monitor_points(self, stock_code: str, granularity: str) -> tuple[List[Dict[str, Any]], str]:
         import yfinance as yf
@@ -527,7 +452,9 @@ class StockService:
                 return self._get_intraday_monitor_points(provider_code, granularity)
             return self._get_daily_monitor_points(provider_code, granularity)
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
+        executor = ThreadPoolExecutor(max_workers=2)
+        quote = None
+        try:
             quote_future = executor.submit(load_quote)
             data_future = executor.submit(load_series)
 
@@ -537,11 +464,16 @@ class StockService:
                 logger.error(f"获取盯盘数据失败: {exc}", exc_info=True)
                 raise
 
-            try:
-                quote = quote_future.result()
-            except Exception as exc:
-                logger.warning(f"获取盯盘实时行情失败，继续返回图表数据: {stock_code} {granularity} {exc}")
-                quote = None
+            if quote_future.done():
+                try:
+                    quote = quote_future.result()
+                except Exception as exc:
+                    logger.warning(f"获取盯盘实时行情失败，继续返回图表数据: {stock_code} {granularity} {exc}")
+                    quote = None
+            else:
+                logger.info("盯盘实时行情仍在加载，先返回已就绪图表数据: %s %s", stock_code, granularity)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=False)
 
         stock_name = None
         if quote:

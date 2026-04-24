@@ -142,7 +142,7 @@ beforeEach(() => {
       last_active: '2026-03-15T09:05:00Z',
     },
   ];
-  mockGetAvailability.mockResolvedValue({ enabled: true });
+  mockGetAvailability.mockResolvedValue({ enabled: true, reason: 'enabled' });
   mockGetSkills.mockResolvedValue({
     skills: [
       { id: 'bull_trend', name: '趋势分析', description: '测试技能' },
@@ -156,8 +156,8 @@ beforeEach(() => {
 });
 
 describe('ChatPage', () => {
-  it('shows a setup prompt instead of loading skills when agent mode is unavailable', async () => {
-    mockGetAvailability.mockResolvedValue({ enabled: false });
+  it('falls back to generic ask-stock when skills fail to load', async () => {
+    mockGetSkills.mockRejectedValue(new Error('boom'));
 
     render(
       <MemoryRouter initialEntries={['/chat']}>
@@ -165,10 +165,9 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole('heading', { name: 'Agent 模式未开启' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '去系统设置开启' })).toHaveAttribute('href', '/settings');
-    expect(mockGetSkills).not.toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: '开始问股' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+    expect(mockGetSkills).toHaveBeenCalled();
   });
 
   it('renders a fixed workspace shell with independent session and message viewports', async () => {

@@ -34,7 +34,7 @@
 1. 已在 v2.3.0 修复，腾讯接口现已支持量比解析
 2. 推荐配置实时行情源优先级：
    ```bash
-   REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,efinance,akshare_em
+   REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,tushare
    ```
 3. 系统已内置 5 日均量计算作为兜底逻辑
 
@@ -47,7 +47,7 @@
 **现象**：日志显示 `Tushare 获取数据失败: 您的token不对，请确认`
 
 **解决方案**：
-1. **无 Tushare 账号**：无需配置 `TUSHARE_TOKEN`，系统会自动使用免费数据源（AkShare、Efinance）
+1. **无 Tushare 账号**：无需配置 `TUSHARE_TOKEN`，系统会自动使用免费数据源（Tencent / Sina / AkShare 日线等）
 2. **有 Tushare 账号**：确认 Token 是否正确，可在 [Tushare Pro](https://tushare.pro/weborder/#/login?reg=834638 ) 个人中心查看
 3. 本项目所有核心功能均可在无 Tushare 的情况下正常运行
 
@@ -55,16 +55,16 @@
 
 ### Q4: 数据获取被限流或返回为空？
 
-**现象**：日志显示 `熔断器触发` 或数据返回 `None`，或出现 `RemoteDisconnected`、`push2his.eastmoney.com` 连接被关闭等
+**现象**：日志显示 `熔断器触发` 或数据返回 `None`
 
-**原因**：免费数据源（东方财富、新浪等）有反爬机制，短时间大量请求会被限流。
+**原因**：免费数据源（腾讯、新浪等）也存在频控或短时不可用情况，短时间大量请求可能被限流。
 
 **解决方案**：
 1. 系统已内置多数据源自动切换和熔断保护
 2. 减少自选股数量，或增加请求间隔
 3. 避免频繁手动触发分析
-4. 若东财接口频繁失败，可设置 `ENABLE_EASTMONEY_PATCH=true` 启用东财补丁（注入 NID 令牌与随机 User-Agent，降低被限流概率）
-5. 将 `MAX_WORKERS=1` 改为串行获取，减少对东财的并发压力
+4. 推荐将 `REALTIME_SOURCE_PRIORITY` 保持为 `tencent,akshare_sina,tushare`
+5. 将 `MAX_WORKERS=1` 改为串行获取，减少并发压力
 
 ---
 

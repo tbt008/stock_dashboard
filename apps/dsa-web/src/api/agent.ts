@@ -36,6 +36,7 @@ export interface SkillsResponse {
 
 export interface AgentAvailabilityResponse {
   enabled: boolean;
+  reason?: 'enabled' | 'disabled_by_switch' | 'missing_model' | 'model_not_declared' | 'missing_runtime_source';
 }
 
 export interface ChatSessionItem {

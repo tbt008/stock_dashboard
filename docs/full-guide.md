@@ -115,7 +115,7 @@ daily_stock_analysis/
 | `MARKDOWN_TO_IMAGE_CHANNELS` | 将 Markdown 转为图片发送的渠道（用逗号分隔）：telegram,wechat,custom,email,slack；单股推送需同时配置且安装转图工具 | 可选 |
 | `MARKDOWN_TO_IMAGE_MAX_CHARS` | 超过此长度不转图片，避免超大图片（默认 15000） | 可选 |
 | `MD2IMG_ENGINE` | 转图引擎：`wkhtmltoimage`（默认，需 wkhtmltopdf）或 `markdown-to-file`（emoji 更好，需 `npm i -g markdown-to-file`） | 可选 |
-| `PREFETCH_REALTIME_QUOTES` | 设为 `false` 可禁用实时行情预取，避免 efinance/akshare_em 全市场拉取（默认 true） | 可选 |
+| `PREFETCH_REALTIME_QUOTES` | 设为 `false` 可禁用实时行情预取，避免全市场拉取（默认 true） | 可选 |
 
 #### 其他配置
 
@@ -284,6 +284,8 @@ daily_stock_analysis/
 |--------|------|--------|:----:|
 | `TUSHARE_TOKEN` | Tushare Pro Token | - | 可选 |
 | `TICKFLOW_API_KEY` | TickFlow API Key；配置后 A 股大盘复盘指数优先尝试 TickFlow，若套餐支持标的池查询则市场统计也会优先尝试 TickFlow | - | 可选 |
+| `INFOWAY_API_KEY` | [Infoway 中国 A 股实时行情 API](https://docs.infoway.io/readme/china-a-shares-realtime-market-data-api) Key；配置后可为 A 股实时行情、日线/周线与 `/monitor` 分钟线提供额外数据源 | - | 可选 |
+| `INFOWAY_BASE_URL` | Infoway API Base URL | `https://data.infoway.io` | 可选 |
 | `LONGBRIDGE_APP_KEY` | [Longbridge OpenAPI](https://open.longbridge.com/) App Key；配置后美股/港股的量比、换手率、PE 等 YFinance 缺失字段会自动从长桥补充 | - | 可选 |
 | `LONGBRIDGE_APP_SECRET` | Longbridge App Secret | - | 可选 |
 | `LONGBRIDGE_ACCESS_TOKEN` | Longbridge Access Token | - | 可选 |
@@ -291,8 +293,8 @@ daily_stock_analysis/
 | `ENABLE_REALTIME_QUOTE` | 启用实时行情（关闭后使用历史收盘价分析） | `true` | 可选 |
 | `ENABLE_REALTIME_TECHNICAL_INDICATORS` | 盘中实时技术面：启用时用实时价计算 MA5/MA10/MA20 与多头排列（Issue #234）；关闭则用昨日收盘 | `true` | 可选 |
 | `ENABLE_CHIP_DISTRIBUTION` | 启用筹码分布分析（该接口不稳定，云端部署建议关闭）。GitHub Actions 用户需在 Repository Variables 中设置 `ENABLE_CHIP_DISTRIBUTION=true` 方可启用；workflow 默认关闭。 | `true` | 可选 |
-| `ENABLE_EASTMONEY_PATCH` | 东财接口补丁：东财接口频繁失败（如 RemoteDisconnected、连接被关闭）时建议设为 `true`，注入 NID 令牌与随机 User-Agent 以降低被限流概率 | `false` | 可选 |
-| `REALTIME_SOURCE_PRIORITY` | 实时行情数据源优先级（逗号分隔），如 `tencent,akshare_sina,efinance,akshare_em` | 见 .env.example | 可选 |
+| `ENABLE_EASTMONEY_PATCH` | 东财接口补丁开关。默认实时行情与 `/monitor` 链路已不再使用东财接口，仅保留给仍需手动调用旧链路的兼容场景 | `false` | 可选 |
+| `REALTIME_SOURCE_PRIORITY` | 实时行情数据源优先级（逗号分隔），可包含 `infoway,tencent,akshare_sina,tushare`；当未显式配置且已设置 `INFOWAY_API_KEY` 时，系统会自动把 `infoway` 插到默认优先级前部 | 代码默认值 | 可选 |
 | `ENABLE_FUNDAMENTAL_PIPELINE` | 基本面聚合总开关；关闭时仅返回 `not_supported` 块，不改变原分析链路 | `true` | 可选 |
 | `FUNDAMENTAL_STAGE_TIMEOUT_SECONDS` | 基本面阶段总时延预算（秒） | `1.5` | 可选 |
 | `FUNDAMENTAL_FETCH_TIMEOUT_SECONDS` | 单能力源调用超时（秒） | `0.8` | 可选 |
@@ -301,6 +303,8 @@ daily_stock_analysis/
 | `FUNDAMENTAL_CACHE_MAX_ENTRIES` | 基本面缓存最大条目数（TTL 内按时间淘汰） | `256` | 可选 |
 
 > 行为说明：
+> - 配置 `INFOWAY_API_KEY` 后，A 股 `get_realtime_quote`、`get_daily_data` 与 Web `/monitor` 分钟线链路都会多一层 Infoway 数据源；默认 `/monitor` 会优先尝试 Infoway 分钟线，失败后继续回退现有通用分时来源。
+> - `/monitor` 聚合接口现改为“图表优先返回、行情 best-effort 补齐”：后端不再为了等待慢 quote 阻塞整条盯盘响应，前端会按 quote / 图表分块显示已到达的数据。
 > - A 股：按 `valuation/growth/earnings/institution/capital_flow/dragon_tiger/boards` 聚合能力返回；
 > - ETF：返回可得项，缺失能力标记为 `not_supported`，整体不影响原流程；
 > - 美股/港股：返回 `not_supported` 兜底块；
@@ -1148,6 +1152,7 @@ A: 检查是否启用了 Actions，以及 cron 表达式是否正确（注意是
 - Current implementation:
   - dynamic stock monitor page styled for Eastmoney-like single-screen watching
   - timeframe switch for time-sharing, 1-minute, 5-minute, daily, and weekly views
+  - top quick-switch row reuses the homepage watchlist from `STOCK_LIST`, with preset examples as fallback when the watchlist is empty
   - linked price / average / volume charts with realtime refresh cadence
   - on-page AI-style summary for trend, volume expansion, support, and resistance
   - backend monitor API: `GET /api/v1/stocks/{code}/monitor?granularity=time|1m|5m|day|week`

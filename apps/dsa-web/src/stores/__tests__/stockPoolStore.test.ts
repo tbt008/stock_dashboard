@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { analysisApi, DuplicateTaskError } from '../../api/analysis';
 import { historyApi } from '../../api/history';
+import { systemConfigApi } from '../../api/systemConfig';
 import { useStockPoolStore } from '../stockPoolStore';
 
 vi.mock('../../api/history', () => ({
@@ -20,6 +21,14 @@ vi.mock('../../api/analysis', async () => {
     },
   };
 });
+
+vi.mock('../../api/systemConfig', () => ({
+  systemConfigApi: {
+    getConfig: vi.fn(),
+    update: vi.fn(),
+  },
+  SystemConfigConflictError: class extends Error {},
+}));
 
 const historyItem = {
   id: 1,
@@ -62,6 +71,20 @@ describe('stockPoolStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useStockPoolStore.getState().resetDashboardState();
+    vi.mocked(systemConfigApi.getConfig).mockResolvedValue({
+      configVersion: 'v1',
+      maskToken: '******',
+      items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+    });
+    vi.mocked(systemConfigApi.update).mockResolvedValue({
+      success: true,
+      configVersion: 'v2',
+      appliedCount: 1,
+      skippedMaskedCount: 0,
+      reloadTriggered: true,
+      updatedKeys: ['STOCK_LIST'],
+      warnings: [],
+    });
   });
 
   it('loads initial history and auto-selects the first report', async () => {
@@ -80,6 +103,46 @@ describe('stockPoolStore', () => {
     expect(state.selectedReport?.meta.stockCode).toBe('600519');
     expect(state.isLoadingHistory).toBe(false);
     expect(state.isLoadingReport).toBe(false);
+  });
+
+  it('loads, adds, and removes watchlist codes through STOCK_LIST config', async () => {
+    vi.mocked(systemConfigApi.getConfig)
+      .mockResolvedValueOnce({
+        configVersion: 'v1',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '600519', rawValueExists: true, isMasked: false }],
+      })
+      .mockResolvedValueOnce({
+        configVersion: 'v2',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '600519,AAPL', rawValueExists: true, isMasked: false }],
+      })
+      .mockResolvedValueOnce({
+        configVersion: 'v3',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: 'AAPL', rawValueExists: true, isMasked: false }],
+      });
+
+    await useStockPoolStore.getState().loadWatchlist();
+    expect(useStockPoolStore.getState().watchlistCodes).toEqual(['600519']);
+
+    await useStockPoolStore.getState().addWatchlistCode('AAPL');
+    expect(systemConfigApi.update).toHaveBeenNthCalledWith(1, {
+      configVersion: 'v1',
+      maskToken: '******',
+      reloadNow: true,
+      items: [{ key: 'STOCK_LIST', value: '600519,AAPL' }],
+    });
+    expect(useStockPoolStore.getState().watchlistCodes).toEqual(['600519', 'AAPL']);
+
+    await useStockPoolStore.getState().removeWatchlistCode('600519');
+    expect(systemConfigApi.update).toHaveBeenNthCalledWith(2, {
+      configVersion: 'v2',
+      maskToken: '******',
+      reloadNow: true,
+      items: [{ key: 'STOCK_LIST', value: 'AAPL' }],
+    });
+    expect(useStockPoolStore.getState().watchlistCodes).toEqual(['AAPL']);
   });
 
   it('deletes selected history and clears the selected report when nothing remains', async () => {

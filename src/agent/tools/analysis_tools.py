@@ -10,6 +10,7 @@ import logging
 from typing import Optional
 
 from src.agent.tools.registry import ToolParameter, ToolDefinition
+from src.agent.tools.stock_resolution import resolve_stock_identity
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ def _fetch_trend_data(stock_code: str):
     from data_provider import DataFetcherManager
     from src.storage import get_db
 
-    code = canonical_stock_code(stock_code)
+    code, _ = resolve_stock_identity(stock_code=stock_code)
     if not code:
         return None
     end_date = date.today()
@@ -67,7 +68,11 @@ def _handle_analyze_trend(stock_code: str) -> dict:
     if not (stock_code and str(stock_code).strip()):
         return {"error": "stock_code is required"}
 
-    df = _fetch_trend_data(stock_code)
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+
+    df = _fetch_trend_data(resolved_code)
     if df is None or df.empty:
         return {"error": f"No historical data available for trend analysis on {stock_code}"}
 
@@ -76,7 +81,7 @@ def _handle_analyze_trend(stock_code: str) -> dict:
 
     analyzer = StockTrendAnalyzer()
     try:
-        result = analyzer.analyze(df, stock_code)
+        result = analyzer.analyze(df, resolved_code)
     except Exception:
         logger.warning("analyze_trend(%s): Trend analysis failed", stock_code, exc_info=True)
         return {"error": f"Trend analysis failed for {stock_code}"}
@@ -147,7 +152,10 @@ def _handle_calculate_ma(stock_code: str, periods: Optional[str] = None, days: i
     import pandas as pd
 
     manager = DataFetcherManager()
-    df, source = manager.get_daily_data(stock_code, days=days)
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+    df, source = manager.get_daily_data(resolved_code, days=days)
 
     if df is None or df.empty:
         return {"error": f"No historical data for {stock_code}"}
@@ -166,7 +174,7 @@ def _handle_calculate_ma(stock_code: str, periods: Optional[str] = None, days: i
     close = df["close"]
     current_price = float(close.iloc[-1])
     result: dict = {
-        "code": stock_code,
+        "code": resolved_code,
         "source": source,
         "current_price": round(current_price, 2),
         "data_points": len(df),
@@ -240,7 +248,10 @@ def _handle_get_volume_analysis(stock_code: str, days: int = 30) -> dict:
     import pandas as pd
 
     manager = DataFetcherManager()
-    df, source = manager.get_daily_data(stock_code, days=max(days + 20, 60))
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+    df, source = manager.get_daily_data(resolved_code, days=max(days + 20, 60))
 
     if df is None or df.empty:
         return {"error": f"No historical data for {stock_code}"}

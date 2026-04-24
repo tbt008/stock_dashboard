@@ -4,6 +4,9 @@
   "ADMIN_AUTH_ENABLED": "false",
   "SCHEDULE_ENABLED": "false",
   "RUN_IMMEDIATELY": "false",
+  "INFOWAY_API_KEY": "",
+  "INFOWAY_BASE_URL": "https://data.infoway.io",
+  "REALTIME_SOURCE_PRIORITY": "infoway,tencent,akshare_sina,tushare",
   "REPORT_LANGUAGE": "zh",
   "REPORT_TYPE": "simple"
 }

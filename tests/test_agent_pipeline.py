@@ -86,7 +86,7 @@ class TestAgentConfig(unittest.TestCase):
         config = Config._load_from_env()
         self.assertEqual(config.agent_skills, ['dragon_head', 'shrink_pullback'])
 
-    @patch.dict(os.environ, {'AGENT_LITELLM_MODEL': 'gpt-4o-mini'}, clear=True)
+    @patch.dict(os.environ, {'AGENT_LITELLM_MODEL': 'gpt-4o-mini', 'OPENAI_API_KEY': 'sk-test-12345678'}, clear=True)
     def test_agent_is_available_when_agent_primary_model_is_configured(self):
         """Agent availability auto-detection should use effective Agent primary model."""
         from src.config import Config
@@ -94,6 +94,18 @@ class TestAgentConfig(unittest.TestCase):
         config = Config._load_from_env()
         self.assertEqual(config.agent_litellm_model, 'openai/gpt-4o-mini')
         self.assertTrue(config.is_agent_available())
+
+    @patch.dict(os.environ, {'AGENT_LITELLM_MODEL': 'gpt-4o-mini'}, clear=True)
+    def test_agent_is_unavailable_when_runtime_source_is_missing(self):
+        """Agent availability should fail fast when the selected model has no runtime source."""
+        from src.config import Config
+        Config._instance = None
+        config = Config._load_from_env()
+        self.assertEqual(
+            config.get_agent_availability(),
+            {'enabled': False, 'reason': 'missing_runtime_source'},
+        )
+        self.assertFalse(config.is_agent_available())
 
 
 class TestAgentFactorySkillBaseline(unittest.TestCase):

@@ -95,13 +95,13 @@ class AgentModelsResponse(BaseModel):
 
 class AgentAvailabilityResponse(BaseModel):
     enabled: bool
+    reason: str = "enabled"
 
 
 @router.get("/availability", response_model=AgentAvailabilityResponse)
 async def get_agent_availability():
-    """Expose whether Agent features are currently available to the UI."""
-    config = get_config()
-    return AgentAvailabilityResponse(enabled=config.is_agent_available())
+    """Compatibility endpoint: ask-stock now directly attempts Hermes execution."""
+    return AgentAvailabilityResponse(enabled=True, reason="enabled")
 
 
 @router.get("/models", response_model=AgentModelsResponse)
@@ -163,9 +163,6 @@ async def agent_chat(request: ChatRequest, http_request: Request):
     Chat with the AI Agent.
     """
     config = get_config()
-    
-    if not config.is_agent_available():
-        raise HTTPException(status_code=400, detail="Agent mode is not enabled")
         
     session_id = request.session_id or str(uuid.uuid4())
     
@@ -390,8 +387,6 @@ async def agent_research(request: ResearchRequest):
     Similar to the ``/research`` bot command but exposed as a REST endpoint.
     """
     config = get_config()
-    if not config.is_agent_available():
-        raise HTTPException(status_code=400, detail="Agent mode is not enabled")
 
     question = request.question
     context: Optional[Dict[str, Any]] = None
@@ -458,8 +453,6 @@ async def agent_chat_stream(request: ChatRequest, http_request: Request):
       - error: error occurred, contains 'message'
     """
     config = get_config()
-    if not config.is_agent_available():
-        raise HTTPException(status_code=400, detail="Agent mode is not enabled")
 
     session_id = request.session_id or str(uuid.uuid4())
     loop = asyncio.get_running_loop()

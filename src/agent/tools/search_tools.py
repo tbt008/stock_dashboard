@@ -11,6 +11,7 @@ import logging
 from typing import Optional
 
 from src.agent.tools.registry import ToolParameter, ToolDefinition
+from src.agent.tools.stock_resolution import resolve_stock_identity
 
 logger = logging.getLogger(__name__)
 
@@ -21,14 +22,29 @@ def _get_search_service():
     return get_search_service()
 
 
-def _handle_search_stock_news(stock_code: str, stock_name: str) -> dict:
+def _handle_search_stock_news(
+    stock_code: Optional[str] = None,
+    stock_name: Optional[str] = None,
+    query: Optional[str] = None,
+) -> dict:
     """Search latest news for a stock."""
     service = _get_search_service()
 
     if not service.is_available:
         return {"error": "No search engine available (no API keys configured)"}
 
-    response = service.search_stock_news(stock_code, stock_name, max_results=5)
+    resolved_code, resolved_name = resolve_stock_identity(
+        stock_code=stock_code,
+        stock_name=stock_name,
+        query=query,
+    )
+    if not resolved_code or not resolved_name:
+        return {
+            "success": False,
+            "error": f"Unable to resolve stock input from stock_code={stock_code!r}, stock_name={stock_name!r}, query={query!r}",
+        }
+
+    response = service.search_stock_news(resolved_code, resolved_name, max_results=5)
 
     if not response.success:
         return {
@@ -81,16 +97,30 @@ search_stock_news_tool = ToolDefinition(
 # search_comprehensive_intel
 # ============================================================
 
-def _handle_search_comprehensive_intel(stock_code: str, stock_name: str) -> dict:
+def _handle_search_comprehensive_intel(
+    stock_code: Optional[str] = None,
+    stock_name: Optional[str] = None,
+    query: Optional[str] = None,
+) -> dict:
     """Multi-dimensional intelligence search."""
     service = _get_search_service()
 
     if not service.is_available:
         return {"error": "No search engine available (no API keys configured)"}
 
-    intel_results = service.search_comprehensive_intel(
+    resolved_code, resolved_name = resolve_stock_identity(
         stock_code=stock_code,
         stock_name=stock_name,
+        query=query,
+    )
+    if not resolved_code or not resolved_name:
+        return {
+            "error": f"Unable to resolve stock input from stock_code={stock_code!r}, stock_name={stock_name!r}, query={query!r}",
+        }
+
+    intel_results = service.search_comprehensive_intel(
+        stock_code=resolved_code,
+        stock_name=resolved_name,
         max_searches=6,
     )
 
@@ -98,7 +128,7 @@ def _handle_search_comprehensive_intel(stock_code: str, stock_name: str) -> dict
         return {"error": "Comprehensive intel search returned no results"}
 
     # Format into readable report
-    report = service.format_intel_report(intel_results, stock_name)
+    report = service.format_intel_report(intel_results, resolved_name)
 
     # Also return structured data
     dimensions = {}

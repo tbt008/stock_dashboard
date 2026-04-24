@@ -15,7 +15,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 from urllib.parse import urlparse
 from dataclasses import dataclass, field
 
@@ -401,6 +401,24 @@ def get_effective_agent_models_to_try(config: "Config") -> List[str]:
     return ordered_models
 
 
+def has_runtime_source_for_model(config: "Config", model: str) -> bool:
+    """Whether the given model has a usable runtime source in the current config."""
+    normalized_model = (model or "").strip()
+    if not normalized_model or _uses_direct_env_provider(normalized_model):
+        return True
+
+    provider = _get_litellm_provider(normalized_model)
+    if provider in {"gemini", "vertex_ai"}:
+        return any(k and len(k) >= 8 for k in (config.gemini_api_keys or []))
+    if provider == "anthropic":
+        return any(k and len(k) >= 8 for k in (config.anthropic_api_keys or []))
+    if provider == "deepseek":
+        return any(k and len(k) >= 8 for k in (config.deepseek_api_keys or []))
+    if provider == "openai":
+        return any(k and len(k) >= 8 for k in (config.openai_api_keys or []))
+    return False
+
+
 def setup_env(override: bool = False):
     """
     Initialize environment variables from the persisted local config file.
@@ -438,6 +456,8 @@ class Config:
     # === 数据源 API Token ===
     tushare_token: Optional[str] = None
     tickflow_api_key: Optional[str] = None
+    infoway_api_key: Optional[str] = None
+    infoway_base_url: str = "https://data.infoway.io"
     longbridge_app_key: Optional[str] = None
     longbridge_app_secret: Optional[str] = None
     longbridge_access_token: Optional[str] = None
@@ -630,7 +650,7 @@ class Config:
     markdown_to_image_max_chars: int = 15000  # 超过此长度不转换，避免超大图片
     md2img_engine: str = "wkhtmltoimage"  # wkhtmltoimage | markdown-to-file (Issue #455, better emoji support)
 
-    # 实时行情预取（Issue #455）：设为 false 可禁用，避免 efinance/akshare_em 全市场拉取
+    # 实时行情预取（Issue #455）：设为 false 可禁用，避免全市场拉取
     prefetch_realtime_quotes: bool = True
 
     # === 数据库配置 ===
@@ -681,12 +701,11 @@ class Config:
     # 东财接口补丁开关
     enable_eastmoney_patch: bool = False
     # 实时行情数据源优先级（逗号分隔）
-    # 推荐顺序：tencent > akshare_sina > efinance > akshare_em > tushare
+    # 推荐顺序：tencent > akshare_sina > tushare
     # - tencent: 腾讯财经，有量比/换手率/市盈率等，单股查询稳定（推荐）
     # - akshare_sina: 新浪财经，基本行情稳定，但无量比
-    # - efinance/akshare_em: 东财全量接口，数据最全但容易被封
     # - tushare: Tushare Pro，需要2000积分，数据全面（付费用户可优先使用）
-    realtime_source_priority: str = "tencent,akshare_sina,efinance,akshare_em"
+    realtime_source_priority: str = "tencent,akshare_sina,tushare"
     # 实时行情缓存时间（秒）
     realtime_cache_ttl: int = 600
     # 熔断器冷却时间（秒）
@@ -1113,6 +1132,8 @@ class Config:
             feishu_folder_token=os.getenv('FEISHU_FOLDER_TOKEN'),
             tushare_token=os.getenv('TUSHARE_TOKEN'),
             tickflow_api_key=os.getenv('TICKFLOW_API_KEY'),
+            infoway_api_key=os.getenv('INFOWAY_API_KEY'),
+            infoway_base_url=os.getenv('INFOWAY_BASE_URL', 'https://data.infoway.io'),
             longbridge_app_key=os.getenv('LONGBRIDGE_APP_KEY') or None,
             longbridge_app_secret=os.getenv('LONGBRIDGE_APP_SECRET') or None,
             longbridge_access_token=os.getenv('LONGBRIDGE_ACCESS_TOKEN') or None,
@@ -1376,7 +1397,6 @@ class Config:
             # 实时行情数据源优先级：
             # - tencent: 腾讯财经，有量比/换手率/PE/PB等，单股查询稳定（推荐）
             # - akshare_sina: 新浪财经，基本行情稳定，但无量比
-            # - efinance/akshare_em: 东财全量接口，数据最全但容易被封
             # - tushare: Tushare Pro，需要2000积分，数据全面
             realtime_source_priority=cls._resolve_realtime_source_priority(),
             realtime_cache_ttl=parse_env_int(os.getenv('REALTIME_CACHE_TTL'), 600, field_name='REALTIME_CACHE_TTL', minimum=0),
@@ -1868,25 +1888,37 @@ class Config:
         so that the paid data source is utilized for realtime quotes as well.
         """
         explicit = os.getenv('REALTIME_SOURCE_PRIORITY')
-        default_priority = 'tencent,akshare_sina,efinance,akshare_em'
+        default_priority = ['tencent', 'akshare_sina', 'tushare']
 
         if explicit:
             # User explicitly set priority, respect it
             return explicit
 
+        resolved_priority: List[str] = []
+        infoway_api_key = os.getenv('INFOWAY_API_KEY', '').strip()
+        if infoway_api_key:
+            resolved_priority.append('infoway')
+
         tushare_token = os.getenv('TUSHARE_TOKEN', '').strip()
         if tushare_token:
-            # Token configured but no explicit priority override
-            # Prepend tushare so the paid source is tried first
+            resolved_priority.append('tushare')
+
+        resolved_priority.extend(default_priority)
+
+        deduped: List[str] = []
+        for source in resolved_priority:
+            if source not in deduped:
+                deduped.append(source)
+
+        resolved = ",".join(deduped)
+        if len(deduped) != len(default_priority):
             import logging
             logger = logging.getLogger(__name__)
-            resolved = f'tushare,{default_priority}'
             logger.info(
-                f"TUSHARE_TOKEN detected, auto-injecting tushare into realtime priority: {resolved}"
+                "Auto-resolved realtime source priority: %s",
+                resolved,
             )
-            return resolved
-
-        return default_priority
+        return resolved
 
     @classmethod
     def reset_instance(cls) -> None:
@@ -1930,11 +1962,35 @@ class Config:
         Agent-effective model, while ``AGENT_MODE=false`` acts as an explicit
         kill-switch.
         """
-        # Explicit AGENT_MODE takes full precedence
-        if self._agent_mode_explicit:
-            return self.agent_mode
-        # Auto-detect: Agent inherits global model when AGENT_LITELLM_MODEL is empty.
-        return bool(get_effective_agent_primary_model(self))
+        return self.get_agent_availability()["enabled"]
+
+    def get_agent_availability(self) -> Dict[str, Union[str, bool]]:
+        """Return current Agent availability plus a machine-readable reason."""
+        if self._agent_mode_explicit and not self.agent_mode:
+            return {"enabled": False, "reason": "disabled_by_switch"}
+
+        effective_model = get_effective_agent_primary_model(self)
+        if not effective_model:
+            return {"enabled": False, "reason": "missing_model"}
+
+        available_router_model_set = set(get_configured_llm_models(self.llm_model_list))
+        normalized_effective_model = normalize_agent_litellm_model(
+            effective_model,
+            configured_models=available_router_model_set,
+        )
+
+        if available_router_model_set:
+            if (
+                not _uses_direct_env_provider(normalized_effective_model)
+                and normalized_effective_model not in available_router_model_set
+            ):
+                return {"enabled": False, "reason": "model_not_declared"}
+            return {"enabled": True, "reason": "enabled"}
+
+        if not has_runtime_source_for_model(self, normalized_effective_model):
+            return {"enabled": False, "reason": "missing_runtime_source"}
+
+        return {"enabled": True, "reason": "enabled"}
 
     def refresh_stock_list(self) -> None:
         """
@@ -2053,20 +2109,6 @@ class Config:
         available_router_models = get_configured_llm_models(self.llm_model_list)
         available_router_model_set = set(available_router_models)
 
-        def _has_runtime_source_for_model(model: str) -> bool:
-            if not model or _uses_direct_env_provider(model):
-                return True
-            provider = _get_litellm_provider(model)
-            if provider in {"gemini", "vertex_ai"}:
-                return any(k and len(k) >= 8 for k in (self.gemini_api_keys or []))
-            if provider == "anthropic":
-                return any(k and len(k) >= 8 for k in (self.anthropic_api_keys or []))
-            if provider == "deepseek":
-                return any(k and len(k) >= 8 for k in (self.deepseek_api_keys or []))
-            if provider == "openai":
-                return any(k and len(k) >= 8 for k in (self.openai_api_keys or []))
-            return False
-
         configured_agent_primary_model = bool((self.agent_litellm_model or "").strip())
         effective_agent_primary_model = get_effective_agent_primary_model(self)
 
@@ -2131,7 +2173,7 @@ class Config:
         elif (
             configured_agent_primary_model
             and effective_agent_primary_model
-            and not _has_runtime_source_for_model(effective_agent_primary_model)
+            and not has_runtime_source_for_model(self, effective_agent_primary_model)
         ):
             issues.append(ConfigIssue(
                 severity="error",

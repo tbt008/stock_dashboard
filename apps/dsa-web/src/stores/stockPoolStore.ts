@@ -3,11 +3,14 @@ import { analysisApi, DuplicateTaskError } from '../api/analysis';
 import type { ParsedApiError } from '../api/error';
 import { getParsedApiError } from '../api/error';
 import { historyApi } from '../api/history';
+import { systemConfigApi, SystemConfigConflictError } from '../api/systemConfig';
 import type { AnalysisReport, HistoryItem, HistoryListResponse, TaskInfo } from '../types/analysis';
 import { getRecentStartDate, getTodayInShanghai } from '../utils/format';
 import { isObviouslyInvalidStockQuery, looksLikeStockCode, validateStockCode } from '../utils/validation';
+import { parseStockListValue, stringifyStockListValue } from '../utils/watchlist';
 
 const PAGE_SIZE = 20;
+const WATCHLIST_KEY = 'STOCK_LIST';
 
 type SelectionSource = 'manual' | 'autocomplete' | 'import' | 'image';
 
@@ -49,12 +52,23 @@ export interface StockPoolState {
   isLoadingReport: boolean;
   activeTasks: TaskInfo[];
   markdownDrawerOpen: boolean;
+  watchlistCodes: string[];
+  watchlistConfigVersion: string;
+  watchlistMaskToken: string;
+  isLoadingWatchlist: boolean;
+  isSavingWatchlist: boolean;
+  watchlistError: string | null;
   setQuery: (query: string) => void;
   clearError: () => void;
   clearInlineMessages: () => void;
+  clearWatchlistError: () => void;
+  setWatchlistError: (message: string | null) => void;
   openMarkdownDrawer: () => void;
   closeMarkdownDrawer: () => void;
   loadInitialHistory: () => Promise<void>;
+  loadWatchlist: () => Promise<void>;
+  addWatchlistCode: (stockCode: string) => Promise<void>;
+  removeWatchlistCode: (stockCode: string) => Promise<void>;
   refreshHistory: (silent?: boolean) => Promise<void>;
   loadMoreHistory: () => Promise<void>;
   selectHistoryItem: (recordId: number) => Promise<void>;
@@ -89,7 +103,30 @@ const initialState = {
   isLoadingReport: false,
   activeTasks: [] as TaskInfo[],
   markdownDrawerOpen: false,
+  watchlistCodes: [] as string[],
+  watchlistConfigVersion: '',
+  watchlistMaskToken: '******',
+  isLoadingWatchlist: false,
+  isSavingWatchlist: false,
+  watchlistError: null,
 };
+
+function getWatchlistValueFromItems(items: Array<{ key: string; value: string }>): string {
+  return items.find((item) => item.key === WATCHLIST_KEY)?.value ?? '';
+}
+
+async function syncWatchlistConfig(
+  set: (partial: Partial<StockPoolState>) => void,
+): Promise<void> {
+  const config = await systemConfigApi.getConfig(true);
+  set({
+    watchlistCodes: parseStockListValue(getWatchlistValueFromItems(config.items)),
+    watchlistConfigVersion: config.configVersion,
+    watchlistMaskToken: config.maskToken || '******',
+    watchlistError: null,
+    isLoadingWatchlist: false,
+  });
+}
 
 function buildHistoryParams(page: number) {
   return {
@@ -189,6 +226,10 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
 
   clearInlineMessages: () => set({ inputError: undefined, duplicateError: null }),
 
+  clearWatchlistError: () => set({ watchlistError: null }),
+
+  setWatchlistError: (message) => set({ watchlistError: message }),
+
   setNotify: (notify) => set({ notify }),
 
   openMarkdownDrawer: () => set({ markdownDrawerOpen: true }),
@@ -197,6 +238,107 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
 
   loadInitialHistory: async () => {
     await fetchHistory(get, set, { autoSelectFirst: true, reset: true });
+  },
+
+  loadWatchlist: async () => {
+    set({ isLoadingWatchlist: true, watchlistError: null });
+    try {
+      await syncWatchlistConfig(set);
+    } catch (error) {
+      set({
+        watchlistError: getParsedApiError(error).message,
+        isLoadingWatchlist: false,
+      });
+    }
+  },
+
+  addWatchlistCode: async (stockCode) => {
+    const normalizedCode = stockCode.trim().toUpperCase();
+    if (!normalizedCode) {
+      set({ watchlistError: '请输入股票代码后再加入自选。' });
+      return;
+    }
+
+    if (get().watchlistCodes.includes(normalizedCode)) {
+      set({ watchlistError: `股票 ${normalizedCode} 已在自选列表中。` });
+      return;
+    }
+
+    set({ isSavingWatchlist: true, watchlistError: null });
+
+    try {
+      if (!get().watchlistConfigVersion) {
+        await syncWatchlistConfig(set);
+      }
+
+      await systemConfigApi.update({
+        configVersion: get().watchlistConfigVersion,
+        maskToken: get().watchlistMaskToken,
+        reloadNow: true,
+        items: [
+          {
+            key: WATCHLIST_KEY,
+            value: stringifyStockListValue([...get().watchlistCodes, normalizedCode]),
+          },
+        ],
+      });
+
+      await syncWatchlistConfig(set);
+    } catch (error) {
+      if (error instanceof SystemConfigConflictError) {
+        try {
+          await syncWatchlistConfig(set);
+        } catch {
+          // Ignore refresh failure and keep the user-facing conflict hint.
+        }
+        set({ watchlistError: '自选股列表已在其他页面更新，请重试一次。' });
+      } else {
+        set({ watchlistError: getParsedApiError(error).message });
+      }
+    } finally {
+      set({ isSavingWatchlist: false });
+    }
+  },
+
+  removeWatchlistCode: async (stockCode) => {
+    const normalizedCode = stockCode.trim().toUpperCase();
+
+    set({ isSavingWatchlist: true, watchlistError: null });
+
+    try {
+      if (!get().watchlistConfigVersion) {
+        await syncWatchlistConfig(set);
+      }
+
+      await systemConfigApi.update({
+        configVersion: get().watchlistConfigVersion,
+        maskToken: get().watchlistMaskToken,
+        reloadNow: true,
+        items: [
+          {
+            key: WATCHLIST_KEY,
+            value: stringifyStockListValue(
+              get().watchlistCodes.filter((item) => item !== normalizedCode),
+            ),
+          },
+        ],
+      });
+
+      await syncWatchlistConfig(set);
+    } catch (error) {
+      if (error instanceof SystemConfigConflictError) {
+        try {
+          await syncWatchlistConfig(set);
+        } catch {
+          // Ignore refresh failure and keep the user-facing conflict hint.
+        }
+        set({ watchlistError: '自选股列表已在其他页面更新，请刷新后重试。' });
+      } else {
+        set({ watchlistError: getParsedApiError(error).message });
+      }
+    } finally {
+      set({ isSavingWatchlist: false });
+    }
   },
 
   refreshHistory: async (silent = false) => {

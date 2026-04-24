@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { analysisApi, DuplicateTaskError } from '../../api/analysis';
 import { historyApi } from '../../api/history';
+import { systemConfigApi } from '../../api/systemConfig';
 import { useStockPoolStore } from '../../stores';
 import { getReportText, normalizeReportLanguage } from '../../utils/reportLanguage';
 import HomePage from '../HomePage';
@@ -37,8 +38,35 @@ vi.mock('../../api/analysis', async () => {
   };
 });
 
+vi.mock('../../api/systemConfig', () => ({
+  systemConfigApi: {
+    getConfig: vi.fn(),
+    update: vi.fn(),
+  },
+  SystemConfigConflictError: class extends Error {},
+}));
+
 vi.mock('../../hooks/useTaskStream', () => ({
   useTaskStream: vi.fn(),
+}));
+
+vi.mock('../../hooks/useStockIndex', () => ({
+  useStockIndex: vi.fn(() => ({
+    index: [
+      {
+        canonicalCode: '600519.SH',
+        displayCode: '600519',
+        nameZh: '贵州茅台',
+        market: 'CN',
+        assetType: 'stock',
+        active: true,
+      },
+    ],
+    loading: false,
+    error: null,
+    fallback: false,
+    loaded: true,
+  })),
 }));
 
 const historyItem = {
@@ -74,6 +102,20 @@ describe('HomePage', () => {
     vi.clearAllMocks();
     navigateMock.mockReset();
     useStockPoolStore.getState().resetDashboardState();
+    vi.mocked(systemConfigApi.getConfig).mockResolvedValue({
+      configVersion: 'v1',
+      maskToken: '******',
+      items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+    });
+    vi.mocked(systemConfigApi.update).mockResolvedValue({
+      success: true,
+      configVersion: 'v2',
+      appliedCount: 1,
+      skippedMaskedCount: 0,
+      reloadTriggered: true,
+      updatedKeys: ['STOCK_LIST'],
+      warnings: [],
+    });
   });
 
   it('renders the dashboard workspace and auto-loads the first report', async () => {
@@ -125,9 +167,106 @@ describe('HomePage', () => {
     );
 
     expect(await screen.findByText('开始分析')).toBeInTheDocument();
+    expect(screen.getByText('暂无自选股')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '开始分析', level: 3 })).toBeInTheDocument();
     expect(screen.getByText('输入股票代码进行分析，或从左侧选择历史报告查看。')).toBeInTheDocument();
     expect(screen.getByText('暂无历史分析记录')).toBeInTheDocument();
+  });
+
+  it('adds the searched stock into watchlist through STOCK_LIST config', async () => {
+    vi.mocked(historyApi.getList).mockResolvedValue({
+      total: 0,
+      page: 1,
+      limit: 20,
+      items: [],
+    });
+    vi.mocked(systemConfigApi.getConfig)
+      .mockResolvedValueOnce({
+        configVersion: 'v1',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+      })
+      .mockResolvedValueOnce({
+        configVersion: 'v2',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '600519', rawValueExists: true, isMasked: false }],
+      });
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    const input = await screen.findByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+    fireEvent.change(input, { target: { value: '600519' } });
+    fireEvent.click(screen.getByRole('button', { name: '加入自选' }));
+
+    await waitFor(() => {
+      expect(systemConfigApi.update).toHaveBeenCalledWith({
+        configVersion: 'v1',
+        maskToken: '******',
+        reloadNow: true,
+        items: [{ key: 'STOCK_LIST', value: '600519' }],
+      });
+    });
+    expect(await screen.findByText('贵州茅台')).toBeInTheDocument();
+  });
+
+  it('analyzes and removes watchlist items from the homepage panel', async () => {
+    vi.mocked(historyApi.getList).mockResolvedValue({
+      total: 0,
+      page: 1,
+      limit: 20,
+      items: [],
+    });
+    vi.mocked(systemConfigApi.getConfig)
+      .mockResolvedValueOnce({
+        configVersion: 'v1',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '600519', rawValueExists: true, isMasked: false }],
+      })
+      .mockResolvedValueOnce({
+        configVersion: 'v2',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+      });
+    vi.mocked(analysisApi.analyzeAsync).mockResolvedValue({
+      taskId: 'task-1',
+      status: 'pending',
+    });
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    const watchlist = await screen.findByTestId('home-watchlist-scroll');
+    expect(within(watchlist).getByText('贵州茅台')).toBeInTheDocument();
+    fireEvent.click(within(watchlist).getByRole('button', { name: '分析' }));
+
+    await waitFor(() => {
+      expect(analysisApi.analyzeAsync).toHaveBeenCalledWith({
+        stockCode: '600519',
+        reportType: 'detailed',
+        stockName: '贵州茅台',
+        originalQuery: '贵州茅台',
+        selectionSource: 'manual',
+        notify: true,
+      });
+    });
+
+    fireEvent.click(within(watchlist).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => {
+      expect(systemConfigApi.update).toHaveBeenCalledWith({
+        configVersion: 'v1',
+        maskToken: '******',
+        reloadNow: true,
+        items: [{ key: 'STOCK_LIST', value: '' }],
+      });
+    });
   });
 
   it('surfaces duplicate task warnings from dashboard submission', async () => {

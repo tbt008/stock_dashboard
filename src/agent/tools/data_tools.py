@@ -15,6 +15,7 @@ from threading import Lock
 from typing import Optional
 
 from src.agent.tools.registry import ToolParameter, ToolDefinition
+from src.agent.tools.stock_resolution import resolve_stock_identity
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,10 @@ def _compact_portfolio_risk(risk: dict, top_n: int = 10) -> dict:
 def _handle_get_realtime_quote(stock_code: str) -> dict:
     """Get real-time stock quote."""
     manager = _get_fetcher_manager()
-    quote = manager.get_realtime_quote(stock_code)
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+    quote = manager.get_realtime_quote(resolved_code)
     if quote is None:
         return {
             "error": f"No realtime quote available for {stock_code}",
@@ -235,7 +239,10 @@ get_realtime_quote_tool = ToolDefinition(
 def _handle_get_daily_history(stock_code: str, days: int = 60) -> dict:
     """Get daily OHLCV history data."""
     manager = _get_fetcher_manager()
-    df, source = manager.get_daily_data(stock_code, days=days)
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+    df, source = manager.get_daily_data(resolved_code, days=days)
 
     if df is None or df.empty:
         return {"error": f"No historical data available for {stock_code}"}
@@ -248,7 +255,7 @@ def _handle_get_daily_history(stock_code: str, days: int = 60) -> dict:
             r["date"] = str(r["date"])
 
     return {
-        "code": stock_code,
+        "code": resolved_code,
         "source": source,
         "total_records": len(records),
         "data": records,
@@ -285,7 +292,10 @@ get_daily_history_tool = ToolDefinition(
 def _handle_get_chip_distribution(stock_code: str) -> dict:
     """Get chip distribution data."""
     manager = _get_fetcher_manager()
-    chip = manager.get_chip_distribution(stock_code)
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
+    chip = manager.get_chip_distribution(resolved_code)
 
     if chip is None:
         return {"error": f"No chip distribution data available for {stock_code}"}
@@ -328,8 +338,11 @@ get_chip_distribution_tool = ToolDefinition(
 
 def _handle_get_analysis_context(stock_code: str) -> dict:
     """Get stored analysis context from database."""
+    resolved_code, _ = resolve_stock_identity(stock_code=stock_code)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
     db = _get_db()
-    context = db.get_analysis_context(stock_code)
+    context = db.get_analysis_context(resolved_code)
 
     if context is None:
         return {"error": f"No analysis context in DB for {stock_code}"}
@@ -370,25 +383,28 @@ get_analysis_context_tool = ToolDefinition(
 def _handle_get_stock_info(stock_code: str) -> dict:
     """Get stock fundamental information through unified fundamental context."""
     manager = _get_fetcher_manager()
+    resolved_code, resolved_name = resolve_stock_identity(stock_code=stock_code, manager=manager)
+    if not resolved_code:
+        return {"error": f"Unable to resolve stock input: {stock_code}"}
     try:
-        fundamental_context = manager.get_fundamental_context(stock_code)
+        fundamental_context = manager.get_fundamental_context(resolved_code)
     except Exception as e:
         logger.warning(f"get_stock_info via fundamental pipeline failed for {stock_code}: {e}")
-        fundamental_context = manager.build_failed_fundamental_context(stock_code, str(e))
+        fundamental_context = manager.build_failed_fundamental_context(resolved_code, str(e))
 
     compact_context = _compact_fundamental_context(fundamental_context)
     valuation = compact_context.get("valuation", {}).get("data", {})
     sector_rankings = compact_context.get("boards", {}).get("data", {})
-    belong_boards = manager.get_belong_boards(stock_code)
+    belong_boards = manager.get_belong_boards(resolved_code)
 
-    stock_name = stock_code.upper()
+    stock_name = resolved_name or resolved_code.upper()
     try:
-        stock_name = manager.get_stock_name(stock_code) or stock_name
+        stock_name = manager.get_stock_name(resolved_code) or stock_name
     except Exception:
         pass
 
     return {
-        "code": stock_code.upper(),
+        "code": resolved_code.upper(),
         "name": stock_name,
         "pe_ratio": valuation.get("pe_ratio"),
         "pb_ratio": valuation.get("pb_ratio"),

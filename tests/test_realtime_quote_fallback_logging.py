@@ -169,3 +169,25 @@ def test_pipeline_logs_disabled_realtime_once_without_fetching_quote(caplog):
         if "历史收盘价继续分析" in record.message
     ]
     assert downgrade_logs == ["贵州茅台(600519) 实时行情已禁用，使用历史收盘价继续分析"]
+
+
+@patch("src.config.get_config")
+def test_manager_skips_disabled_eastmoney_sources_even_if_configured(mock_get_config, caplog):
+    mock_get_config.return_value = SimpleNamespace(
+        enable_realtime_quote=True,
+        realtime_source_priority="efinance,akshare_em,tencent",
+    )
+    manager = DataFetcherManager(
+        fetchers=[
+            _DummyFetcher("EfinanceFetcher", 0, result=_make_quote()),
+            _DummyFetcher("AkshareFetcher", 1, result=_make_quote()),
+        ]
+    )
+
+    with caplog.at_level(logging.INFO):
+        quote = manager.get_realtime_quote("600519")
+
+    assert quote is not None
+    assert "跳过已停用数据源: efinance" in caplog.text
+    assert "跳过已停用数据源: akshare_em" in caplog.text
+    assert "[实时行情] 600519 成功获取 (来源: tencent)" in caplog.text

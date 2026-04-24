@@ -23,6 +23,43 @@ type GaugeVisualStyle = {
   valueTextShadow?: string;
 };
 
+type GaugePoint = {
+  x: number;
+  y: number;
+};
+
+const getEllipsePoint = (
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  angleDegrees: number,
+): GaugePoint => {
+  const angle = (angleDegrees * Math.PI) / 180;
+  return {
+    x: cx + rx * Math.cos(angle),
+    y: cy + ry * Math.sin(angle),
+  };
+};
+
+const describeArc = (
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  startAngle: number,
+  endAngle: number,
+): string => {
+  const start = getEllipsePoint(cx, cy, rx, ry, startAngle);
+  const end = getEllipsePoint(cx, cy, rx, ry, endAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+
+  return [
+    `M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
+    `A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
+  ].join(' ');
+};
+
 /**
  * Sentiment score gauge with an animated glowing ring.
  * Dynamically calculates colors based on sentiment score.
@@ -82,18 +119,22 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
 
   // Size configuration for each gauge variant.
   const sizeConfig = {
-    sm: { width: 100, stroke: 8, fontSize: 'text-2xl', labelSize: 'text-xs', gap: 6 },
-    md: { width: 140, stroke: 10, fontSize: 'text-4xl', labelSize: 'text-sm', gap: 8 },
-    lg: { width: 180, stroke: 12, fontSize: 'text-5xl', labelSize: 'text-base', gap: 10 },
+    sm: { width: 124, height: 92, stroke: 8, fontSize: 'text-2xl', labelSize: 'text-xs', gap: 6 },
+    md: { width: 170, height: 124, stroke: 10, fontSize: 'text-4xl', labelSize: 'text-sm', gap: 8 },
+    lg: { width: 220, height: 156, stroke: 12, fontSize: 'text-5xl', labelSize: 'text-base', gap: 10 },
   };
 
-  const { width, stroke, fontSize, labelSize, gap } = sizeConfig[size];
-  const radius = (width - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-
-  // Start from the top and render a 270-degree arc.
-  const arcLength = circumference * 0.75;
-  const progress = (animatedScore / 100) * arcLength;
+  const { width, height, stroke, fontSize, labelSize, gap } = sizeConfig[size];
+  const arcInset = stroke + Math.max(2, gap * 0.35);
+  const arcPath = describeArc(
+    width / 2,
+    height * 0.72,
+    width / 2 - arcInset,
+    height * 0.62 - arcInset,
+    150,
+    390,
+  );
+  const progress = Math.max(0, Math.min(100, animatedScore));
 
   // Sentiment colors - dynamically computed based on score thresholds.
   // Light theme uses a restrained glow; dark theme keeps the stronger terminal-style glow.
@@ -152,11 +193,12 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
         </span>
       )}
 
-      <div className="relative" style={{ width, height: width }}>
+      <div className="relative" style={{ width, height }}>
         <svg
           className="gauge-ring overflow-visible"
           width={width}
-          height={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
           style={gaugeTheme.svgFilter ? { filter: gaugeTheme.svgFilter } : {}}
         >
           <defs>
@@ -185,48 +227,40 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
           </defs>
 
           {/* Background track */}
-          <circle
-            cx={width / 2}
-            cy={width / 2}
-            r={radius}
+          <path
+            d={arcPath}
             fill="none"
             stroke="rgba(255, 255, 255, 0.05)"
             strokeWidth={stroke}
             strokeLinecap="round"
-            strokeDasharray={`${arcLength} ${circumference}`}
-            transform={`rotate(135 ${width / 2} ${width / 2})`}
           />
 
-          <circle
-            cx={width / 2}
-            cy={width / 2}
-            r={radius}
+          <path
+            d={arcPath}
             fill="none"
             stroke={isDark ? colors.color : colors.lightColor}
             strokeWidth={stroke + gaugeTheme.glowStrokeExtra}
             strokeLinecap="round"
-            strokeDasharray={`${progress} ${circumference}`}
-            transform={`rotate(135 ${width / 2} ${width / 2})`}
+            pathLength={100}
+            strokeDasharray={`${progress} 100`}
             opacity={gaugeTheme.glowOpacity}
             filter={`url(#gauge-glow-${uniqueId})`}
           />
 
           {/* Progress arc */}
-          <circle
-            cx={width / 2}
-            cy={width / 2}
-            r={radius}
+          <path
+            d={arcPath}
             fill="none"
             stroke={`url(#gauge-gradient-${uniqueId})`}
             strokeWidth={stroke}
             strokeLinecap="round"
-            strokeDasharray={`${progress} ${circumference}`}
-            transform={`rotate(135 ${width / 2} ${width / 2})`}
+            pathLength={100}
+            strokeDasharray={`${progress} 100`}
           />
         </svg>
 
         {/* Center value */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <div className="absolute inset-x-0 top-[38%] flex -translate-y-1/2 flex-col items-center justify-center">
           <span
             className={cn('font-bold', fontSize, isDark ? 'text-white' : 'text-foreground')}
             style={gaugeTheme.valueTextShadow ? { textShadow: gaugeTheme.valueTextShadow } : {}}
