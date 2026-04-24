@@ -449,6 +449,7 @@ async def agent_chat_stream(request: ChatRequest, http_request: Request):
       - tool_start: a tool call has begun
       - tool_done: a tool call finished
       - generating: final answer being generated
+      - text_delta: incremental answer text chunk
       - done: analysis complete, contains 'content' and 'success'
       - error: error occurred, contains 'message'
     """

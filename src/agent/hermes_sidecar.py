@@ -10,6 +10,7 @@ This module keeps the integration deliberately narrow:
 
 from __future__ import annotations
 
+import codecs
 import json
 import logging
 import os
@@ -19,7 +20,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -334,10 +335,14 @@ def ensure_sidecar_running(config, *, dsa_api_base_url: str) -> str:
         )
 
 
-def build_chat_completion_payload(messages: list[dict[str, Any]]) -> Dict[str, Any]:
+def build_chat_completion_payload(
+    messages: list[dict[str, Any]],
+    *,
+    stream: bool = False,
+) -> Dict[str, Any]:
     return {
         "model": HERMES_MODEL_NAME,
-        "stream": False,
+        "stream": stream,
         "messages": messages,
     }
 
@@ -355,6 +360,107 @@ def call_chat_completion(base_url: str, payload: Dict[str, Any]) -> Dict[str, An
     try:
         with urllib.request.urlopen(request, timeout=300) as response:
             return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Hermes chat completion failed ({exc.code}): {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Hermes chat completion connection failed: {exc}") from exc
+
+
+def _extract_sse_data_events(buffer: str) -> tuple[List[str], str]:
+    buffer = buffer.replace("\r\n", "\n")
+    events: List[str] = []
+
+    while "\n\n" in buffer:
+        raw_event, buffer = buffer.split("\n\n", 1)
+        data_lines = []
+        for line in raw_event.splitlines():
+            if not line.startswith("data:"):
+                continue
+            data_lines.append(line[5:].lstrip())
+        if data_lines:
+            events.append("\n".join(data_lines))
+
+    return events, buffer
+
+
+def call_chat_completion_stream(
+    base_url: str,
+    payload: Dict[str, Any],
+    on_delta: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    request = urllib.request.Request(
+        f"{base_url}/v1/chat/completions",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {API_KEY}",
+        },
+        method="POST",
+    )
+
+    streamed_chunks: List[str] = []
+    usage: Dict[str, Any] = {}
+    model = HERMES_MODEL_NAME
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    buffer = ""
+
+    def _handle_event(data: str) -> bool:
+        nonlocal usage, model
+        if data == "[DONE]":
+            return True
+
+        payload_obj = json.loads(data)
+        if isinstance(payload_obj, dict):
+            maybe_model = payload_obj.get("model")
+            if isinstance(maybe_model, str) and maybe_model.strip():
+                model = maybe_model
+            maybe_usage = payload_obj.get("usage")
+            if isinstance(maybe_usage, dict):
+                usage = maybe_usage
+
+            for choice in payload_obj.get("choices") or []:
+                if not isinstance(choice, dict):
+                    continue
+                delta = choice.get("delta") or {}
+                delta_text = delta.get("content")
+                if isinstance(delta_text, str) and delta_text:
+                    streamed_chunks.append(delta_text)
+                    if on_delta is not None:
+                        on_delta(delta_text)
+
+        return False
+
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            while True:
+                chunk = response.read(8192)
+                if not chunk:
+                    break
+                buffer += decoder.decode(chunk)
+                events, buffer = _extract_sse_data_events(buffer)
+                for event in events:
+                    if _handle_event(event):
+                        return {
+                            "content": "".join(streamed_chunks),
+                            "usage": usage,
+                            "model": model,
+                        }
+
+            buffer += decoder.decode(b"", final=True)
+            events, buffer = _extract_sse_data_events(buffer)
+            for event in events:
+                if _handle_event(event):
+                    break
+
+            if buffer.strip():
+                _handle_event(buffer.strip())
+
+            return {
+                "content": "".join(streamed_chunks),
+                "usage": usage,
+                "model": model,
+            }
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Hermes chat completion failed ({exc.code}): {detail}") from exc

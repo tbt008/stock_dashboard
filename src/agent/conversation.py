@@ -36,7 +36,14 @@ class ConversationSession:
     def get_history(self) -> List[Dict[str, Any]]:
         """Get message history."""
         messages = get_db().get_conversation_history(self.session_id)
-        return messages
+        return [
+            message
+            for message in messages
+            if not (
+                message.get("role") == "assistant"
+                and str(message.get("content") or "").startswith("[分析失败]")
+            )
+        ]
 
 class ConversationManager:
     """Manages multiple conversation sessions with TTL."""

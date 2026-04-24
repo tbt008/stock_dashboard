@@ -20,6 +20,11 @@ import { stocksApi, type MonitorGranularity, type StockMonitorResponse } from '.
 import { ApiErrorAlert, AppPage, Badge, Card, PageHeader } from '../components/common';
 import { StockAutocomplete } from '../components/StockAutocomplete';
 import { useStockIndex } from '../hooks/useStockIndex';
+import {
+  buildIntradayChartData,
+  resolveIntradayAxisConfig,
+  resolveIntradayAxisLabel,
+} from './marketMonitorChart';
 import { useStockPoolStore } from '../stores';
 import { cn } from '../utils/cn';
 import { resolveWatchlistDisplayItem } from '../utils/watchlist';
@@ -81,12 +86,6 @@ type CandlestickChartProps = {
   data: StockMonitorResponse['data'];
   support: number;
   resistance: number;
-};
-
-type IntradayChartPoint = StockMonitorResponse['data'][number] & {
-  sessionMinute: number;
-  percentChange: number;
-  volumeColor: string;
 };
 
 const PRESET_STOCKS: StockOption[] = [
@@ -250,107 +249,6 @@ function resolveMarketSession(market: string, granularity: MonitorGranularity): 
     badgeVariant: 'default',
     refreshMs: 90_000,
   };
-}
-
-function parseClockLabel(timestamp: string): string {
-  if (!timestamp) {
-    return '';
-  }
-
-  const isoTimeMatch = timestamp.match(/T(\d{2}:\d{2})/);
-  if (isoTimeMatch) {
-    return isoTimeMatch[1];
-  }
-
-  const clockMatch = timestamp.match(/(\d{2}:\d{2})/);
-  if (clockMatch) {
-    return clockMatch[1];
-  }
-
-  return '';
-}
-
-function convertToSessionMinute(clock: string): number | null {
-  const match = clock.match(/^(\d{2}):(\d{2})$/);
-  if (!match) {
-    return null;
-  }
-
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  const totalMinutes = hours * 60 + minutes;
-  const morningStart = 9 * 60 + 30;
-  const morningEnd = 11 * 60 + 30;
-  const afternoonStart = 13 * 60;
-  const afternoonEnd = 15 * 60;
-
-  if (totalMinutes < morningStart || totalMinutes > afternoonEnd) {
-    return null;
-  }
-
-  if (totalMinutes <= morningEnd) {
-    return totalMinutes - morningStart;
-  }
-
-  if (totalMinutes < afternoonStart) {
-    return 120;
-  }
-
-  return 120 + (totalMinutes - afternoonStart);
-}
-
-function formatIntradayTick(value: number): string {
-  if (value <= 0) {
-    return '09:30';
-  }
-  if (value === 60) {
-    return '10:30';
-  }
-  if (value === 120) {
-    return '11:30/13:00';
-  }
-  if (value === 180) {
-    return '14:00';
-  }
-  if (value >= 240) {
-    return '15:00';
-  }
-  return '';
-}
-
-function resolveIntradayAxisLabel(value: number, market: string, series: IntradayChartPoint[]): string {
-  if (market === 'A股') {
-    return formatIntradayTick(value);
-  }
-
-  const matched = series.find((item) => item.sessionMinute === value);
-  return matched ? parseClockLabel(matched.label || matched.timestamp) : '';
-}
-
-function buildIntradayChartData(
-  series: StockMonitorResponse['data'],
-  market: string,
-  previousClose: number,
-): IntradayChartPoint[] {
-  const isAStock = market === 'A股';
-
-  return series
-    .map((item, index, items) => {
-      const clock = parseClockLabel(item.label || item.timestamp);
-      const fallbackMinute = Math.min(index, 240);
-      const sessionMinute = isAStock ? convertToSessionMinute(clock) ?? fallbackMinute : fallbackMinute;
-      const prevPoint = index > 0 ? items[index - 1] : null;
-      const referencePrice = prevPoint?.close ?? previousClose ?? item.open ?? item.close;
-      const isUpVolume = item.close >= referencePrice;
-
-      return {
-        ...item,
-        sessionMinute,
-        percentChange: previousClose ? ((item.close - previousClose) / previousClose) * 100 : 0,
-        volumeColor: isUpVolume ? 'rgba(229, 62, 62, 0.78)' : 'rgba(34, 197, 94, 0.78)',
-      };
-    })
-    .sort((left, right) => left.sessionMinute - right.sessionMinute);
 }
 
 function buildLinePath(points: Array<{ x: number; y: number }>): string {
@@ -750,11 +648,11 @@ const MarketMonitorPage: React.FC = () => {
     () => (summary ? buildIntradayChartData(series, marketLabel, summary.previousClose) : []),
     [marketLabel, series, summary],
   );
-  const intradayTicks = marketLabel === 'A股'
-    ? [0, 60, 120, 180, 240]
-    : intradaySeries
-        .filter((_, index) => index === 0 || index === intradaySeries.length - 1 || index % Math.max(Math.floor(intradaySeries.length / 4), 1) === 0)
-        .map((item) => item.sessionMinute);
+  const intradayAxisConfig = useMemo(
+    () => (summary ? resolveIntradayAxisConfig(summary, intradaySeries, marketLabel) : null),
+    [intradaySeries, marketLabel, summary],
+  );
+  const intradayTicks = intradayAxisConfig?.ticks ?? [];
   const latestIntradayPoint = intradaySeries[intradaySeries.length - 1];
   const intradayProgressPct = useMemo(() => {
     if (!isIntradayLineMode || !latestIntradayPoint) {
@@ -762,7 +660,7 @@ const MarketMonitorPage: React.FC = () => {
     }
 
     if (marketLabel === 'A股') {
-      return Math.min((latestIntradayPoint.sessionMinute / 240) * 100, 100);
+      return Math.min((latestIntradayPoint.sessionMinute / 241) * 100, 100);
     }
 
     const maxSessionMinute = Math.max(latestIntradayPoint.sessionMinute, 1);
@@ -1053,7 +951,7 @@ const MarketMonitorPage: React.FC = () => {
                                     <XAxis
                                       type="number"
                                       dataKey="sessionMinute"
-                                      domain={[0, marketLabel === 'A股' ? 240 : 'dataMax']}
+                                      domain={intradayAxisConfig?.xDomain ?? [0, 'dataMax']}
                                       ticks={intradayTicks}
                                       tickFormatter={(value) => resolveIntradayAxisLabel(Number(value), marketLabel, intradaySeries)}
                                       tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
@@ -1063,7 +961,7 @@ const MarketMonitorPage: React.FC = () => {
                                     <YAxis
                                       yAxisId="price"
                                       orientation="left"
-                                      domain={['dataMin - 0.3', 'dataMax + 0.3']}
+                                      domain={intradayAxisConfig?.priceDomain ?? ['auto', 'auto']}
                                       tick={{ fontSize: 12, fill: summary.changePct >= 0 ? '#dc2626' : '#16a34a' }}
                                       tickFormatter={(value: number) => formatPrice(value)}
                                       axisLine={false}
@@ -1073,7 +971,7 @@ const MarketMonitorPage: React.FC = () => {
                                     <YAxis
                                       yAxisId="percent"
                                       orientation="right"
-                                      domain={[(dataMin: number) => Math.min(dataMin, -0.5), (dataMax: number) => Math.max(dataMax, 0.5)]}
+                                      domain={intradayAxisConfig?.percentDomain ?? ['auto', 'auto']}
                                       tick={{ fontSize: 12, fill: summary.changePct >= 0 ? '#dc2626' : '#16a34a' }}
                                       tickFormatter={(value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`}
                                       axisLine={false}
@@ -1209,7 +1107,7 @@ const MarketMonitorPage: React.FC = () => {
                                 <XAxis
                                   type="number"
                                   dataKey="sessionMinute"
-                                  domain={[0, marketLabel === 'A股' ? 240 : 'dataMax']}
+                                  domain={intradayAxisConfig?.xDomain ?? [0, 'dataMax']}
                                   ticks={intradayTicks}
                                   tickFormatter={(value) => resolveIntradayAxisLabel(Number(value), marketLabel, intradaySeries)}
                                   tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}

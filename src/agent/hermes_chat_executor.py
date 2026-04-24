@@ -13,6 +13,7 @@ from src.agent.runner import parse_dashboard_json
 from src.agent.hermes_sidecar import (
     build_chat_completion_payload,
     call_chat_completion,
+    call_chat_completion_stream,
     ensure_sidecar_running,
 )
 
@@ -47,11 +48,22 @@ class HermesAgentExecutor(AgentExecutor):
         if progress_callback:
             progress_callback({"type": "generating", "step": 1, "message": "Hermes 正在执行问股分析..."})
 
-        response = call_chat_completion(base_url, build_chat_completion_payload(messages))
-        choices = response.get("choices") or []
-        message = choices[0].get("message", {}) if choices else {}
-        content = (message.get("content") or "").strip()
-        usage = response.get("usage") or {}
+        if progress_callback:
+            response = call_chat_completion_stream(
+                base_url,
+                build_chat_completion_payload(messages, stream=True),
+                on_delta=lambda text: progress_callback({"type": "text_delta", "content": text}),
+            )
+            content = (response.get("content") or "").strip()
+            usage = response.get("usage") or {}
+            model = str(response.get("model") or "hermes-agent")
+        else:
+            response = call_chat_completion(base_url, build_chat_completion_payload(messages))
+            choices = response.get("choices") or []
+            message = choices[0].get("message", {}) if choices else {}
+            content = (message.get("content") or "").strip()
+            usage = response.get("usage") or {}
+            model = str(response.get("model") or "hermes-agent")
 
         if parse_dashboard and content:
             dashboard = parse_dashboard_json(content)
@@ -63,7 +75,7 @@ class HermesAgentExecutor(AgentExecutor):
                 total_steps=0,
                 total_tokens=int(usage.get("total_tokens") or 0),
                 provider="hermes-agent-main",
-                model=str(response.get("model") or "hermes-agent"),
+                model=model,
                 error=None if dashboard else "Failed to parse dashboard JSON from Hermes response",
             )
 
@@ -76,6 +88,6 @@ class HermesAgentExecutor(AgentExecutor):
             total_steps=0,
             total_tokens=int(usage.get("total_tokens") or 0),
             provider="hermes-agent-main",
-            model=str(response.get("model") or "hermes-agent"),
+            model=model,
             error=None if success else "Hermes returned empty content",
         )

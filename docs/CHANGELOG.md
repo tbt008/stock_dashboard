@@ -8,9 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 > For user-friendly release highlights, see the [GitHub Releases](https://github.com/ZhuLinsen/daily_stock_analysis/releases) page.
 
 ## [Unreleased]
+- [改进] 飞书应用机器人现在默认把非 `/` 开头的私聊消息视为聊天内容；常见问候会直接回复，能识别出股票代码或名称的消息会优先直达问股链路，并过滤失败占位消息避免污染后续会话上下文
+- [新功能] Web 侧边栏新增“选股”页面入口，支持直接调用 `/api/v1/selector/run` 输入股票池或回退自选股执行批量技术筛选并查看候选与排除原因
+- [改进] Web 首页历史分析列表支持直接把历史股票加入自选，市场情绪卡片与侧边导航布局同步优化了视觉对齐与观感
+- [改进] Web 工作台重构为统一的管理台视觉骨架，收敛导航、页头、卡片与登录页样式到同一套青绿色控制台设计语言
+- [新功能] 新增 `/api/v1/selector/run` 选股接口，可对请求股票池或当前 `STOCK_LIST` 执行批量技术筛选，返回候选股票、买点区间与排除原因
+- [改进] 问股页 `/api/v1/agent/chat/stream` 现会把 Hermes 增量文本以 `text_delta` SSE 事件实时推送到前端，网页可边生成边显示回复正文
 - [改进] `/monitor` 盯盘页顶部快捷切换现优先复用首页 `STOCK_LIST` 自选列表；当首页暂无自选时再回退到内置示例股票
 - [新功能] 新增 Infoway 中国 A 股实时行情数据源；配置 `INFOWAY_API_KEY` 后，可为 A 股实时行情、日线/周线与 `/monitor` 分钟线提供额外数据来源
 - [改进] `/monitor` 聚合接口不再等待慢速 quote 才返回，页面现按 quote / 图表分块加载，先到的数据先显示
+- [修复] `/monitor` 分时主图改为围绕昨收做对称价格缩放，并修正 A 股午休前后共用同一横坐标导致的线条高度与位置失真
 - [新功能] Web 首页新增自选股面板，支持把搜索结果加入 `STOCK_LIST`、从自选股直接发起分析，以及在首页删除自选项
 - [修复] Hermes 问股工具现会先把股票名称、代码和 `query` 统一解析为标准证券标识，避免中文名称直接传入数据源或搜索工具导致整链路失败
 - [改进] 问股页不再依赖 AGENT_MODE 开关预检，现会直接尝试通过 Hermes Agent 执行并返回真实运行错误

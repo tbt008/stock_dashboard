@@ -18,6 +18,9 @@ interface HistoryListProps {
   onToggleItemSelection: (recordId: number) => void;
   onToggleSelectAll: () => void;
   onDeleteSelected: () => void;
+  onAddToWatchlist?: (stockCode: string) => void;
+  watchlistCodes?: Set<string>;
+  isSavingWatchlist?: boolean;
   className?: string;
 }
 
@@ -38,6 +41,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   onToggleItemSelection,
   onToggleSelectAll,
   onDeleteSelected,
+  onAddToWatchlist,
+  watchlistCodes,
+  isSavingWatchlist = false,
   className = '',
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -168,8 +174,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                 isViewing={selectedId === item.id}
                 isChecked={selectedIds.has(item.id)}
                 isDeleting={isDeleting}
+                isWatchlisted={watchlistCodes?.has(item.stockCode.trim().toUpperCase()) ?? false}
+                isSavingWatchlist={isSavingWatchlist}
                 onToggleChecked={onToggleItemSelection}
                 onClick={onItemClick}
+                onAddToWatchlist={onAddToWatchlist}
               />
             ))}
 

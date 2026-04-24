@@ -195,6 +195,45 @@ FEISHU_WEBHOOK_KEYWORD=股票日报
 
 如果你不是单纯做群 Webhook 推送，而是要继续配置飞书应用、长连接机器人或云文档，可以参考下面这组原截图。
 
+## 飞书应用机器人最小可用配置
+
+如果你的诉求是“在飞书里直接和机器人对话，触发首页分析、问股”，请使用应用机器人 + Stream 模式，而不是群 Webhook。
+
+建议最小配置：
+
+```env
+BOT_ENABLED=true
+FEISHU_APP_ID=cli_xxx
+FEISHU_APP_SECRET=xxx
+FEISHU_STREAM_ENABLED=true
+AGENT_MODE=true
+AGENT_NL_ROUTING=true
+```
+
+说明：
+- `FEISHU_STREAM_ENABLED=true` 会启用飞书长连接机器人，无需公网回调地址。
+- `AGENT_MODE=true` 是聊天 / 问股能力的前置条件，否则 `/chat`、`/ask` 和默认私聊对话都不会生效。
+- `AGENT_NL_ROUTING=true` 开启后，飞书私聊或群里 @机器人 时，普通文本会按聊天处理；如果文本里能识别出股票代码或股票名称，会优先直达问股链路。
+
+当前机器人已支持的常用触发方式：
+
+```text
+/analyze 600519
+/ask 600519
+/ask 600519 缠论
+/chat 你好
+你好
+分析一下 600519
+看看贵州茅台
+/market
+```
+
+其中：
+- 只有以 `/` 开头的消息会被当作命令处理。
+- 非 `/` 开头的私聊消息默认按聊天处理。
+- 如果普通文本里能识别出股票代码或名称，例如 `分析一下 600519`、`看看贵州茅台`，机器人会优先走 Agent 问股链路。
+- 简单问候如 `你好` 会直接返回引导语，不再额外调用模型。
+
 ### 1. 创建应用
 
 https://open.feishu.cn/document/develop-an-echo-bot/introduction

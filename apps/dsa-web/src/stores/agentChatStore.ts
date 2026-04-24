@@ -30,6 +30,7 @@ export interface Message {
   skill?: string;
   skillName?: string;
   thinkingSteps?: ProgressStep[];
+  streaming?: boolean;
 }
 
 export interface StreamMeta {
@@ -189,9 +190,19 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       skill: payload.skills?.[0],
       skillName,
     };
+    const assistantMessageId = `${Date.now() + 1}`;
+    const assistantMessage: Message = {
+      id: assistantMessageId,
+      role: 'assistant',
+      content: '',
+      skill: payload.skills?.[0],
+      skillName,
+      thinkingSteps: [],
+      streaming: true,
+    };
 
     set((s) => ({
-      messages: [...s.messages, userMessage],
+      messages: [...s.messages, userMessage, assistantMessage],
       loading: true,
       progressSteps: [],
       chatError: null,
@@ -209,17 +220,43 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
           ],
     }));
 
+    const currentProgressSteps: ProgressStep[] = [];
+    const updateAssistantMessage = (updater: (message: Message) => Message) => {
+      set((s) => ({
+        messages: s.messages.map((message) => (
+          message.id === assistantMessageId ? updater(message) : message
+        )),
+      }));
+    };
+
     try {
       const response = await agentApi.chatStream(payload, { signal: ac.signal });
       const reader = response.body!.getReader();
       const decoder = new TextDecoder();
       let buf = '';
       let finalContent: string | null = null;
-      const currentProgressSteps: ProgressStep[] = [];
+      let streamedContent = '';
       const processLine = (line: string) => {
         if (!line.startsWith('data: ')) return;
 
-        const event = JSON.parse(line.slice(6)) as ProgressStep;
+        const event = JSON.parse(line.slice(6)) as ProgressStep & {
+          error?: string;
+          success?: boolean;
+        };
+        if (event.type === 'text_delta') {
+          const delta = event.content ?? '';
+          if (!delta) {
+            return;
+          }
+          streamedContent += delta;
+          updateAssistantMessage((message) => ({
+            ...message,
+            content: message.content + delta,
+            streaming: true,
+            thinkingSteps: [...currentProgressSteps],
+          }));
+          return;
+        }
         if (event.type === 'done') {
           const doneEvent = event as unknown as {
             type: string;
@@ -241,7 +278,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
               category: parsedStreamError.category,
             });
           }
-          finalContent = doneEvent.content ?? '';
+          finalContent = doneEvent.content ?? streamedContent ?? '';
           return;
         }
 
@@ -251,6 +288,10 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
 
         currentProgressSteps.push(event);
         set((s) => ({ progressSteps: [...s.progressSteps, event] }));
+        updateAssistantMessage((message) => ({
+          ...message,
+          thinkingSteps: [...currentProgressSteps],
+        }));
       };
 
       while (true) {
@@ -286,18 +327,12 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
         currentSessionId === streamSessionId && !ac.signal.aborted;
 
       if (shouldAppend) {
-        set((s) => ({
-          messages: [
-            ...s.messages,
-            {
-              id: (Date.now() + 1).toString(),
-              role: 'assistant',
-              content: finalContent || '（无内容）',
-              skill: payload.skills?.[0],
-              skillName,
-              thinkingSteps: [...currentProgressSteps],
-            },
-          ],
+        const resolvedContent = finalContent ?? streamedContent;
+        updateAssistantMessage((message) => ({
+          ...message,
+          content: resolvedContent || '（无内容）',
+          thinkingSteps: [...currentProgressSteps],
+          streaming: false,
         }));
       }
 
@@ -306,8 +341,33 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       }
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
-        // User-initiated abort: silent, no badge
+        set((s) => ({
+          messages: s.messages.filter((message) => (
+            message.id !== assistantMessageId || message.content.trim().length > 0
+          )).map((message) => (
+            message.id === assistantMessageId
+              ? {
+                  ...message,
+                  streaming: false,
+                  thinkingSteps: [...currentProgressSteps],
+                }
+              : message
+          )),
+        }));
       } else {
+        set((s) => ({
+          messages: s.messages.filter((message) => (
+            message.id !== assistantMessageId || message.content.trim().length > 0
+          )).map((message) => (
+            message.id === assistantMessageId
+              ? {
+                  ...message,
+                  streaming: false,
+                  thinkingSteps: [...currentProgressSteps],
+                }
+              : message
+          )),
+        }));
         set({ chatError: getParsedApiError(error) });
         const { currentRoute } = get();
         if (currentRoute !== '/chat') {

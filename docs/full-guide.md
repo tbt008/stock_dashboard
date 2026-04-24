@@ -974,6 +974,7 @@ FastAPI 提供 RESTful API 服务，支持配置管理和触发分析。
 - 📝 **配置管理** - 查看/修改自选股列表
 - 🚀 **快速分析** - 通过 API 接口触发分析
 - 📊 **实时进度** - 分析任务状态实时更新，支持多任务并行；普通分析链路在进入 LLM 阶段后会优先尝试 LiteLLM 流式生成，并通过任务 SSE 回灌更细粒度的 `message/progress`
+- 🤖 **问股流式回复** - `POST /api/v1/agent/chat/stream` 除阶段进度外，还会通过 `text_delta` 事件持续推送 Hermes 增量正文，Web 问股页会边生成边渲染回复
 - 📈 **回测验证** - 评估历史分析准确率，查询方向胜率与模拟收益
 - 🔗 **API 文档** - 访问 `/docs` 查看 Swagger UI
 
@@ -982,6 +983,7 @@ FastAPI 提供 RESTful API 服务，支持配置管理和触发分析。
 | 接口 | 方法 | 说明 |
 |------|------|------|
 | `/api/v1/analysis/analyze` | POST | 触发股票分析 |
+| `/api/v1/selector/run` | POST | 对股票池执行批量选股，返回候选清单、买点区间与排除原因 |
 | `/api/v1/analysis/tasks` | GET | 查询任务列表 |
 | `/api/v1/analysis/tasks/stream` | GET (SSE) | 订阅任务实时状态流 |
 | `/api/v1/analysis/status/{task_id}` | GET | 查询任务状态 |
@@ -1001,6 +1003,37 @@ FastAPI 提供 RESTful API 服务，支持配置管理和触发分析。
 > 如果任务进度回调异常，主链路不会中断，系统会提升告警为 warning 级别并在服务端日志中输出完整异常，便于排查 SSE 推送断点。
 >  
 > 说明：该特性属于运行时 SSE 与回退链路细节，优先记录于完整指南（`full-guide*.md`），不在 `README.md` 中展开详细行为分支。
+>
+> 问股流说明：`POST /api/v1/agent/chat/stream` 现在会同时推送阶段事件（如 `thinking`、`generating`）和正文增量事件 `text_delta`。前端会先创建一条 assistant 占位消息，再随着 `text_delta` 逐步追加内容；`done` 事件仍会携带完整最终文本，便于客户端在流式结束时做最终校准。
+
+### 选股接口（MVP）
+
+`POST /api/v1/selector/run` 用于在一批股票里先做技术筛选，再返回适合买入的候选名单。第一版不引入新环境变量，默认复用当前 `STOCK_LIST` 或请求里的 `stock_codes`，适合作为“完整 AI 分析”之前的前置筛选层。
+
+**请求字段**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `stock_codes` | `string[]` | 待筛选股票池；为空时可回退到 `STOCK_LIST` |
+| `top_n` | `int` | 返回候选上限，默认 `10` |
+| `min_score` | `int` | 最低入选分数，默认 `60` |
+| `days` | `int` | 每只股票拉取的历史日线天数，默认 `120` |
+| `include_watchlist` | `bool` | 当 `stock_codes` 为空时是否回退到 `STOCK_LIST`，默认 `true` |
+| `include_realtime` | `bool` | 是否补充实时行情字段，默认 `true` |
+
+**返回内容**
+
+- `items`：入选候选，按综合评分从高到低排序
+- `excluded`：被排除的股票及原因，如“评分低于阈值”“当前信号非买入”“无法解析为有效代码”
+- `meta`：请求来源、解析数量、评估数量、最终候选数量等摘要信息
+
+**当前评分逻辑**
+
+- 直接复用 `src/stock_analyzer.py` 的现有技术评分：趋势、乖离率、量能、支撑、MACD、RSI
+- 仅保留 `buy_signal` 为“买入 / 强烈买入”且 `score >= min_score` 的候选
+- 买点区间优先使用 MA5 / MA10 / MA20 等支撑位，止盈位优先使用最近 20 日压力位
+
+更完整的模块设计与扩展方向见 [选股模块技术方案](./stock-selector.md)。
 
 **调用示例**：
 ```bash
@@ -1033,6 +1066,11 @@ curl http://127.0.0.1:8050/api/v1/backtest/performance/600519
 
 # 分页查询回测结果
 curl "http://127.0.0.1:8050/api/v1/backtest/results?page=1&limit=20"
+
+# 执行选股筛选
+curl -X POST http://127.0.0.1:8050/api/v1/selector/run \
+  -H 'Content-Type: application/json' \
+  -d '{"stock_codes":["600519","000001","AAPL"],"top_n":5,"min_score":60}'
 ```
 
 ### 自定义配置
@@ -1072,7 +1110,10 @@ A: 企业微信/飞书有消息长度限制，系统已自动分段发送。如�
 A: AkShare 使用爬虫机制，可能被临时限流。系统已配置重试机制，一般等待几分钟后重试即可。
 
 ### Q: 如何添加自选股？
-A: 修改 `STOCK_LIST` 环境变量，多个代码用逗号分隔。
+A: 可直接在 Web 首页的搜索框旁点击“加入自选”，或在“历史分析”卡片里把历史股票直接加入自选；也可以手动修改 `STOCK_LIST` 环境变量，多个代码用逗号分隔。
+
+### Q: 如何使用选股模块？
+A: 启动 Web 后可在左侧导航进入“选股”页，手动输入股票池，或保留为空并勾选“回退到当前自选股”，然后点击“运行选股”即可查看候选清单、建议买点和排除原因；接口层也可直接调用 `POST /api/v1/selector/run`。
 
 ### Q: GitHub Actions 没有执行？
 A: 检查是否启用了 Actions，以及 cron 表达式是否正确（注意是 UTC 时间）。
@@ -1154,6 +1195,7 @@ A: 检查是否启用了 Actions，以及 cron 表达式是否正确（注意是
   - timeframe switch for time-sharing, 1-minute, 5-minute, daily, and weekly views
   - top quick-switch row reuses the homepage watchlist from `STOCK_LIST`, with preset examples as fallback when the watchlist is empty
   - linked price / average / volume charts with realtime refresh cadence
+  - A-share intraday chart now keeps the price axis symmetric around previous close and no longer overlaps `11:30` / `13:00` on the same X position
   - on-page AI-style summary for trend, volume expansion, support, and resistance
   - backend monitor API: `GET /api/v1/stocks/{code}/monitor?granularity=time|1m|5m|day|week`
 - Integration note:

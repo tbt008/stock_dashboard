@@ -146,6 +146,10 @@ const HomePage: React.FC = () => {
     () => watchlistCodes.map((stockCode) => resolveWatchlistDisplayItem(stockCode, stockIndex)),
     [stockIndex, watchlistCodes],
   );
+  const watchlistCodeSet = useMemo(
+    () => new Set(watchlistCodes.map((stockCode) => stockCode.trim().toUpperCase())),
+    [watchlistCodes],
+  );
 
   const watchlistContent = useMemo(
     () => (
@@ -169,6 +173,11 @@ const HomePage: React.FC = () => {
     ],
   );
 
+  const handleAddHistoryItemToWatchlist = useCallback((stockCode: string) => {
+    clearWatchlistError();
+    void addWatchlistCode(stockCode);
+  }, [addWatchlistCode, clearWatchlistError]);
+
   const sidebarContent = useMemo(
     () => (
       <div className="flex min-h-0 h-full flex-col gap-3 overflow-hidden">
@@ -186,6 +195,9 @@ const HomePage: React.FC = () => {
           onToggleItemSelection={toggleHistorySelection}
           onToggleSelectAll={toggleSelectAllVisible}
           onDeleteSelected={() => setShowDeleteConfirm(true)}
+          onAddToWatchlist={handleAddHistoryItemToWatchlist}
+          watchlistCodes={watchlistCodeSet}
+          isSavingWatchlist={isSavingWatchlist}
           className="flex-1 overflow-hidden"
         />
       </div>
@@ -194,15 +206,18 @@ const HomePage: React.FC = () => {
       activeTasks,
       hasMore,
       historyItems,
+      handleAddHistoryItemToWatchlist,
       isDeletingHistory,
       isLoadingHistory,
       isLoadingMore,
+      isSavingWatchlist,
       handleHistoryItemClick,
       loadMoreHistory,
       selectedIds,
       selectedReport?.meta.id,
       toggleHistorySelection,
       toggleSelectAllVisible,
+      watchlistCodeSet,
     ],
   );
 

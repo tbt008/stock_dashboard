@@ -1,22 +1,40 @@
 import type React from 'react';
-import { useState, useEffect } from 'react';
-import { motion, useMotionValue, useTransform, useSpring } from "motion/react";
-import { Lock, Loader2, Cpu, TrendingUp, Network, ShieldCheck } from "lucide-react";
-import { Button, Input, ParticleBackground } from '../components/common';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight, Lock, ShieldCheck, TrendingUp, Workflow } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { ParsedApiError } from '../api/error';
 import { isParsedApiError } from '../api/error';
-import { useAuth } from '../hooks';
+import { Button, Input } from '../components/common';
 import { SettingsAlert } from '../components/settings';
+import { useAuth } from '../hooks';
+
+const FEATURE_ITEMS = [
+  {
+    title: '统一工作台',
+    description: '把首页分析、盯盘、问股、持仓和设置收在同一套后台骨架里。',
+    icon: Workflow,
+  },
+  {
+    title: '稳定分析链路',
+    description: '围绕报告、任务和通知流程组织入口，减少跳转和视觉噪音。',
+    icon: TrendingUp,
+  },
+  {
+    title: '安全访问入口',
+    description: '管理员凭证、首次初始化和回跳逻辑都保持在当前认证流程内。',
+    icon: ShieldCheck,
+  },
+] as const;
 
 const LoginPage: React.FC = () => {
   const { login, passwordSet, setupState } = useAuth();
   const navigate = useNavigate();
 
-  // Set page title
   useEffect(() => {
     document.title = '登录 - DSA';
   }, []);
+
   const [searchParams] = useSearchParams();
   const rawRedirect = searchParams.get('redirect') ?? '';
   const redirect =
@@ -28,25 +46,6 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | ParsedApiError | null>(null);
 
   const isFirstTime = setupState === 'no_password' || !passwordSet;
-
-  // 3D Tilt effect values
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  // Smooth out the mouse movement
-  const smoothX = useSpring(mouseX, { damping: 30, stiffness: 200 });
-  const smoothY = useSpring(mouseY, { damping: 30, stiffness: 200 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const x = e.clientX / window.innerWidth - 0.5;
-      const y = e.clientY / window.innerHeight - 0.5;
-      mouseX.set(x);
-      mouseY.set(y);
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,197 +68,168 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[var(--login-bg-main)] py-12 font-sans selection:bg-[var(--login-accent-soft)] sm:px-6 lg:px-8 [perspective:1500px]">
-      {/* Dynamic Background */}
-      <ParticleBackground />
+    <div className="relative min-h-screen overflow-hidden bg-[var(--login-bg-main)] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="pointer-events-none absolute inset-0 bg-mesh-gradient" />
+      <div className="pointer-events-none absolute left-[-6rem] top-[-4rem] h-72 w-72 rounded-full bg-[var(--login-accent-glow)] blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-7rem] right-[-5rem] h-96 w-96 rounded-full bg-[hsl(var(--color-purple)/0.12)] blur-3xl" />
 
-      {/* Cyber Grid */}
-      <div className="absolute inset-0 z-0 bg-[linear-gradient(to_right,var(--login-grid-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--login-grid-line)_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:var(--login-grid-mask)]" />
-
-      {/* Parallax Glowing Orbs */}
-      <motion.div
-        style={{
-          x: useTransform(smoothX, [-0.5, 0.5], [-50, 50]),
-          y: useTransform(smoothY, [-0.5, 0.5], [-50, 50]),
-        }}
-        className="absolute left-[20%] top-[20%] -z-10 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--login-accent-glow)] blur-[100px]"
-      />
-      <motion.div
-        style={{
-          x: useTransform(smoothX, [-0.5, 0.5], [60, -60]),
-          y: useTransform(smoothY, [-0.5, 0.5], [60, -60]),
-        }}
-        className="absolute right-[20%] bottom-[10%] -z-10 h-[400px] w-[400px] translate-x-1/2 translate-y-1/2 rounded-full bg-emerald-600/10 blur-[120px]"
-      />
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="flex flex-col items-center justify-center mb-10 relative"
-        >
-          {/* Immersive Full-Height Background Logo */}
-          <motion.div
-            style={{
-              x: useTransform(smoothX, [-0.5, 0.5], [-8, 8]),
-              y: useTransform(smoothY, [-0.5, 0.5], [-8, 8]),
-              rotate: useTransform(smoothX, [-0.5, 0.5], [-0.5, 0.5]),
-            }}
-            className="pointer-events-none absolute -top-[20vh] -z-10 opacity-80"
+      <div className="relative mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl items-center">
+        <div className="grid w-full gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+          <motion.section
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            className="terminal-card p-6 sm:p-8 xl:p-10"
           >
-            <div className="relative flex h-[120vh] w-[120vh] items-center justify-center rounded-full border border-[var(--login-accent-soft)] bg-gradient-to-br from-[var(--login-accent-soft)] to-[hsl(214_100%_20%_/_0.18)] shadow-[inset_0_0_200px_var(--login-accent-glow)] blur-[4px]">
-              <Cpu className="h-[70vh] w-[70vh] text-[hsl(200_80%_22%_/_0.4)] brightness-50" />
-              <TrendingUp className="absolute h-[25vh] w-[25vh] translate-x-[15vh] translate-y-[15vh] text-emerald-900/30 brightness-50" />
-            </div>
-          </motion.div>
+            <span className="label-uppercase">Daily Stock Analysis</span>
+            <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--login-text-primary)] sm:text-4xl">
+              让股票分析工作台回到清晰、稳定、可执行。
+            </h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--login-text-secondary)] sm:text-base">
+              当前 Web 端已统一为更克制的管理台风格，核心入口聚焦在分析任务、实时盯盘、问股协作、
+              持仓追踪和系统配置，不再用高噪音的视觉抢走信息层级。
+            </p>
 
-          <div className="mt-8 flex flex-col items-center">
-            <h2 className="text-4xl font-extrabold tracking-tighter text-[var(--login-text-primary)] sm:text-6xl">
-              <span className="bg-gradient-to-r from-[var(--login-text-primary)] via-[var(--login-text-primary)] to-[var(--login-text-secondary)] bg-clip-text text-transparent">DAILY </span>
-              <span className="bg-gradient-to-r from-[var(--login-brand-start)] to-[var(--login-brand-end)] bg-clip-text text-transparent drop-shadow-[0_0_20px_var(--login-accent-glow)]">STOCK</span>
-            </h2>
-            <h3 className="mt-1 text-xl font-bold uppercase tracking-[0.5em] text-[var(--login-text-muted)]">
-              Analysis Engine
-            </h3>
-          </div>
-
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="mt-6 flex items-center gap-2 rounded-full border border-[var(--login-accent-border)] bg-[var(--login-accent-soft)] px-3 py-1 text-[10px] font-medium text-[var(--login-accent-text)] backdrop-blur-sm"
-          >
-            <Network className="h-3 w-3" />
-            <span>V3.X QUANTITATIVE SYSTEM</span>
-          </motion.div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="relative group z-20 pointer-events-auto"
-        >
-          {/* Card Border Glow */}
-          <div className="pointer-events-none absolute -inset-0.5 rounded-3xl bg-gradient-to-b from-[var(--login-accent-glow)] to-[hsl(214_100%_56%_/_0.18)] opacity-50 blur-sm transition duration-1000 group-hover:opacity-100 group-hover:duration-200" />
-
-          <div className="pointer-events-auto relative flex flex-col overflow-hidden rounded-3xl border border-[var(--login-border-card)] bg-[var(--login-bg-card)]/80 p-8 shadow-2xl backdrop-blur-xl">
-            {/* Inner corner glow */}
-            <div className="absolute -right-20 -top-20 h-40 w-40 rounded-full bg-[var(--login-accent-soft)] blur-[50px]" />
-            <div className="absolute -bottom-20 -left-20 h-40 w-40 rounded-full bg-blue-600/10 blur-[50px]" />
-
-            <div className="mb-8">
-              <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--login-text-primary)]">
-                {isFirstTime ? (
-                  <>
-                    <ShieldCheck className="h-6 w-6 text-emerald-400" />
-                    <span>设置初始密码</span>
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-5 w-5 text-[var(--login-accent-text)]" />
-                    <span>管理员登录</span>
-                  </>
-                )}
-              </h1>
-              <p className="mt-2 text-sm text-[var(--login-text-secondary)]">
-                {isFirstTime
-                  ? '首次启用认证，请为系统工作台设置管理员密码。'
-                  : '访问 DSA 量化决策引擎需要有效的身份凭证。'}
-              </p>
+            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-border/70 bg-card/72 p-4 shadow-soft-card">
+                <p className="text-2xl font-semibold text-foreground">5</p>
+                <p className="mt-1 text-xs text-secondary-text">核心工作区</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-card/72 p-4 shadow-soft-card">
+                <p className="text-2xl font-semibold text-foreground">24/7</p>
+                <p className="mt-1 text-xs text-secondary-text">任务与报告入口</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-card/72 p-4 shadow-soft-card">
+                <p className="text-2xl font-semibold text-foreground">Admin</p>
+                <p className="mt-1 text-xs text-secondary-text">受控访问</p>
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-4">
-                <Input
-                  id="password"
-                  type="password"
-                  appearance="login"
-                  allowTogglePassword
-                  iconType="password"
-                  label={isFirstTime ? '管理员密码' : '登录密码'}
-                  placeholder={isFirstTime ? '请设置 6 位以上密码' : '请输入密码'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isSubmitting}
-                  autoFocus
-                  autoComplete={isFirstTime ? 'new-password' : 'current-password'}
-                />
+            <div className="mt-8 grid gap-3">
+              {FEATURE_ITEMS.map(({ title, description, icon: Icon }) => (
+                <div
+                  key={title}
+                  className="rounded-[1.35rem] border border-border/70 bg-card/72 p-4 shadow-soft-card"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[hsl(var(--primary)/0.12)] text-[var(--login-accent-text)]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{title}</p>
+                      <p className="mt-1 text-sm leading-6 text-[var(--login-text-secondary)]">
+                        {description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.section>
 
-                {isFirstTime && (
+          <motion.section
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.05, ease: 'easeOut' }}
+            className="flex items-center"
+          >
+            <div className="terminal-card w-full p-6 sm:p-8">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--login-accent-border)] bg-[var(--login-accent-soft)] px-3 py-1 text-[11px] font-medium text-[var(--login-accent-text)]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{isFirstTime ? '首次初始化' : '管理员入口'}</span>
+              </div>
+
+              <div className="mt-6">
+                <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[var(--login-text-primary)]">
+                  {isFirstTime ? (
+                    <>
+                      <ShieldCheck className="h-6 w-6 text-[var(--login-accent-text)]" />
+                      <span>设置初始密码</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-5 w-5 text-[var(--login-accent-text)]" />
+                      <span>管理员登录</span>
+                    </>
+                  )}
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-[var(--login-text-secondary)]">
+                  {isFirstTime
+                    ? '首次启用认证时，请为当前工作台设置管理员密码。后续所有配置、任务和报告入口都将使用这套凭证保护。'
+                    : '输入当前管理员密码后进入工作台，继续处理分析任务、盯盘数据和系统配置。'}
+                </p>
+              </div>
+
+              {redirect !== '/' ? (
+                <div className="mt-5 flex items-start gap-2 rounded-2xl border border-border/70 bg-card/72 px-4 py-3 text-sm text-[var(--login-text-secondary)]">
+                  <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[var(--login-accent-text)]" />
+                  <span>登录成功后会返回你刚才访问的页面。</span>
+                </div>
+              ) : null}
+
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                <div className="space-y-4">
                   <Input
-                    id="passwordConfirm"
+                    id="password"
                     type="password"
                     appearance="login"
                     allowTogglePassword
                     iconType="password"
-                    label="确认密码"
-                    placeholder="再次确认管理员密码"
-                    value={passwordConfirm}
-                    onChange={(e) => setPasswordConfirm(e.target.value)}
+                    label={isFirstTime ? '管理员密码' : '登录密码'}
+                    placeholder={isFirstTime ? '请设置 6 位以上密码' : '请输入密码'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     disabled={isSubmitting}
-                    autoComplete="new-password"
+                    autoFocus
+                    autoComplete={isFirstTime ? 'new-password' : 'current-password'}
                   />
-                )}
-              </div>
 
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="overflow-hidden"
-                >
+                  {isFirstTime ? (
+                    <Input
+                      id="passwordConfirm"
+                      type="password"
+                      appearance="login"
+                      allowTogglePassword
+                      iconType="password"
+                      label="确认密码"
+                      placeholder="再次确认管理员密码"
+                      value={passwordConfirm}
+                      onChange={(e) => setPasswordConfirm(e.target.value)}
+                      disabled={isSubmitting}
+                      autoComplete="new-password"
+                    />
+                  ) : null}
+                </div>
+
+                {error ? (
                   <SettingsAlert
                     title={isFirstTime ? '配置失败' : '验证未通过'}
                     message={isParsedApiError(error) ? error.message : error}
                     variant="error"
                     className="!border-[var(--login-error-border)] !bg-[var(--login-error-bg)] !text-[var(--login-error-text)]"
                   />
-                </motion.div>
-              )}
+                ) : null}
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                className="group/btn relative h-12 w-full overflow-hidden rounded-xl border-0 bg-gradient-to-r from-[var(--login-brand-button-start)] to-[var(--login-brand-button-end)] font-medium text-[var(--login-button-text)] shadow-lg shadow-[0_18px_36px_hsl(214_100%_8%_/_0.24)] hover:from-[var(--login-brand-button-start-hover)] hover:to-[var(--login-brand-button-end-hover)]"
-                disabled={isSubmitting}
-              >
-                <div className="relative z-10 flex items-center justify-center gap-2">
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{isFirstTime ? '初始化中...' : '正在建立连接...'}</span>
-                    </>
-                  ) : (
-                    <span>{isFirstTime ? '完成设置并登录' : '授权进入工作台'}</span>
-                  )}
-                </div>
-                <div className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] pointer-events-none" />
-              </Button>
-            </form>
-          </div>
-        </motion.div>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  className="h-12 w-full rounded-xl"
+                  disabled={isSubmitting}
+                  isLoading={isSubmitting}
+                  loadingText={isFirstTime ? '初始化中...' : '正在建立连接...'}
+                >
+                  {isFirstTime ? '完成设置并登录' : '授权进入工作台'}
+                </Button>
+              </form>
 
-        {/* Footer info */}
-        <motion.p 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-8 text-center font-mono text-xs uppercase tracking-wider text-[var(--login-text-muted)]"
-        >
-          Secure Connection Established via DSA-V3-TLS
-        </motion.p>
+              <p className="mt-6 text-center text-xs tracking-[0.18em] text-[var(--login-text-muted)] uppercase">
+                DSA Console Secure Access
+              </p>
+            </div>
+          </motion.section>
+        </div>
       </div>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes shimmer {
-          100% {
-            transform: translateX(100%);
-          }
-        }
-      `}} />
     </div>
   );
 };

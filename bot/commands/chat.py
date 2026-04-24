@@ -99,7 +99,8 @@ class ChatCommand(BotCommand):
             if result.success:
                 return BotResponse.text_response(result.content)
             else:
-                return BotResponse.text_response(f"⚠️ 对话失败: {result.error}")
+                error_message = result.error or "模型返回空响应，请稍后重试。"
+                return BotResponse.text_response(f"⚠️ 对话失败: {error_message}")
                 
         except Exception as e:
             logger.error(f"Chat command failed: {e}")

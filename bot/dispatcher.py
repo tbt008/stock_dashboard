@@ -297,9 +297,15 @@ class CommandDispatcher:
             return early_response
 
         if cmd_name is None:
+            rule_result = self._try_rule_based_routing_sync(message)
+            if rule_result is not None:
+                return rule_result
             nl_result = self._try_nl_routing_sync(message)
             if nl_result is not None:
                 return nl_result
+            private_chat_result = self._try_private_chat_fallback_sync(message)
+            if private_chat_result is not None:
+                return private_chat_result
             if message.mentioned:
                 return BotResponse.text_response(
                     "你好！我是股票分析助手。\n"
@@ -335,9 +341,15 @@ class CommandDispatcher:
 
         if cmd_name is None:
             # Not a command — try natural language routing before falling back
+            rule_result = await self._try_rule_based_routing(message)
+            if rule_result is not None:
+                return rule_result
             nl_result = await self._try_nl_routing(message)
             if nl_result is not None:
                 return nl_result
+            private_chat_result = await self._try_private_chat_fallback(message)
+            if private_chat_result is not None:
+                return private_chat_result
             # No NL match — check if @mentioned for a help hint
             if message.mentioned:
                 return BotResponse.text_response(
@@ -439,6 +451,16 @@ User: "analyze TSLA and NVDA using trend strategy"
         r'(?:走势|情况|表现|如何|怎么样|怎么看|可以吗|能买吗|值不值得买|技术面|基本面|策略)\s*',
         r'\s+',
     )
+    _RULE_GREETING_RE = re.compile(
+        r'^(?:hi|hello|hey|你好|您好|嗨|哈喽|在吗|在不在|有人吗|早上好|中午好|下午好|晚上好)[呀啊吗嘛呢哈啦]*$',
+        re.IGNORECASE,
+    )
+    _RULE_ANALYSIS_HINT_RE = re.compile(
+        r'分析|看看|看下|瞅瞅|研究|诊断|查一?下|问股|问下|聊聊|说说|评估|判断|走势|趋势|'
+        r'支撑|压力|阻力|止损|买点|卖点|能买|能买吗|值不值得|怎么看|涨还是跌|目标价|'
+        r'技术面|基本面|筹码|量能|macd|kdj|rsi|缠论|波浪|均线|策略|回测',
+        re.IGNORECASE,
+    )
 
     @classmethod
     def _passes_nl_prefilter(cls, text: str) -> bool:
@@ -453,6 +475,122 @@ User: "analyze TSLA and NVDA using trend strategy"
         from src.agent.orchestrator import _extract_stock_code
 
         return bool(_extract_stock_code(stripped))
+
+    @classmethod
+    def _is_greeting_text(cls, text: str) -> bool:
+        cleaned = (text or "").strip()
+        if not cleaned or len(cleaned) > 20:
+            return False
+        return bool(cls._RULE_GREETING_RE.fullmatch(cleaned))
+
+    @classmethod
+    def _extract_rule_based_codes(cls, text: str) -> List[str]:
+        from data_provider.base import canonical_stock_code
+
+        codes: List[str] = []
+        explicit_patterns = [
+            r'(?<!\d)(?:[036]\d{5}|(?:43|83|87|88|92)\d{4})(?!\d)',
+            r'(?<![A-Za-z])(hk\d{5})(?!\d)',
+            r'(?<![A-Za-z])([A-Z]{1,5}(?:\.[A-Z]{1,2})?)(?![A-Za-z])',
+        ]
+
+        for pattern in explicit_patterns:
+            for match in re.findall(pattern, text or "", re.IGNORECASE):
+                normalized = canonical_stock_code(str(match))
+                if normalized not in codes:
+                    codes.append(normalized)
+
+        resolved = cls._resolve_stock_code_from_text(text)
+        if resolved and resolved not in codes:
+            codes.append(resolved)
+
+        return codes[:5]
+
+    @classmethod
+    def _looks_like_stock_request(cls, text: str, codes: List[str]) -> bool:
+        stripped = (text or "").strip()
+        if not stripped or not codes:
+            return False
+
+        if cls._RULE_ANALYSIS_HINT_RE.search(stripped):
+            return True
+
+        if len(codes) == 1 and len(stripped) <= 32:
+            return True
+
+        return False
+
+    async def _try_rule_based_routing(self, message: BotMessage) -> Optional[BotResponse]:
+        """Deterministic routing for common greeting and stock-analysis messages."""
+        from src.config import get_config
+
+        config = get_config()
+        if not getattr(config, "agent_mode", False):
+            return None
+
+        is_private = message.chat_type.value == "private"
+        if not is_private and not message.mentioned:
+            return None
+
+        text = (message.content or "").strip()
+        if not text or len(text) > 500:
+            return None
+
+        if self._is_greeting_text(text):
+            return BotResponse.text_response(
+                "你好！直接发股票代码或名称，我就可以帮你问股分析；命令请用 `/help` 查看。"
+            )
+
+        codes = self._extract_rule_based_codes(text)
+        if not self._looks_like_stock_request(text, codes):
+            return None
+
+        ask_cmd = self.get_command("ask")
+        if not ask_cmd:
+            return None
+
+        args = [",".join(codes)]
+        if self._RULE_ANALYSIS_HINT_RE.search(text):
+            args.append(text)
+
+        logger.info("[Dispatcher] Rule routing → /ask %s (text=%s)", args[0], text[:60])
+        return await ask_cmd.execute_async(message, args)
+
+    def _try_rule_based_routing_sync(self, message: BotMessage) -> Optional[BotResponse]:
+        """Synchronous companion to `_try_rule_based_routing`."""
+        from src.config import get_config
+
+        config = get_config()
+        if not getattr(config, "agent_mode", False):
+            return None
+
+        is_private = message.chat_type.value == "private"
+        if not is_private and not message.mentioned:
+            return None
+
+        text = (message.content or "").strip()
+        if not text or len(text) > 500:
+            return None
+
+        if self._is_greeting_text(text):
+            return BotResponse.text_response(
+                "你好！直接发股票代码或名称，我就可以帮你问股分析；命令请用 `/help` 查看。"
+            )
+
+        codes = self._extract_rule_based_codes(text)
+        if not self._looks_like_stock_request(text, codes):
+            return None
+
+        ask_cmd = self.get_command("ask")
+        if not ask_cmd:
+            return None
+
+        args = [",".join(codes)]
+        if self._RULE_ANALYSIS_HINT_RE.search(text):
+            args.append(text)
+
+        logger.info("[Dispatcher] Rule routing → /ask %s (text=%s)", args[0], text[:60])
+        return ask_cmd.execute(message, args)
 
     async def _try_nl_routing(self, message: BotMessage) -> Optional[BotResponse]:
         """Route a non-command message to the appropriate command via LLM intent parsing.
@@ -600,6 +738,50 @@ User: "analyze TSLA and NVDA using trend strategy"
             return ask_cmd.execute(message, args)
 
         return None
+
+    async def _try_private_chat_fallback(self, message: BotMessage) -> Optional[BotResponse]:
+        """Fallback private-chat messages to `/chat`, similar to Hermes DM behavior."""
+        from src.config import get_config
+
+        config = get_config()
+        if not getattr(config, 'agent_mode', False):
+            return None
+
+        if message.chat_type.value != "private":
+            return None
+
+        text = (message.content or "").strip()
+        if not text or len(text) > 2000:
+            return None
+
+        chat_cmd = self.get_command("chat")
+        if not chat_cmd:
+            return None
+
+        logger.info("[Dispatcher] Private chat fallback → /chat: %s", text[:60])
+        return await chat_cmd.execute_async(message, [text])
+
+    def _try_private_chat_fallback_sync(self, message: BotMessage) -> Optional[BotResponse]:
+        """Synchronous companion to `_try_private_chat_fallback`."""
+        from src.config import get_config
+
+        config = get_config()
+        if not getattr(config, 'agent_mode', False):
+            return None
+
+        if message.chat_type.value != "private":
+            return None
+
+        text = (message.content or "").strip()
+        if not text or len(text) > 2000:
+            return None
+
+        chat_cmd = self.get_command("chat")
+        if not chat_cmd:
+            return None
+
+        logger.info("[Dispatcher] Private chat fallback → /chat: %s", text[:60])
+        return chat_cmd.execute(message, [text])
 
     @staticmethod
     async def _parse_intent_via_llm(text: str, config) -> Optional[dict]:

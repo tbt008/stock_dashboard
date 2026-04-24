@@ -897,7 +897,7 @@ class TestOrchestratorExecution(unittest.TestCase):
         add_message.assert_any_call("session-1", "user", "hello")
         add_message.assert_any_call("session-1", "assistant", "assistant reply")
 
-    def test_chat_persists_failure_message(self):
+    def test_chat_does_not_persist_failure_message(self):
         from src.agent.orchestrator import OrchestratorResult
 
         orch = self._make_orchestrator()
@@ -908,7 +908,7 @@ class TestOrchestratorExecution(unittest.TestCase):
                 result = orch.chat("hello", "session-2")
 
         self.assertFalse(result.success)
-        add_message.assert_any_call("session-2", "assistant", "[分析失败] boom")
+        add_message.assert_called_once_with("session-2", "user", "hello")
 
     def test_execute_pipeline_fails_when_dashboard_parse_fails(self):
         orch = self._make_orchestrator()

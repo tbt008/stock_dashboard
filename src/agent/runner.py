@@ -572,6 +572,11 @@ def run_agent_loop(
 
             final_content = response.content or ""
             is_error = response.provider == "error"
+            empty_response_error = (
+                None
+                if final_content or is_error
+                else "模型返回了空响应，请稍后重试。"
+            )
 
             return RunLoopResult(
                 success=not is_error and bool(final_content),
@@ -581,7 +586,7 @@ def run_agent_loop(
                 total_tokens=total_tokens,
                 provider=provider_used,
                 models_used=models_used,
-                error=final_content if is_error else None,
+                error=final_content if is_error else empty_response_error,
                 messages=messages,
             )
 

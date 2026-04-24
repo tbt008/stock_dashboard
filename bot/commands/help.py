@@ -92,6 +92,7 @@ class HelpCommand(BotCommand):
             "",
             "---",
             f"💡 输入 {prefix}help <命令名> 查看详细用法",
+            f"💡 只有以 `{prefix}` 开头的消息会被当作命令；其他消息默认按聊天处理",
             "",
             "**示例：**",
             "",
@@ -100,6 +101,10 @@ class HelpCommand(BotCommand):
             f"• {prefix}market - 查看大盘复盘",
             "",
             f"• {prefix}batch - 批量分析自选股",
+            "",
+            f"• {prefix}ask 600519 波浪理论 - 触发 Agent 问股",
+            "",
+            "• 分析一下金风科技 - 默认按聊天处理",
         ])
         
         return "\n".join(lines)

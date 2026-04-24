@@ -1,9 +1,9 @@
 import type React from 'react';
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { getSentimentLabel, type ReportLanguage } from '../../types/analysis';
 import { cn } from '../../utils/cn';
-import { normalizeReportLanguage, getReportText } from '../../utils/reportLanguage';
+import { getReportText, normalizeReportLanguage } from '../../utils/reportLanguage';
 
 interface ScoreGaugeProps {
   score: number;
@@ -15,54 +15,9 @@ interface ScoreGaugeProps {
 
 type SentimentKey = 'greed' | 'neutral' | 'fear';
 
-type GaugeVisualStyle = {
-  svgFilter?: string;
-  glowBlur: number;
-  glowOpacity: number;
-  glowStrokeExtra: number;
-  valueTextShadow?: string;
-};
-
-type GaugePoint = {
-  x: number;
-  y: number;
-};
-
-const getEllipsePoint = (
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  angleDegrees: number,
-): GaugePoint => {
-  const angle = (angleDegrees * Math.PI) / 180;
-  return {
-    x: cx + rx * Math.cos(angle),
-    y: cy + ry * Math.sin(angle),
-  };
-};
-
-const describeArc = (
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  startAngle: number,
-  endAngle: number,
-): string => {
-  const start = getEllipsePoint(cx, cy, rx, ry, startAngle);
-  const end = getEllipsePoint(cx, cy, rx, ry, endAngle);
-  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
-
-  return [
-    `M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
-    `A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
-  ].join(' ');
-};
-
 /**
- * Sentiment score gauge with an animated glowing ring.
- * Dynamically calculates colors based on sentiment score.
+ * Sentiment score gauge with an animated centered ring.
+ * The visual stays balanced on narrow screens while preserving the existing score animation.
  */
 export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   score,
@@ -71,7 +26,6 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   className = '',
   language = 'zh',
 }) => {
-  // Animated score state.
   const [animatedScore, setAnimatedScore] = useState(0);
   const [displayScore, setDisplayScore] = useState(0);
   const animationRef = useRef<number | null>(null);
@@ -79,21 +33,18 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
-  // Animate transitions between score updates.
   useEffect(() => {
     const startScore = prevScoreRef.current;
     const endScore = score;
-    const duration = 1000; // Animation duration in ms.
+    const duration = 1000;
     const startTime = performance.now();
 
     const animate = (currentTime: number) => {
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
-
-      // Use an ease-out cubic curve for a smoother finish.
       const easeOut = 1 - Math.pow(1 - progress, 3);
-
       const currentScore = startScore + (endScore - startScore) * easeOut;
+
       setAnimatedScore(currentScore);
       setDisplayScore(Math.round(currentScore));
 
@@ -117,73 +68,54 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   const text = getReportText(reportLanguage);
   const label = getSentimentLabel(score, reportLanguage);
 
-  // Size configuration for each gauge variant.
   const sizeConfig = {
-    sm: { width: 124, height: 92, stroke: 8, fontSize: 'text-2xl', labelSize: 'text-xs', gap: 6 },
-    md: { width: 170, height: 124, stroke: 10, fontSize: 'text-4xl', labelSize: 'text-sm', gap: 8 },
-    lg: { width: 220, height: 156, stroke: 12, fontSize: 'text-5xl', labelSize: 'text-base', gap: 10 },
+    sm: { shell: 156, ring: 92, inset: 10, fontSize: 'text-3xl', labelSize: 'text-sm' },
+    md: { shell: 192, ring: 116, inset: 11, fontSize: 'text-4xl', labelSize: 'text-base' },
+    lg: { shell: 228, ring: 140, inset: 12, fontSize: 'text-5xl', labelSize: 'text-lg' },
   };
 
-  const { width, height, stroke, fontSize, labelSize, gap } = sizeConfig[size];
-  const arcInset = stroke + Math.max(2, gap * 0.35);
-  const arcPath = describeArc(
-    width / 2,
-    height * 0.72,
-    width / 2 - arcInset,
-    height * 0.62 - arcInset,
-    150,
-    390,
-  );
-  const progress = Math.max(0, Math.min(100, animatedScore));
-
-  // Sentiment colors - dynamically computed based on score thresholds.
-  // Light theme uses a restrained glow; dark theme keeps the stronger terminal-style glow.
-  const sentimentConfig = {
-    greed: {
-      color: '#00d4ff',       // Cyan
-      glowFilter: 'rgba(0, 212, 255, 0.66)',
-      lightColor: '#22d3ee',  // Lighter cyan
-      lightEndColor: '#0891b2', // Darker cyan
-    },
-    neutral: {
-      color: '#a855f7',       // Purple
-      glowFilter: 'rgba(168, 85, 247, 0.66)',
-      lightColor: '#c084fc',  // Lighter purple
-      lightEndColor: '#9333ea', // Darker purple
-    },
-    fear: {
-      color: '#ff4466',       // Red
-      glowFilter: 'rgba(255, 68, 102, 0.66)',
-      lightColor: '#fb7185',  // Lighter rose
-      lightEndColor: '#e11d48', // Darker rose
-    },
-  };
-
-  // Map score to sentiment key
-  const getSentimentKey = (s: number): SentimentKey => {
-    if (s >= 60) return 'greed';
-    if (s >= 40) return 'neutral';
+  const getSentimentKey = (value: number): SentimentKey => {
+    if (value >= 60) return 'greed';
+    if (value >= 40) return 'neutral';
     return 'fear';
   };
 
+  const { shell, ring, inset, fontSize, labelSize } = sizeConfig[size];
+  const progress = Math.max(0, Math.min(100, animatedScore));
   const sentimentKey = getSentimentKey(animatedScore);
+
+  const sentimentConfig = {
+    greed: {
+      start: '#5eead4',
+      end: '#0891b2',
+      glow: 'rgba(45, 212, 191, 0.34)',
+      surface: 'rgba(15, 118, 110, 0.10)',
+      halo: 'rgba(45, 212, 191, 0.18)',
+    },
+    neutral: {
+      start: '#fbbf24',
+      end: '#f97316',
+      glow: 'rgba(249, 115, 22, 0.28)',
+      surface: 'rgba(249, 115, 22, 0.10)',
+      halo: 'rgba(251, 191, 36, 0.16)',
+    },
+    fear: {
+      start: '#fb7185',
+      end: '#e11d48',
+      glow: 'rgba(244, 63, 94, 0.34)',
+      surface: 'rgba(244, 63, 94, 0.10)',
+      halo: 'rgba(251, 113, 133, 0.18)',
+    },
+  } as const;
+
   const colors = sentimentConfig[sentimentKey];
-  const uniqueId = `${sentimentKey}-${score}-${animatedScore.toFixed(0)}`;
-  const gaugeTheme: GaugeVisualStyle = isDark
-    ? {
-        svgFilter: `drop-shadow(0 0 12px ${colors.glowFilter})`,
-        glowBlur: 4,
-        glowOpacity: 0.3,
-        glowStrokeExtra: gap,
-        valueTextShadow: `0 0 30px ${colors.glowFilter}`,
-      }
-    : {
-        svgFilter: `drop-shadow(0 0 8px ${colors.glowFilter.replace('0.66', '0.28')})`,
-        glowBlur: 3.4,
-        glowOpacity: 0.26,
-        glowStrokeExtra: Math.max(3, gap * 0.55),
-        valueTextShadow: `0 0 16px ${colors.glowFilter.replace('0.66', '0.22')}`,
-      };
+  const ringBackground = `conic-gradient(${colors.end} 0deg, ${colors.start} ${progress * 3.6}deg, ${isDark ? 'rgba(255,255,255,0.10)' : 'rgba(148,163,184,0.16)'} ${progress * 3.6}deg 360deg)`;
+  const shellBackground = isDark
+    ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(17, 24, 39, 0.82))'
+    : 'linear-gradient(180deg, rgba(255,255,255,0.96), rgba(241,245,249,0.94))';
+  const innerBackground = isDark
+    ? 'linear-gradient(180deg, rgba(15,23,42,0.96), rgba(17,24,39,0.9))'
+    : 'linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.96))';
 
   return (
     <div className={cn('flex flex-col items-center', className)}>
@@ -193,88 +125,63 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
         </span>
       )}
 
-      <div className="relative" style={{ width, height }}>
-        <svg
-          className="gauge-ring overflow-visible"
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          style={gaugeTheme.svgFilter ? { filter: gaugeTheme.svgFilter } : {}}
+      <div
+        className="relative flex items-center justify-center overflow-hidden rounded-[2rem] border border-border/60"
+        style={{
+          width: shell,
+          height: shell,
+          background: shellBackground,
+          boxShadow: isDark
+            ? 'inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 44px rgba(2,6,23,0.26)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.88), 0 18px 36px rgba(148,163,184,0.18)',
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-x-5 top-5 h-20 rounded-full blur-2xl"
+          style={{ background: `radial-gradient(circle, ${colors.halo} 0%, transparent 72%)` }}
+        />
+        <div
+          className="pointer-events-none absolute rounded-full blur-xl"
+          style={{
+            width: ring + 26,
+            height: ring + 26,
+            background: `radial-gradient(circle, ${colors.halo} 0%, transparent 70%)`,
+          }}
+        />
+        <div
+          className="relative flex items-center justify-center rounded-full"
+          style={{
+            width: ring,
+            height: ring,
+            background: ringBackground,
+            boxShadow: `0 0 0 1px ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.72)'}, 0 18px 38px ${colors.glow}`,
+          }}
         >
-          <defs>
-            {/* Gradient definition - dark: glow gradient; light: clean gradient */}
-            <linearGradient id={`gauge-gradient-${uniqueId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              {isDark ? (
-                <>
-                  <stop offset="0%" stopColor={colors.color} stopOpacity="0.6" />
-                  <stop offset="100%" stopColor={colors.color} stopOpacity="1" />
-                </>
-              ) : (
-                <>
-                  <stop offset="0%" stopColor={colors.lightColor} stopOpacity="0.9" />
-                  <stop offset="100%" stopColor={colors.lightEndColor} stopOpacity="1" />
-                </>
-              )}
-            </linearGradient>
-
-            <filter id={`gauge-glow-${uniqueId}`}>
-              <feGaussianBlur stdDeviation={gaugeTheme.glowBlur} result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* Background track */}
-          <path
-            d={arcPath}
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.05)"
-            strokeWidth={stroke}
-            strokeLinecap="round"
+          <div
+            className="absolute rounded-full border"
+            style={{
+              inset,
+              background: innerBackground,
+              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(148,163,184,0.18)',
+              boxShadow: `inset 0 0 0 1px ${colors.surface}`,
+            }}
           />
-
-          <path
-            d={arcPath}
-            fill="none"
-            stroke={isDark ? colors.color : colors.lightColor}
-            strokeWidth={stroke + gaugeTheme.glowStrokeExtra}
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${progress} 100`}
-            opacity={gaugeTheme.glowOpacity}
-            filter={`url(#gauge-glow-${uniqueId})`}
-          />
-
-          {/* Progress arc */}
-          <path
-            d={arcPath}
-            fill="none"
-            stroke={`url(#gauge-gradient-${uniqueId})`}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${progress} 100`}
-          />
-        </svg>
-
-        {/* Center value */}
-        <div className="absolute inset-x-0 top-[38%] flex -translate-y-1/2 flex-col items-center justify-center">
-          <span
-            className={cn('font-bold', fontSize, isDark ? 'text-white' : 'text-foreground')}
-            style={gaugeTheme.valueTextShadow ? { textShadow: gaugeTheme.valueTextShadow } : {}}
-          >
-            {displayScore}
-          </span>
-          {showLabel && (
+          <div className="relative z-10 flex flex-col items-center justify-center">
             <span
-              className={`${labelSize} font-semibold mt-1`}
-              style={{ color: isDark ? colors.color : colors.lightEndColor }}
+              className={cn('font-bold tracking-tight', fontSize, isDark ? 'text-white' : 'text-foreground')}
+              style={{ textShadow: `0 10px 24px ${colors.glow}` }}
             >
-              {label.toUpperCase()}
+              {displayScore}
             </span>
-          )}
+            {showLabel && (
+              <span
+                className={`${labelSize} mt-1 font-semibold tracking-[0.06em]`}
+                style={{ color: colors.end }}
+              >
+                {label}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

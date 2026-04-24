@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemConfigApi } from '../../api/systemConfig';
 import { useStockPoolStore } from '../../stores';
 import MarketMonitorPage from '../MarketMonitorPage';
+import { buildIntradayChartData, resolveIntradayAxisConfig } from '../marketMonitorChart';
 
 const { getMonitorMock, getQuoteMock } = vi.hoisted(() => ({
   getMonitorMock: vi.fn(),
@@ -156,6 +157,60 @@ beforeEach(() => {
 });
 
 describe('MarketMonitorPage', () => {
+  it('maps A-share lunch break points to distinct intraday positions', () => {
+    const points = buildIntradayChartData([
+      { timestamp: '2026-04-22T11:30:00', label: '11:30', open: 10, high: 10.1, low: 9.9, close: 10, volume: 1000, amount: 10000, average: 10 },
+      { timestamp: '2026-04-22T13:00:00', label: '13:00', open: 10.1, high: 10.2, low: 10, close: 10.15, volume: 1200, amount: 12180, average: 10.08 },
+    ], 'A股', 9.98);
+
+    expect(points.map((item) => item.sessionMinute)).toEqual([120, 121]);
+  });
+
+  it('keeps A-share intraday axes symmetric around previous close', () => {
+    const summary = {
+      latest: 10.4,
+      open: 10.0,
+      high: 10.45,
+      low: 9.92,
+      previousClose: 10.0,
+      change: 0.4,
+      changePct: 4,
+      turnoverRatio: 1,
+      amplitude: 5.3,
+      support: 9.95,
+      resistance: 10.35,
+      shortAverage: 10.22,
+      longAverage: 10.1,
+      volumeRatio: 1.1,
+      totalVolume: 10000,
+      totalAmount: 100000,
+      latestAverage: 10.2,
+      averageDeviationPct: 1.96,
+      pricePositionPct: 90,
+      latestBarVolume: 1200,
+      dayRange: 0.53,
+      trendLabel: '多头推进',
+      trendTone: 'success' as const,
+      signalLabel: '观望跟踪',
+      signalTone: 'info' as const,
+      commentary: '',
+      executionHint: '',
+    };
+    const axis = resolveIntradayAxisConfig(summary, buildIntradayChartData([
+      { timestamp: '2026-04-22T09:30:00', label: '09:30', open: 10, high: 10.1, low: 9.98, close: 10.02, volume: 1000, amount: 10020, average: 10.01 },
+      { timestamp: '2026-04-22T09:31:00', label: '09:31', open: 10.02, high: 10.4, low: 10.01, close: 10.38, volume: 1300, amount: 13494, average: 10.18 },
+    ], 'A股', 10), 'A股');
+
+    expect(axis.priceDomain[0]).toBeLessThan(summary.previousClose);
+    expect(axis.priceDomain[1]).toBeGreaterThan(summary.previousClose);
+    expect(Number((summary.previousClose - Number(axis.priceDomain[0])).toFixed(6)))
+      .toBe(Number((Number(axis.priceDomain[1]) - summary.previousClose).toFixed(6)));
+    expect(axis.percentDomain[0]).toBeLessThan(0);
+    expect(axis.percentDomain[1]).toBeGreaterThan(0);
+    expect(Number(Math.abs(Number(axis.percentDomain[0])).toFixed(6)))
+      .toBe(Number(Math.abs(Number(axis.percentDomain[1])).toFixed(6)));
+  });
+
   it('renders the monitor dashboard with realtime sections', async () => {
     render(<MarketMonitorPage />);
 

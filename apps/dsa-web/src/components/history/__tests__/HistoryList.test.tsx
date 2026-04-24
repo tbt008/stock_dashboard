@@ -65,11 +65,26 @@ describe('HistoryList', () => {
     expect(screen.getByText('已选 1')).toBeInTheDocument();
     expect(screen.getByText('买入 82')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /贵州茅台/i }));
+    fireEvent.click(screen.getByRole('button', { name: '查看 贵州茅台 历史分析' }));
     expect(onItemClick).toHaveBeenCalledWith(1);
 
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     expect(onToggleItemSelection).toHaveBeenCalledWith(1);
+  });
+
+  it('supports adding a history stock to the watchlist', () => {
+    const onAddToWatchlist = vi.fn();
+
+    render(
+      <HistoryList
+        {...baseProps}
+        items={items}
+        onAddToWatchlist={onAddToWatchlist}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '加入自选 贵州茅台' }));
+    expect(onAddToWatchlist).toHaveBeenCalledWith('600519');
   });
 
   it('toggles select-all when clicking the label text', () => {

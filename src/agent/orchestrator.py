@@ -332,11 +332,6 @@ class AgentOrchestrator:
         # Persist assistant response
         if orch_result.success:
             conversation_manager.add_message(session_id, "assistant", orch_result.content)
-        else:
-            conversation_manager.add_message(
-                session_id, "assistant",
-                f"[分析失败] {orch_result.error or '未知错误'}",
-            )
 
         return AgentResult(
             success=orch_result.success,

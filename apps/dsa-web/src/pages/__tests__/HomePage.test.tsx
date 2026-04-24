@@ -213,6 +213,44 @@ describe('HomePage', () => {
     expect(await screen.findByText('贵州茅台')).toBeInTheDocument();
   });
 
+  it('adds a stock into watchlist from the history panel', async () => {
+    vi.mocked(historyApi.getList).mockResolvedValue({
+      total: 1,
+      page: 1,
+      limit: 20,
+      items: [historyItem],
+    });
+    vi.mocked(historyApi.getDetail).mockResolvedValue(historyReport);
+    vi.mocked(systemConfigApi.getConfig)
+      .mockResolvedValueOnce({
+        configVersion: 'v1',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
+      })
+      .mockResolvedValueOnce({
+        configVersion: 'v2',
+        maskToken: '******',
+        items: [{ key: 'STOCK_LIST', value: '600519', rawValueExists: true, isMasked: false }],
+      });
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '加入自选 贵州茅台' }));
+
+    await waitFor(() => {
+      expect(systemConfigApi.update).toHaveBeenCalledWith({
+        configVersion: 'v1',
+        maskToken: '******',
+        reloadNow: true,
+        items: [{ key: 'STOCK_LIST', value: '600519' }],
+      });
+    });
+  });
+
   it('analyzes and removes watchlist items from the homepage panel', async () => {
     vi.mocked(historyApi.getList).mockResolvedValue({
       total: 0,

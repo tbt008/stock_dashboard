@@ -20,6 +20,7 @@ def __getattr__(name: str):
         "BacktestService": "src.services.backtest_service",
         "HistoryService": "src.services.history_service",
         "StockService": "src.services.stock_service",
+        "StockSelectorService": "src.services.stock_selector_service",
         "TaskService": "src.services.task_service",
         "get_task_service": "src.services.task_service",
     }
@@ -35,6 +36,7 @@ __all__ = [
     "BacktestService",
     "HistoryService",
     "StockService",
+    "StockSelectorService",
     "TaskService",
     "get_task_service",
 ]

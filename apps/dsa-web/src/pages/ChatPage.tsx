@@ -824,28 +824,36 @@ const ChatPage: React.FC = () => {
                       renderThinkingDetails(msg.thinkingSteps)}
                     {msg.role === 'assistant' ? (
                       <div className="relative">
-                        <div className="chat-message-actions">
-                          <button
-                            type="button"
-                            onClick={() => copyMessageToClipboard(msg.id, msg.content)}
-                            className="chat-copy-btn"
-                            aria-label={copiedMessages.has(msg.id) ? text.copied : text.copy}
-                          >
-                            {copiedMessages.has(msg.id) ? text.copied : text.copy}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => downloadMessageAsMarkdown(msg)}
-                            className="chat-copy-btn"
-                            aria-label="导出此条消息为 Markdown"
-                          >
-                            导出
-                          </button>
-                        </div>
+                        {!msg.streaming && (
+                          <div className="chat-message-actions">
+                            <button
+                              type="button"
+                              onClick={() => copyMessageToClipboard(msg.id, msg.content)}
+                              className="chat-copy-btn"
+                              aria-label={copiedMessages.has(msg.id) ? text.copied : text.copy}
+                            >
+                              {copiedMessages.has(msg.id) ? text.copied : text.copy}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => downloadMessageAsMarkdown(msg)}
+                              className="chat-copy-btn"
+                              aria-label="导出此条消息为 Markdown"
+                            >
+                              导出
+                            </button>
+                          </div>
+                        )}
                         <div className="chat-prose pr-20 sm:pr-24">
                           <Markdown remarkPlugins={[remarkGfm]}>
                             {msg.content}
                           </Markdown>
+                          {msg.streaming ? (
+                            <span
+                              aria-label="AI 正在流式生成回复"
+                              className="ml-1 inline-block h-4 w-0.5 animate-pulse rounded-full bg-cyan align-middle"
+                            />
+                          ) : null}
                         </div>
                       </div>
                     ) : (

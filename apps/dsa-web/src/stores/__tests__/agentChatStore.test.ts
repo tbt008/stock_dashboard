@@ -47,10 +47,12 @@ describe('agentChatStore.startStream', () => {
     vi.clearAllMocks();
   });
 
-  it('appends the user message and final assistant message from the SSE stream', async () => {
+  it('streams assistant content incrementally and finalizes the placeholder message', async () => {
     vi.mocked(agentApi.chatStream).mockResolvedValue(
       createStreamResponse([
         'data: {"type":"thinking","step":1,"message":"分析中"}',
+        'data: {"type":"text_delta","content":"最终"}',
+        'data: {"type":"text_delta","content":"分析结果"}',
         'data: {"type":"tool_done","tool":"quote","display_name":"行情","success":true,"duration":0.3}',
         'data: {"type":"done","success":true,"content":"最终分析结果"}',
       ]),
@@ -73,6 +75,7 @@ describe('agentChatStore.startStream', () => {
       role: 'assistant',
       content: '最终分析结果',
       skillName: '趋势技能',
+      streaming: false,
     });
     expect(state.messages[1].thinkingSteps).toHaveLength(2);
     expect(state.progressSteps).toEqual([]);

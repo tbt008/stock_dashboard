@@ -70,6 +70,7 @@ describe('SidebarNav', () => {
     );
 
     expect(screen.getByRole('link', { name: '盯盘' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '选股' })).toBeInTheDocument();
   });
 
   it('opens the logout confirmation and confirms logout', async () => {

@@ -274,6 +274,7 @@ Default schedule: Every weekday at **18:00 (Beijing Time)** automatic execution.
 > - **A-share monitor minute charts**: `/monitor` now uses the generic intraday source path directly and no longer depends on Eastmoney minute endpoints.
 > - **Monitor page progressive rendering**: the Web `/monitor` page now requests `/quote` and `/monitor` in parallel, so the latest price can show up before chart data finishes loading.
 > - **Monitor quick switch list**: the top button row on `/monitor` now reuses the homepage watchlist from `STOCK_LIST`, and falls back to built-in examples when the watchlist is empty.
+> - **A-share intraday chart scaling**: the chart now uses a previous-close-centered price scale and separates the `11:30` / `13:00` session points so the line height and midday transition stay visually accurate.
 > - **ETFs**: Returns available items, marks missing capabilities as `not_supported`, and does not affect the original flow overall.
 > - **US/HK stocks**: Returns `not_supported` fallback block.
 > - Any exception uses fail-open logic, only logs errors without affecting the main technical/news/chip pipeline.
@@ -815,6 +816,7 @@ FastAPI provides RESTful API service for configuration management and triggering
 | Endpoint | Method | Description |
 |------|------|------|
 | `/api/v1/analysis/analyze` | POST | Trigger stock analysis |
+| `/api/v1/selector/run` | POST | Run batch stock selection on a stock universe and return ranked candidates |
 | `/api/v1/analysis/tasks` | GET | Query task list |
 | `/api/v1/analysis/tasks/stream` | GET (SSE) | Subscribe to realtime task updates |
 | `/api/v1/analysis/status/{task_id}` | GET | Query task status |
@@ -832,6 +834,35 @@ FastAPI provides RESTful API service for configuration management and triggering
 > If a progress callback fails, the analysis flow continues, and the exception is now logged at warning level to help troubleshoot SSE delivery gaps.
 
 > Note: This behavior is documented in the full guide (`full-guide*.md`) because it is detailed runtime SSE/fallback behavior and is therefore kept out of the README.
+
+### Stock Selector Endpoint (MVP)
+
+`POST /api/v1/selector/run` adds a lightweight screening layer before the full AI analysis flow. It can evaluate either explicit `stock_codes` or fall back to the current `STOCK_LIST`, then return ranked buy candidates plus excluded symbols and reasons.
+
+**Request fields**
+
+| Field | Type | Description |
+|------|------|------|
+| `stock_codes` | `string[]` | Candidate universe; when empty, the endpoint can fall back to `STOCK_LIST` |
+| `top_n` | `int` | Maximum number of returned candidates, default `10` |
+| `min_score` | `int` | Minimum score threshold, default `60` |
+| `days` | `int` | Historical daily bars fetched per stock, default `120` |
+| `include_watchlist` | `bool` | Whether to fall back to `STOCK_LIST` when `stock_codes` is empty, default `true` |
+| `include_realtime` | `bool` | Whether to enrich results with realtime quote fields, default `true` |
+
+**Response layout**
+
+- `items`: shortlisted buy candidates, ranked by score
+- `excluded`: stocks filtered out with explicit reasons such as invalid input, low score, or non-buy signal
+- `meta`: request source and selection summary counts
+
+**Current scoring logic**
+
+- Reuses the existing technical score in `src/stock_analyzer.py`: trend, bias, volume, support, MACD, and RSI
+- Keeps only symbols whose `buy_signal` is `BUY` / `STRONG_BUY` and whose `score >= min_score`
+- Buy zone prefers MA-based support levels; take-profit prefers the latest 20-day resistance level
+
+See [Stock Selector Technical Plan](./stock-selector_EN.md) for the module design and extension path.
 
 **Usage examples**:
 ```bash
@@ -864,7 +895,13 @@ curl http://127.0.0.1:8050/api/v1/backtest/performance/600519
 
 # Paginated backtest results
 curl "http://127.0.0.1:8050/api/v1/backtest/results?page=1&limit=20"
+
+# Run the selector
+curl -X POST http://127.0.0.1:8050/api/v1/selector/run \
+  -H 'Content-Type: application/json' \
+  -d '{"stock_codes":["600519","000001","AAPL"],"top_n":5,"min_score":60}'
 ```
+
 
 ### Custom Configuration
 
@@ -899,7 +936,7 @@ A: WeChat Work/Feishu have message length limits, system already auto-segments m
 A: AkShare uses scraping mechanism, may be temporarily rate-limited. System has retry mechanism configured, usually just wait a few minutes and retry.
 
 ### Q: How to add watchlist stocks?
-A: Modify `STOCK_LIST` environment variable, separate multiple codes with commas.
+A: You can add stocks from the homepage search bar, add them directly from each item in the History Analysis panel, or edit the `STOCK_LIST` environment variable manually with comma-separated codes.
 
 ### Q: GitHub Actions not executing?
 A: Check if Actions is enabled, and if cron expression is correct (note it's UTC time).

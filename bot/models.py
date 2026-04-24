@@ -78,18 +78,6 @@ class BotMessage:
         
         # 检查是否以命令前缀开头
         if not text.startswith(prefix):
-            # 尝试匹配中文命令（无前缀）
-            chinese_commands = {
-                '分析': 'analyze',
-                '大盘': 'market',
-                '批量': 'batch',
-                '帮助': 'help',
-                '状态': 'status',
-            }
-            for cn_cmd, en_cmd in chinese_commands.items():
-                if text.startswith(cn_cmd):
-                    args = text[len(cn_cmd):].strip().split()
-                    return en_cmd, args
             return None, []
         
         # 去除前缀
