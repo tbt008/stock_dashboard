@@ -66,6 +66,25 @@ class SystemConfigApiTestCase(unittest.TestCase):
         self.assertEqual(item_map["GEMINI_API_KEY"]["value"], "secret-key-value")
         self.assertFalse(item_map["GEMINI_API_KEY"]["is_masked"])
 
+    def test_get_config_insights_masks_sensitive_values_and_returns_prompt_preview(self) -> None:
+        payload = system_config.get_system_config_insights(service=self.service).model_dump()
+
+        self.assertEqual(payload["config_version"], self.manager.get_config_version())
+        self.assertGreaterEqual(len(payload["prompt_previews"]), 4)
+        self.assertEqual(payload["prompt_previews"][0]["mode"], "analysis")
+        self.assertTrue(payload["runtime_highlights"])
+        self.assertTrue(payload["market_blueprints"])
+
+        snapshot_categories = {item["category"]: item for item in payload["config_snapshot"]}
+        all_items = {
+            item["key"]: item
+            for category in snapshot_categories.values()
+            for item in category["items"]
+        }
+        self.assertEqual(all_items["GEMINI_API_KEY"]["value"], "已配置")
+        self.assertTrue(all_items["GEMINI_API_KEY"]["is_sensitive"])
+        self.assertEqual(all_items["STOCK_LIST"]["value"], "600519,000001")
+
     def test_put_config_updates_secret_and_plain_field(self) -> None:
         current = system_config.get_system_config(include_schema=False, service=self.service).model_dump()
         payload = system_config.update_system_config(

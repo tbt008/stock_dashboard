@@ -18,10 +18,12 @@ export const SettingsCategoryNav: React.FC<SettingsCategoryNavProps> = ({
   onSelect,
 }) => {
   return (
-    <div className="h-full rounded-[1.5rem] border settings-border bg-card/94 p-4 shadow-soft-card-strong backdrop-blur-sm">
-      <div className="mb-4">
-        <p className="settings-accent-text text-xs font-semibold uppercase tracking-[0.3em]">配置分类</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-text">按模块整理系统设置与认证能力。</p>
+    <div className="h-full rounded-[1.35rem] border settings-border bg-card/96 p-4 shadow-soft-card backdrop-blur-sm">
+      <div className="mb-4 border-b border-border/70 pb-4">
+        <p className="settings-accent-text text-xs font-semibold uppercase tracking-[0.3em]">Configuration</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-text">
+          先切换分类，再进入当前分类的编辑工作区。
+        </p>
       </div>
 
       <div className="space-y-2.5">
@@ -36,10 +38,10 @@ export const SettingsCategoryNav: React.FC<SettingsCategoryNavProps> = ({
               key={category.category}
               type="button"
               className={cn(
-                'w-full rounded-[1.1rem] border px-3 py-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200',
+                'w-full rounded-[1rem] border px-3 py-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200',
                 isActive
                   ? 'settings-nav-item-active'
-                  : 'border-[var(--settings-border)] bg-[var(--settings-surface)] hover:border-[hsl(var(--primary)/0.32)] hover:bg-[hsl(var(--primary)/0.045)]',
+                  : 'border-[var(--settings-border)] bg-[var(--settings-surface)] hover:border-[var(--settings-border-strong)] hover:bg-[var(--settings-surface-hover)]',
               )}
               onClick={() => onSelect(category.category)}
             >
@@ -49,13 +51,15 @@ export const SettingsCategoryNav: React.FC<SettingsCategoryNavProps> = ({
                     {title}
                   </p>
                   {description ? (
-                    <p className={cn('mt-1 line-clamp-2 text-xs leading-5', isActive ? 'text-secondary-text' : 'text-muted-text')}>{description}</p>
+                    <p className={cn('mt-1 line-clamp-2 text-xs leading-5', isActive ? 'text-secondary-text' : 'text-muted-text')}>
+                      {description}
+                    </p>
                   ) : null}
                 </div>
                 <Badge
                   variant={isActive ? 'info' : 'default'}
                   size="sm"
-                  className={isActive ? 'settings-accent-badge border-[hsl(var(--primary)/0.36)]' : 'border-[var(--settings-border)] bg-[var(--settings-surface-hover)] text-muted-text'}
+                  className={isActive ? 'settings-accent-badge' : 'border-[var(--settings-border)] bg-[var(--settings-surface-hover)] text-muted-text'}
                 >
                   {count}
                 </Badge>

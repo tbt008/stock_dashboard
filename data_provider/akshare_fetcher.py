@@ -89,6 +89,11 @@ _etf_realtime_cache: Dict[str, Any] = {
     'timestamp': 0,
     'ttl': 1200  # 20分钟缓存有效期
 }
+_market_stats_cache: Dict[str, Any] = {
+    'data': None,
+    'timestamp': 0,
+    'ttl': 180,
+}
 
 
 def _is_etf_code(stock_code: str) -> bool:
@@ -1625,10 +1630,48 @@ class AkshareFetcher(BaseFetcher):
         获取市场涨跌统计
 
         数据源优先级：
-        1. 东财接口 (ak.stock_zh_a_spot_em)
-        2. 新浪接口 (ak.stock_zh_a_spot)
+        1. 复用已缓存的全市场实时行情
+        2. 乐咕乐股市场活跃度接口
+        3. 东财接口 (ak.stock_zh_a_spot_em)
+        4. 新浪接口 (ak.stock_zh_a_spot)
         """
         import akshare as ak
+        current_time = time.time()
+
+        cached_stats = self._get_cached_market_stats(current_time=current_time)
+        if cached_stats is not None:
+            logger.debug("[缓存命中] 使用缓存的市场涨跌统计")
+            return cached_stats
+
+        if (
+            _realtime_cache['data'] is not None
+            and current_time - _realtime_cache['timestamp'] < _realtime_cache['ttl']
+        ):
+            cached_realtime_stats = self._calc_market_stats(_realtime_cache['data'])
+            if cached_realtime_stats:
+                self._set_cached_market_stats(cached_realtime_stats, current_time=current_time)
+                logger.info("[缓存命中] 使用已缓存的A股全量实时行情计算市场统计")
+                return cached_realtime_stats
+
+        stale_stats = _market_stats_cache.get('data') if isinstance(_market_stats_cache.get('data'), dict) else None
+
+        try:
+            self._set_random_user_agent()
+            self._enforce_rate_limit()
+
+            logger.info("[API调用] ak.stock_market_activity_legu() 获取市场统计...")
+            activity_df = ak.stock_market_activity_legu()
+            activity_stats = self._extract_market_activity_stats(activity_df)
+            if activity_stats:
+                if stale_stats:
+                    stale_amount = float(stale_stats.get('total_amount', 0.0) or 0.0)
+                    if stale_amount > 0:
+                        activity_stats['total_amount'] = stale_amount
+                self._set_cached_market_stats(activity_stats, current_time=current_time)
+                logger.info("[Akshare] 乐咕乐股市场统计获取成功")
+                return activity_stats
+        except Exception as e:
+            logger.warning(f"[Akshare] 乐咕乐股接口获取市场统计失败: {e}，尝试全量行情兜底")
 
         # 优先东财接口
         try:
@@ -1638,7 +1681,12 @@ class AkshareFetcher(BaseFetcher):
             logger.info("[API调用] ak.stock_zh_a_spot_em() 获取市场统计...")
             df = ak.stock_zh_a_spot_em()
             if df is not None and not df.empty:
-                return self._calc_market_stats(df)
+                _realtime_cache['data'] = df
+                _realtime_cache['timestamp'] = current_time
+                stats = self._calc_market_stats(df)
+                if stats:
+                    self._set_cached_market_stats(stats, current_time=current_time)
+                return stats
         except Exception as e:
             logger.warning(f"[Akshare] 东财接口获取市场统计失败: {e}，尝试新浪接口")
 
@@ -1650,11 +1698,58 @@ class AkshareFetcher(BaseFetcher):
             logger.info("[API调用] ak.stock_zh_a_spot() 获取市场统计(新浪)...")
             df = ak.stock_zh_a_spot()
             if df is not None and not df.empty:
-                return self._calc_market_stats(df)
+                stats = self._calc_market_stats(df)
+                if stats:
+                    self._set_cached_market_stats(stats, current_time=current_time)
+                return stats
         except Exception as e:
             logger.error(f"[Akshare] 新浪接口获取市场统计也失败: {e}")
 
         return None
+
+    def _get_cached_market_stats(self, current_time: Optional[float] = None) -> Optional[Dict[str, Any]]:
+        current_ts = current_time if current_time is not None else time.time()
+        cached = _market_stats_cache.get('data')
+        cached_at = float(_market_stats_cache.get('timestamp', 0) or 0)
+        ttl = float(_market_stats_cache.get('ttl', 0) or 0)
+        if not isinstance(cached, dict) or cached_at <= 0 or ttl <= 0:
+            return None
+        if current_ts - cached_at >= ttl:
+            return None
+        return dict(cached)
+
+    def _set_cached_market_stats(self, stats: Dict[str, Any], current_time: Optional[float] = None) -> None:
+        _market_stats_cache['data'] = dict(stats)
+        _market_stats_cache['timestamp'] = current_time if current_time is not None else time.time()
+
+    def _extract_market_activity_stats(self, df: pd.DataFrame) -> Optional[Dict[str, Any]]:
+        """从乐咕乐股市场活跃度接口提取首页所需的市场统计。"""
+        if df is None or df.empty or 'item' not in df.columns or 'value' not in df.columns:
+            return None
+
+        values: Dict[str, float] = {}
+        for _, row in df.iterrows():
+            item = str(row.get('item') or '').strip()
+            raw_value = row.get('value')
+            if not item:
+                continue
+            try:
+                values[item] = float(str(raw_value).strip().rstrip('%'))
+            except (TypeError, ValueError):
+                continue
+
+        required_keys = ('上涨', '下跌', '平盘', '涨停', '跌停')
+        if not all(key in values for key in required_keys):
+            return None
+
+        return {
+            'up_count': int(values['上涨']),
+            'down_count': int(values['下跌']),
+            'flat_count': int(values['平盘']),
+            'limit_up_count': int(values['涨停']),
+            'limit_down_count': int(values['跌停']),
+            'total_amount': 0.0,
+        }
 
     def _calc_market_stats(
         self,
@@ -1742,8 +1837,39 @@ class AkshareFetcher(BaseFetcher):
         if amount_col and amount_col in df.columns:
             df[amount_col] = pd.to_numeric(df[amount_col], errors='coerce')
             stats['total_amount'] = (df[amount_col].sum() / 1e8)
-            
+        
         return stats
+
+    def get_broken_board_count(self, date: Optional[str] = None) -> Optional[int]:
+        """获取炸板家数。"""
+        import akshare as ak
+        from datetime import timedelta
+
+        candidate_dates: List[str] = []
+        if date:
+            candidate_dates.append(date)
+        else:
+            candidate_dates.append(datetime.now().strftime("%Y%m%d"))
+
+        base_date = datetime.strptime(candidate_dates[0], "%Y%m%d")
+        for offset in range(1, 7):
+            candidate_dates.append((base_date - timedelta(days=offset)).strftime("%Y%m%d"))
+
+        for trade_date in candidate_dates:
+            try:
+                self._set_random_user_agent()
+                self._enforce_rate_limit()
+
+                logger.info("[API调用] ak.stock_zt_pool_zbgc_em(date=%s) 获取炸板家数...", trade_date)
+                df = ak.stock_zt_pool_zbgc_em(date=trade_date)
+                if df is None:
+                    continue
+                return int(len(df.index))
+            except Exception as e:
+                logger.warning("[Akshare] 获取炸板家数失败 (%s): %s", trade_date, e)
+                continue
+
+        return None
 
     def get_sector_rankings(self, n: int = 5) -> Optional[Tuple[List[Dict], List[Dict]]]:
         """

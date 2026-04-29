@@ -19,6 +19,7 @@ from data_provider import DataFetcherManager
 from src.config import Config, get_config
 from src.services.name_to_code_resolver import resolve_name_to_code
 from src.services.stock_code_utils import is_code_like, normalize_code
+from src.services.watchlist_service import WatchlistService
 from src.stock_analyzer import BuySignal, StockTrendAnalyzer
 
 logger = logging.getLogger(__name__)
@@ -33,10 +34,12 @@ class StockSelectorService:
         config: Optional[Config] = None,
         fetcher_manager: Optional[DataFetcherManager] = None,
         trend_analyzer: Optional[StockTrendAnalyzer] = None,
+        watchlist_service: Optional[WatchlistService] = None,
     ) -> None:
         self.config = config or get_config()
         self.fetcher_manager = fetcher_manager or DataFetcherManager()
         self.trend_analyzer = trend_analyzer or StockTrendAnalyzer()
+        self.watchlist_service = watchlist_service or WatchlistService()
 
     def select_stocks(
         self,
@@ -160,10 +163,12 @@ class StockSelectorService:
 
         if not raw_inputs and include_watchlist:
             source = "watchlist"
-            refresh = getattr(self.config, "refresh_stock_list", None)
-            if callable(refresh):
-                refresh()
-            raw_inputs = list(getattr(self.config, "stock_list", []) or [])
+            raw_inputs = self.watchlist_service.list_codes()
+            if not raw_inputs:
+                refresh = getattr(self.config, "refresh_stock_list", None)
+                if callable(refresh):
+                    refresh()
+                raw_inputs = list(getattr(self.config, "stock_list", []) or [])
 
         deduped: List[str] = []
         seen = set()

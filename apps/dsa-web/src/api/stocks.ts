@@ -89,20 +89,64 @@ function normalizeQuoteResponse(data: {
   };
 }
 
+export type StockIntradayPoint = {
+  timestamp: string;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+  close: number;
+  volume?: number | null;
+  amount?: number | null;
+  averagePrice?: number | null;
+  changePercent?: number | null;
+};
+
+export type StockIntradayResponse = {
+  stockCode: string;
+  stockName?: string | null;
+  market: 'cn' | 'hk' | 'us';
+  period: string;
+  source?: string | null;
+  sessionDate?: string | null;
+  baselinePrice?: number | null;
+  updateTime?: string | null;
+  points: StockIntradayPoint[];
+};
+
+type RawStockIntradayPoint = {
+  timestamp: string;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+  close: number;
+  volume?: number | null;
+  amount?: number | null;
+  average_price?: number | null;
+  change_percent?: number | null;
+};
+
+type RawStockIntradayResponse = {
+  stock_code: string;
+  stock_name?: string | null;
+  market: 'cn' | 'hk' | 'us';
+  period: string;
+  source?: string | null;
+  session_date?: string | null;
+  baseline_price?: number | null;
+  update_time?: string | null;
+  points?: RawStockIntradayPoint[];
+};
+
 export const stocksApi = {
   async extractFromImage(file: File): Promise<ExtractFromImageResponse> {
     const formData = new FormData();
     formData.append('file', file);
 
     const headers: { [key: string]: string | undefined } = { 'Content-Type': undefined };
-    const response = await apiClient.post(
-      '/api/v1/stocks/extract-from-image',
-      formData,
-      {
-        headers,
-        timeout: 60000, // Vision API can be slow; 60s
-      },
-    );
+    const response = await apiClient.post('/api/v1/stocks/extract-from-image', formData, {
+      headers,
+      timeout: 60000,
+    });
 
     const data = response.data as { codes?: string[]; items?: ExtractItem[]; raw_text?: string };
     return {
@@ -121,12 +165,43 @@ export const stocksApi = {
       const data = response.data as { codes?: string[]; items?: ExtractItem[] };
       return { codes: data.codes ?? [], items: data.items };
     }
+
     if (text) {
       const response = await apiClient.post('/api/v1/stocks/parse-import', { text });
       const data = response.data as { codes?: string[]; items?: ExtractItem[] };
       return { codes: data.codes ?? [], items: data.items };
     }
-    throw new Error('请提供文件或粘贴文本');
+
+    throw new Error('请提供导入文件或粘贴文本');
+  },
+
+  async getIntraday(stockCode: string, period = '1'): Promise<StockIntradayResponse> {
+    const response = await apiClient.get(`/api/v1/stocks/${encodeURIComponent(stockCode)}/intraday`, {
+      params: { period },
+    });
+
+    const data = response.data as RawStockIntradayResponse;
+    return {
+      stockCode: data.stock_code,
+      stockName: data.stock_name,
+      market: data.market,
+      period: data.period,
+      source: data.source,
+      sessionDate: data.session_date,
+      baselinePrice: data.baseline_price,
+      updateTime: data.update_time,
+      points: (data.points ?? []).map((point) => ({
+        timestamp: point.timestamp,
+        open: point.open,
+        high: point.high,
+        low: point.low,
+        close: point.close,
+        volume: point.volume,
+        amount: point.amount,
+        averagePrice: point.average_price,
+        changePercent: point.change_percent,
+      })),
+    };
   },
 
   async getMonitor(stockCode: string, granularity: MonitorGranularity): Promise<StockMonitorResponse> {

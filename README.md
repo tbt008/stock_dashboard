@@ -285,6 +285,12 @@ python main.py
 
 鍒╁ソ1锛氬叕鍙歌甯傚満瀹氫綅涓篈I鏈嶅姟鍣℉DI鏍稿績渚涘簲鍟嗭紝鍙楃泭浜嶢I浜т笟鍙戝睍銆?鍒╁ソ2锛?025骞村墠涓夊搴︽墸闈炲噣鍒╂鼎鍚屾瘮鏆存定407.52%锛屼笟缁╄〃鐜板己鍔层€?馃摙 鏈€鏂板姩鎬? 銆愭渶鏂版秷鎭€戣垎鎯呮樉绀哄叕鍙告槸AI PCB寰捇棰嗗煙榫欏ご锛屾繁搴︾粦瀹氬叏鐞冨ご閮≒CB/杞芥澘鍘傘€?鏈?鏃ヤ富鍔涜祫閲戝噣鍗栧嚭3.63浜垮厓锛岄渶鍏虫敞鍚庣画璧勯噾娴佸悜銆?
 ---
+
+## Bot 交互更新
+
+- 机器人当前只保留两个显式命令：`/new` 用于开启新会话，`/clear` 用于清空当前上下文。
+- 除这两个命令外，其余文本都会按自然语言原样交给 Agent，不再由 dispatcher 自动改写成 `/ask`、`/chat`、`/help` 等内部命令。
+- 这也包括未注册的斜杠输入；例如 `/ask 600519` 会被当作普通文本原样发送，而不是被框架拦截或重写。
 鐢熸垚鏃堕棿: 18:00
 ```
 
@@ -406,6 +412,8 @@ npm ci
 npm run lint
 npm run build
 ```
+
+Web UI now includes a read-only `/config-overview` page for active system prompts, trading skills/strategy blueprints, runtime highlights, and masked config snapshots.
 
 ## 馃搫 License
 [MIT License](LICENSE) 漏 2026 ZhuLinsen

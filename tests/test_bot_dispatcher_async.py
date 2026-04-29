@@ -1,22 +1,29 @@
 # -*- coding: utf-8 -*-
-"""Tests for async-friendly bot dispatcher execution."""
+"""Tests for the simplified bot dispatcher behavior."""
 
-import sys
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-# Keep tests runnable when optional deps are missing.
 try:
     import litellm  # noqa: F401
 except ModuleNotFoundError:
     from tests.litellm_stub import ensure_litellm_stub
+
     ensure_litellm_stub()
 
 from bot.commands.base import BotCommand
-from bot.dispatcher import CommandDispatcher
+from bot.commands.clear import ClearCommand
+from bot.commands.new import NewCommand
+from bot.dispatcher import CommandDispatcher, get_dispatcher, reset_dispatcher
 from bot.models import BotMessage, BotResponse, ChatType
+from bot.session_state import (
+    clear_current_session,
+    get_active_session_id,
+    reset_session_state,
+    start_new_session,
+)
 from src.agent.llm_adapter import LLMResponse
 from src.agent.runner import run_agent_loop
 
@@ -42,14 +49,20 @@ class DummyCommand(BotCommand):
         return BotResponse.text_response("dummy-ok")
 
 
-def _make_message(content: str, mentioned: bool = False) -> BotMessage:
+def _make_message(
+    content: str,
+    *,
+    mentioned: bool = False,
+    chat_type: ChatType = ChatType.PRIVATE,
+    chat_id: str = "c1",
+) -> BotMessage:
     return BotMessage(
         platform="feishu",
         message_id="m1",
         user_id="u1",
         user_name="tester",
-        chat_id="c1",
-        chat_type=ChatType.PRIVATE,
+        chat_id=chat_id,
+        chat_type=chat_type,
         content=content,
         raw_content=content,
         mentioned=mentioned,
@@ -73,14 +86,9 @@ class TestBotCommandAsync(unittest.IsolatedAsyncioTestCase):
 
 
 class TestCommandDispatcherAsync(unittest.IsolatedAsyncioTestCase):
-    def test_nl_prefilter_matches_bse_codes(self):
-        self.assertIsNotNone(CommandDispatcher._NL_PREFILTER.search("帮我分析430001"))
-
-    def test_nl_prefilter_accepts_bare_lowercase_us_ticker(self):
-        self.assertTrue(CommandDispatcher._passes_nl_prefilter("tsla"))
-
-    def test_nl_prefilter_rejects_common_lowercase_word(self):
-        self.assertFalse(CommandDispatcher._passes_nl_prefilter("hello"))
+    def tearDown(self):
+        reset_session_state()
+        reset_dispatcher()
 
     async def test_dispatch_async_awaits_command_execute_async(self):
         dispatcher = CommandDispatcher()
@@ -93,154 +101,85 @@ class TestCommandDispatcherAsync(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, "async-ok")
         command.execute_async.assert_awaited_once()
 
-    async def test_parse_intent_via_llm_offloads_to_thread(self):
-        fake_response = SimpleNamespace(
-            content='{"intent":"analysis","codes":["600519"],"strategy":null}',
-            provider="gemini",
-            usage={"total_tokens": 12},
-        )
-        config = SimpleNamespace(litellm_model="gemini/test-model")
+    async def test_plain_text_is_forwarded_to_agent_unchanged(self):
+        dispatcher = CommandDispatcher()
+        text = "下周一最值得盯的 3 个 A 股方向 + 买点条件"
 
         with patch(
-            "bot.dispatcher.asyncio.to_thread",
-            new=AsyncMock(side_effect=lambda func, *args, **kwargs: func(*args, **kwargs)),
-        ) as to_thread:
-            with patch("src.agent.llm_adapter.LLMToolAdapter") as adapter_cls:
-                adapter = MagicMock()
-                adapter.call_text.return_value = fake_response
-                adapter_cls.return_value = adapter
-                result = await CommandDispatcher._parse_intent_via_llm("分析600519", config)
+            "bot.dispatcher.execute_agent_text_async",
+            new=AsyncMock(return_value=BotResponse.text_response("agent-ok")),
+        ) as execute_agent:
+            result = await dispatcher.dispatch_async(_make_message(text))
 
-        self.assertEqual(result["intent"], "analysis")
-        self.assertEqual(result["codes"], ["600519"])
-        to_thread.assert_awaited_once()
-        adapter.call_text.assert_called_once()
+        self.assertEqual(result.text, "agent-ok")
+        execute_agent.assert_awaited_once()
+        forwarded_message, forwarded_text = execute_agent.await_args.args
+        self.assertEqual(forwarded_message.content, text)
+        self.assertEqual(forwarded_text, text)
 
-    async def test_try_nl_routing_uses_async_command_execution(self):
+    async def test_unknown_slash_command_is_forwarded_to_agent_unchanged(self):
         dispatcher = CommandDispatcher()
-        ask_command = DummyCommand()
-        ask_command.execute_async = AsyncMock(return_value=BotResponse.text_response("ask-ok"))
-        dispatcher.register(ask_command)
-        dispatcher._commands["ask"] = ask_command
+        text = "/ask 600519 缠论"
 
-        config = SimpleNamespace(
-            agent_nl_routing=True,
-            agent_mode=True,
-            litellm_model="gemini/test-model",
-        )
+        with patch(
+            "bot.dispatcher.execute_agent_text_async",
+            new=AsyncMock(return_value=BotResponse.text_response("agent-ok")),
+        ) as execute_agent:
+            result = await dispatcher.dispatch_async(_make_message(text))
 
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_parse_intent_via_llm", new=AsyncMock(return_value={
-                "intent": "analysis",
-                "codes": ["600519"],
-                "strategy": "缠论",
-            })):
-                result = await dispatcher._try_nl_routing(_make_message("帮我分析600519", mentioned=True))
+        self.assertEqual(result.text, "agent-ok")
+        execute_agent.assert_awaited_once()
+        _, forwarded_text = execute_agent.await_args.args
+        self.assertEqual(forwarded_text, text)
 
-        self.assertIsNotNone(result)
-        self.assertEqual(result.text, "ask-ok")
-        ask_command.execute_async.assert_awaited_once()
-
-    async def test_try_nl_routing_resolves_name_only_analysis_request(self):
+    async def test_new_command_starts_fresh_session(self):
         dispatcher = CommandDispatcher()
-        ask_command = DummyCommand()
-        ask_command.execute_async = AsyncMock(return_value=BotResponse.text_response("ask-ok"))
-        dispatcher.register(ask_command)
-        dispatcher._commands["ask"] = ask_command
+        dispatcher.register(NewCommand())
+        message = _make_message("/new")
 
-        config = SimpleNamespace(
-            agent_nl_routing=True,
-            agent_mode=True,
-            litellm_model="gemini/test-model",
-        )
+        original_session_id = get_active_session_id(message)
 
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_parse_intent_via_llm", new=AsyncMock(return_value={
-                "intent": "analysis",
-                "codes": [],
-                "strategy": None,
-            })):
-                result = await dispatcher._try_nl_routing(_make_message("帮我分析茅台", mentioned=True))
+        with patch(
+            "bot.dispatcher.execute_agent_text_async",
+            new=AsyncMock(return_value=BotResponse.text_response("agent-ok")),
+        ) as execute_agent:
+            response = await dispatcher.dispatch_async(message)
 
-        self.assertIsNotNone(result)
-        self.assertEqual(result.text, "ask-ok")
-        ask_command.execute_async.assert_awaited_once()
-        _, args = ask_command.execute_async.await_args.args
-        self.assertEqual(args, ["600519"])
+        self.assertIn("新会话", response.text)
+        self.assertNotEqual(get_active_session_id(message), original_session_id)
+        execute_agent.assert_not_awaited()
 
-    async def test_dispatch_async_private_chat_falls_back_to_chat(self):
+    async def test_clear_command_does_not_forward_to_agent(self):
         dispatcher = CommandDispatcher()
+        dispatcher.register(ClearCommand())
 
-        class ChatOnlyCommand(DummyCommand):
-            @property
-            def name(self) -> str:
-                return "chat"
+        with patch(
+            "bot.commands.clear.clear_current_session",
+            return_value=("feishu_u1:chat", 2),
+        ) as clear_session:
+            with patch(
+                "bot.dispatcher.execute_agent_text_async",
+                new=AsyncMock(return_value=BotResponse.text_response("agent-ok")),
+            ) as execute_agent:
+                response = await dispatcher.dispatch_async(_make_message("/clear"))
 
-            @property
-            def usage(self) -> str:
-                return "/chat <问题>"
+        self.assertIn("清空当前上下文", response.text)
+        clear_session.assert_called_once()
+        execute_agent.assert_not_awaited()
 
-        chat_command = ChatOnlyCommand()
-        chat_command.execute_async = AsyncMock(return_value=BotResponse.text_response("chat-ok"))
-        dispatcher.register(chat_command)
+    def test_get_dispatcher_registers_only_new_and_clear(self):
+        dispatcher = get_dispatcher()
 
-        config = SimpleNamespace(
-            agent_nl_routing=True,
-            agent_mode=True,
-            litellm_model="gemini/test-model",
-        )
-
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_parse_intent_via_llm", new=AsyncMock(return_value={
-                "intent": "none",
-                "codes": [],
-                "strategy": None,
-            })):
-                result = await dispatcher.dispatch_async(_make_message("聊聊今天大盘怎么样"))
-
-        self.assertEqual(result.text, "chat-ok")
-        chat_command.execute_async.assert_awaited_once()
-        _, args = chat_command.execute_async.await_args.args
-        self.assertEqual(args, ["聊聊今天大盘怎么样"])
-
-    async def test_rule_based_greeting_returns_canned_reply(self):
-        dispatcher = CommandDispatcher()
-        config = SimpleNamespace(agent_mode=True)
-
-        with patch("src.config.get_config", return_value=config):
-            result = await dispatcher.dispatch_async(_make_message("你好"))
-
-        self.assertIn("直接发股票代码或名称", result.text)
-
-    async def test_rule_based_stock_text_routes_to_ask_without_llm(self):
-        dispatcher = CommandDispatcher()
-        ask_command = DummyCommand()
-        ask_command.execute_async = AsyncMock(return_value=BotResponse.text_response("ask-ok"))
-        dispatcher.register(ask_command)
-        dispatcher._commands["ask"] = ask_command
-        config = SimpleNamespace(agent_mode=True, agent_nl_routing=True)
-
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_extract_rule_based_codes", return_value=["600519"]):
-                with patch.object(dispatcher, "_parse_intent_via_llm", new=AsyncMock()) as parse_llm:
-                    result = await dispatcher.dispatch_async(_make_message("分析一下茅台"))
-
-        self.assertEqual(result.text, "ask-ok")
-        ask_command.execute_async.assert_awaited_once()
-        _, args = ask_command.execute_async.await_args.args
-        self.assertEqual(args, ["600519", "分析一下茅台"])
-        parse_llm.assert_not_awaited()
+        self.assertEqual(sorted(dispatcher._commands.keys()), ["clear", "new"])
 
 
 class TestCommandDispatcherSyncCompatibility(unittest.TestCase):
+    def tearDown(self):
+        reset_session_state()
+        reset_dispatcher()
+
     def test_bot_message_plain_chinese_text_is_not_command(self):
         cmd, args = _make_message("问股 600519 缠论").get_command_and_args("/")
-
-        self.assertIsNone(cmd)
-        self.assertEqual(args, [])
-
-    def test_bot_message_plain_analysis_text_is_not_command(self):
-        cmd, args = _make_message("首页分析 600519").get_command_and_args("/")
 
         self.assertIsNone(cmd)
         self.assertEqual(args, [])
@@ -257,7 +196,7 @@ class TestCommandDispatcherSyncCompatibility(unittest.TestCase):
         dispatcher = CommandDispatcher()
 
         class SyncOnlyCommand(DummyCommand):
-            async def execute_async(self, message, args):  # pragma: no cover - must not be called
+            async def execute_async(self, message, args):  # pragma: no cover
                 raise AssertionError("sync dispatch should call execute() directly")
 
         dispatcher.register(SyncOnlyCommand())
@@ -266,67 +205,67 @@ class TestCommandDispatcherSyncCompatibility(unittest.TestCase):
 
         self.assertEqual(result.text, "dummy-ok")
 
-    def test_dispatch_sync_private_chat_falls_back_to_chat(self):
+    def test_plain_text_is_forwarded_to_agent_unchanged(self):
         dispatcher = CommandDispatcher()
+        text = "下周一最值得盯的 3 个 A 股方向 + 买点条件"
 
-        class SyncChatCommand(DummyCommand):
-            @property
-            def name(self) -> str:
-                return "chat"
+        with patch(
+            "bot.dispatcher.execute_agent_text",
+            return_value=BotResponse.text_response("agent-ok"),
+        ) as execute_agent:
+            result = dispatcher.dispatch(_make_message(text))
 
-            @property
-            def usage(self) -> str:
-                return "/chat <问题>"
+        self.assertEqual(result.text, "agent-ok")
+        execute_agent.assert_called_once()
+        _, forwarded_text = execute_agent.call_args.args
+        self.assertEqual(forwarded_text, text)
 
-            def execute(self, message: BotMessage, args: list[str]) -> BotResponse:
-                return BotResponse.text_response(f"sync-chat:{args[0]}")
-
-        dispatcher.register(SyncChatCommand())
-
-        config = SimpleNamespace(
-            agent_nl_routing=True,
-            agent_mode=True,
-            litellm_model="gemini/test-model",
-        )
-
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_parse_intent_via_llm_sync", return_value={
-                "intent": "none",
-                "codes": [],
-                "strategy": None,
-            }):
-                result = dispatcher.dispatch(_make_message("聊聊今天大盘怎么样"))
-
-        self.assertEqual(result.text, "sync-chat:聊聊今天大盘怎么样")
-
-    def test_dispatch_sync_rule_based_stock_text_routes_to_ask(self):
+    def test_unknown_slash_command_is_forwarded_to_agent_unchanged(self):
         dispatcher = CommandDispatcher()
+        text = "/chat 你好"
 
-        class SyncAskCommand(DummyCommand):
-            @property
-            def name(self) -> str:
-                return "ask"
+        with patch(
+            "bot.dispatcher.execute_agent_text",
+            return_value=BotResponse.text_response("agent-ok"),
+        ) as execute_agent:
+            result = dispatcher.dispatch(_make_message(text))
 
-            @property
-            def usage(self) -> str:
-                return "/ask <股票代码>"
+        self.assertEqual(result.text, "agent-ok")
+        execute_agent.assert_called_once()
+        _, forwarded_text = execute_agent.call_args.args
+        self.assertEqual(forwarded_text, text)
 
-            def execute(self, message: BotMessage, args: list[str]) -> BotResponse:
-                return BotResponse.text_response(f"sync-ask:{'|'.join(args)}")
 
-        dispatcher.register(SyncAskCommand())
-        config = SimpleNamespace(agent_mode=True, agent_nl_routing=True)
+class TestSessionState(unittest.TestCase):
+    def tearDown(self):
+        reset_session_state()
 
-        with patch("src.config.get_config", return_value=config):
-            with patch.object(dispatcher, "_extract_rule_based_codes", return_value=["600519"]):
-                result = dispatcher.dispatch(_make_message("分析一下茅台"))
+    def test_new_session_rotates_active_session_id(self):
+        message = _make_message("你好")
+        default_session_id = get_active_session_id(message)
 
-        self.assertEqual(result.text, "sync-ask:600519|分析一下茅台")
+        new_session_id = start_new_session(message)
+
+        self.assertNotEqual(new_session_id, default_session_id)
+        self.assertEqual(get_active_session_id(message), new_session_id)
+
+    def test_clear_current_session_deletes_active_session(self):
+        message = _make_message("你好")
+        new_session_id = start_new_session(message)
+        db = MagicMock()
+        db.delete_conversation_session.return_value = 3
+
+        with patch("src.storage.get_db", return_value=db):
+            with patch("src.agent.conversation.conversation_manager.clear") as clear_memory:
+                cleared_session_id, deleted = clear_current_session(message)
+
+        self.assertEqual(cleared_session_id, new_session_id)
+        self.assertEqual(deleted, 3)
+        clear_memory.assert_called_once_with(new_session_id)
+        db.delete_conversation_session.assert_called_once_with(new_session_id)
 
 
 class TestHandleWebhookAsync(unittest.IsolatedAsyncioTestCase):
-    """Test the async webhook handler path."""
-
     async def test_handle_webhook_async_dispatches_via_async(self):
         from bot.handler import handle_webhook_async
 
@@ -345,7 +284,7 @@ class TestHandleWebhookAsync(unittest.IsolatedAsyncioTestCase):
             mock_dispatcher.dispatch_async = AsyncMock(return_value=BotResponse.text_response("async-resp"))
             mock_get_disp.return_value = mock_dispatcher
 
-            await handle_webhook_async("feishu", {}, b'{}')
+            await handle_webhook_async("feishu", {}, b"{}")
 
         mock_dispatcher.dispatch_async.assert_awaited_once()
 
@@ -356,63 +295,61 @@ class TestHandleWebhookAsync(unittest.IsolatedAsyncioTestCase):
         fake_config.bot_enabled = False
 
         with patch("src.config.get_config", return_value=fake_config):
-            result = await handle_webhook_async("feishu", {}, b'{}')
+            result = await handle_webhook_async("feishu", {}, b"{}")
 
-        # WebhookResponse.success() returns status_code 200
         self.assertEqual(result.status_code, 200)
 
 
 class TestChatCommandCompatibility(unittest.TestCase):
+    def tearDown(self):
+        reset_session_state()
+
     def test_chat_command_reuses_legacy_session_id_when_history_exists(self):
         from bot.commands.chat import ChatCommand
 
         command = ChatCommand()
-        config = SimpleNamespace(agent_mode=True)
         executor = MagicMock()
         executor.chat.return_value = SimpleNamespace(success=True, content="ok", error=None)
         db = MagicMock()
         db.conversation_session_exists.side_effect = lambda session_id: session_id == "feishu_u1"
+        config = SimpleNamespace(is_agent_available=lambda: True)
 
-        with patch("bot.commands.chat.get_config", return_value=config), \
+        with patch("bot.agent_chat.get_config", return_value=config), \
              patch("src.storage.get_db", return_value=db), \
              patch("src.agent.factory.build_agent_executor", return_value=executor):
             response = command.execute(_make_message("/chat hello"), ["hello"])
 
         self.assertEqual(response.text, "ok")
-        executor.chat.assert_called_once()
         self.assertEqual(executor.chat.call_args.kwargs["session_id"], "feishu_u1")
 
     def test_chat_command_scopes_group_session_by_chat_id(self):
         from bot.commands.chat import ChatCommand
 
         command = ChatCommand()
-        config = SimpleNamespace(agent_mode=True)
         executor = MagicMock()
         executor.chat.return_value = SimpleNamespace(success=True, content="ok", error=None)
         db = MagicMock()
         db.conversation_session_exists.side_effect = lambda session_id: session_id == "feishu_u1"
-        message = _make_message("/chat hello")
-        message.chat_type = ChatType.GROUP
-        message.chat_id = "group-1"
+        config = SimpleNamespace(is_agent_available=lambda: True)
+        message = _make_message("/chat hello", chat_type=ChatType.GROUP, chat_id="group-1")
 
-        with patch("bot.commands.chat.get_config", return_value=config), \
+        with patch("bot.agent_chat.get_config", return_value=config), \
              patch("src.storage.get_db", return_value=db), \
              patch("src.agent.factory.build_agent_executor", return_value=executor):
             response = command.execute(message, ["hello"])
 
         self.assertEqual(response.text, "ok")
-        executor.chat.assert_called_once()
         self.assertEqual(executor.chat.call_args.kwargs["session_id"], "feishu_u1:group-1:chat")
 
     def test_chat_command_uses_fallback_error_when_executor_error_is_none(self):
         from bot.commands.chat import ChatCommand
 
         command = ChatCommand()
-        config = SimpleNamespace(agent_mode=True)
         executor = MagicMock()
         executor.chat.return_value = SimpleNamespace(success=False, content="", error=None)
+        config = SimpleNamespace(is_agent_available=lambda: True)
 
-        with patch("bot.commands.chat.get_config", return_value=config), \
+        with patch("bot.agent_chat.get_config", return_value=config), \
              patch("src.agent.factory.build_agent_executor", return_value=executor):
             response = command.execute(_make_message("/chat hello"), ["hello"])
 
@@ -441,31 +378,11 @@ class TestAgentRunnerEmptyFinalResponse(unittest.TestCase):
         self.assertEqual(result.error, "模型返回了空响应，请稍后重试。")
 
 
-class TestHistoryCommandCompatibility(unittest.TestCase):
-    def test_history_clear_uses_group_scoped_session(self):
-        from bot.commands.history import HistoryCommand
-
-        command = HistoryCommand()
-        db = MagicMock()
-        db.delete_conversation_session.side_effect = lambda session_id: 1 if session_id == "feishu_u1:group-1:chat" else 0
-        message = _make_message("/history clear")
-        message.chat_type = ChatType.GROUP
-        message.chat_id = "group-1"
-
-        with patch("src.storage.get_db", return_value=db):
-            response = command.execute(message, ["clear"])
-
-        self.assertIn("1 条消息", response.text)
-        db.delete_conversation_session.assert_called_once_with("feishu_u1:group-1:chat")
-
-
 class TestDispatcherBaseException(unittest.TestCase):
-    """Verify dispatcher thread propagates BaseException subclasses."""
-
     def test_error_holder_accepts_base_exception(self):
-        """Ensure error_holder dict uses BaseException type hint (code review)."""
         import inspect
         from bot.dispatcher import CommandDispatcher
+
         source = inspect.getsource(CommandDispatcher.dispatch)
         self.assertIn("BaseException", source)
         self.assertNotIn("except Exception", source)

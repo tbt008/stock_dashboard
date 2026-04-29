@@ -6,6 +6,7 @@ import type {
   DiscoverLLMChannelModelsResponse,
   ExportSystemConfigResponse,
   ImportSystemConfigRequest,
+  SystemConfigInsightsResponse,
   SystemConfigConflictResponse,
   SystemConfigResponse,
   SystemConfigSchemaResponse,
@@ -112,6 +113,11 @@ export const systemConfigApi = {
       params: { include_schema: includeSchema },
     });
     return toCamelCase<SystemConfigResponse>(response.data);
+  },
+
+  async getInsights(): Promise<SystemConfigInsightsResponse> {
+    const response = await apiClient.get<Record<string, unknown>>('/api/v1/system/config/insights');
+    return toCamelCase<SystemConfigInsightsResponse>(response.data);
   },
 
   async exportDesktopEnv(): Promise<ExportSystemConfigResponse> {

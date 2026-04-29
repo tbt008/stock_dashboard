@@ -38,6 +38,8 @@ from api.v1.schemas.stocks import (
     StockQuote,
     StockHistoryResponse,
     KLineData,
+    StockIntradayPoint,
+    StockIntradayResponse,
 )
 from api.v1.schemas.backtest import (
     BacktestRunRequest,
@@ -52,6 +54,15 @@ from api.v1.schemas.system_config import (
     SystemConfigSchemaResponse,
     SystemConfigItem,
     SystemConfigResponse,
+    SystemConfigInsightHighlight,
+    SystemConfigPolicyBlock,
+    SystemConfigPromptPreview,
+    SystemConfigSkillSummary,
+    MarketStrategyDimensionResponse,
+    MarketStrategyBlueprintResponse,
+    SystemConfigSnapshotItem,
+    SystemConfigSnapshotCategory,
+    SystemConfigInsightsResponse,
     ExportSystemConfigResponse,
     SystemConfigUpdateItem,
     UpdateSystemConfigRequest,
@@ -98,6 +109,11 @@ from api.v1.schemas.selector import (
     StockSelectionExcludedItem,
     StockSelectionResponse,
 )
+from api.v1.schemas.watchlist import (
+    WatchlistItemResponse,
+    WatchlistListResponse,
+    WatchlistUpsertRequest,
+)
 
 __all__ = [
     # common
@@ -127,6 +143,8 @@ __all__ = [
     "StockQuote",
     "StockHistoryResponse",
     "KLineData",
+    "StockIntradayPoint",
+    "StockIntradayResponse",
     # backtest
     "BacktestRunRequest",
     "BacktestRunResponse",
@@ -139,6 +157,15 @@ __all__ = [
     "SystemConfigSchemaResponse",
     "SystemConfigItem",
     "SystemConfigResponse",
+    "SystemConfigInsightHighlight",
+    "SystemConfigPolicyBlock",
+    "SystemConfigPromptPreview",
+    "SystemConfigSkillSummary",
+    "MarketStrategyDimensionResponse",
+    "MarketStrategyBlueprintResponse",
+    "SystemConfigSnapshotItem",
+    "SystemConfigSnapshotCategory",
+    "SystemConfigInsightsResponse",
     "ExportSystemConfigResponse",
     "SystemConfigUpdateItem",
     "UpdateSystemConfigRequest",
@@ -182,4 +209,8 @@ __all__ = [
     "StockSelectionItem",
     "StockSelectionExcludedItem",
     "StockSelectionResponse",
+    # watchlist
+    "WatchlistItemResponse",
+    "WatchlistListResponse",
+    "WatchlistUpsertRequest",
 ]

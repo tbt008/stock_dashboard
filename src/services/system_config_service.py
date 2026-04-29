@@ -30,6 +30,7 @@ from src.config import (
     setup_env,
 )
 from src.core.config_manager import ConfigManager
+from src.core.config_storage import serialize_config_map
 from src.core.config_registry import (
     build_schema_response,
     get_category_definitions,
@@ -206,11 +207,11 @@ class SystemConfigService:
         }
 
     def export_desktop_env(self) -> Dict[str, Any]:
-        """Return the raw active config content for desktop-only backup."""
-        if self._manager.env_path.exists():
-            content = self._manager.env_path.read_text(encoding="utf-8")
-        else:
-            content = ""
+        """Return the raw active DB-backed config content for backup/import."""
+        content = serialize_config_map(
+            self._manager.read_config_map(),
+            config_path=self._manager.config_path,
+        )
 
         return {
             "content": content,
@@ -501,7 +502,7 @@ class SystemConfigService:
         mask_token: str = "******",
         reload_now: bool = True,
     ) -> Dict[str, Any]:
-        """Validate and persist updates into the config file, then reload runtime config."""
+        """Validate and persist updates into the DB config center, then reload runtime config."""
         current_version = self._manager.get_config_version()
         if current_version != config_version:
             raise ConfigConflictError(current_version=current_version)
@@ -610,7 +611,7 @@ class SystemConfigService:
             else:
                 warnings.append(
                     (
-                        f"MAX_WORKERS={max_workers} 已写入配置文件，但本次未触发运行时重载"
+                        f"MAX_WORKERS={max_workers} 已写入数据库配置，但本次未触发运行时重载"
                         "（reload_now=false）；重载后才会应用。"
                     )
                 )
@@ -621,7 +622,7 @@ class SystemConfigService:
         if startup_only_run_keys:
             warnings.append(
                 (
-                    f"{', '.join(sorted(startup_only_run_keys))} 已写入配置文件。"
+                    f"{', '.join(sorted(startup_only_run_keys))} 已写入数据库配置。"
                     "它属于启动期单次运行配置：当前已运行的 WebUI/API 进程不会因为本次保存立即触发分析；"
                     "请重启当前进程后，在非 schedule 模式下按新值生效。"
                 )
@@ -635,7 +636,7 @@ class SystemConfigService:
         if startup_only_schedule_keys:
             warnings.append(
                 (
-                    f"{', '.join(sorted(startup_only_schedule_keys))} 已写入配置文件。"
+                    f"{', '.join(sorted(startup_only_schedule_keys))} 已写入数据库配置。"
                     "这些属于启动期调度配置：当前已运行的 WebUI/API 进程不会因为本次保存立即触发分析，"
                     "也不会自动重建 scheduler；请重启当前进程，并以 schedule 模式重新启动后生效。"
                 )
@@ -876,7 +877,7 @@ class SystemConfigService:
 
     @staticmethod
     def _normalize_value_for_storage(value: str, field_schema: Dict[str, Any]) -> str:
-        """Normalize submitted values before persisting to the flat config file."""
+        """Normalize submitted values before persisting to the DB-backed config store."""
         if field_schema.get("data_type", "string") != "json":
             return value
 

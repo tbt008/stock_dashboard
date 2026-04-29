@@ -1,0 +1,79 @@
+2026-04-26 00:47:47 | INFO     | src\logging_config.py:153 | 日志系统初始化完成，日志目录: logs
+2026-04-26 00:47:47 | INFO     | src\logging_config.py:154 | 常规日志: logs\stock_analysis_20260426.log
+2026-04-26 00:47:47 | INFO     | src\logging_config.py:155 | 调试日志: logs\stock_analysis_debug_20260426.log
+2026-04-26 00:47:47 | INFO     | main.py:737 | ============================================================
+2026-04-26 00:47:47 | INFO     | main.py:738 | A股自选股智能分析系统 启动
+2026-04-26 00:47:47 | INFO     | main.py:739 | 运行时间: 2026-04-26 00:47:47
+2026-04-26 00:47:47 | INFO     | main.py:740 | ============================================================
+2026-04-26 00:47:47 | WARNING  | main.py:745 | 未配置 Tushare Token，将使用其他数据源
+2026-04-26 00:47:47 | WARNING  | main.py:745 | 未配置通知渠道，将不发送推送通知
+2026-04-26 00:47:47 | INFO     | src\webui_frontend.py:199 | 检测到可直接复用的前端静态产物，跳过运行时自动构建: C:\Users\tan\Desktop\daily_stock_analysis-main\static\index.html
+2026-04-26 00:47:47 | INFO     | main.py:617 | FastAPI 服务已启动: http://0.0.0.0:8050
+2026-04-26 00:47:54 | INFO     | D:\python\Lib\site-packages\uvicorn\server.py:92 | Started server process [22748]
+2026-04-26 00:47:54 | INFO     | D:\python\Lib\site-packages\uvicorn\lifespan\on.py:48 | Waiting for application startup.
+2026-04-26 00:47:54 | INFO     | D:\python\Lib\site-packages\uvicorn\lifespan\on.py:62 | Application startup complete.
+2026-04-26 00:47:54 | INFO     | D:\python\Lib\site-packages\uvicorn\server.py:224 | Uvicorn running on http://0.0.0.0:8050 (Press CTRL+C to quit)
+2026-04-26 00:47:57 | INFO     | src\services\task_queue.py:175 | [TaskQueue] 初始化完成，最大并发: 3
+2026-04-26 00:47:57 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:63394 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:48:00 | INFO     | bot\platforms\feishu_stream.py:936 | [Feishu Stream] 正在启动...
+2026-04-26 00:48:00 | INFO     | bot\platforms\feishu_stream.py:973 | [Feishu Stream] 后台客户端已启动
+2026-04-26 00:48:00 | INFO     | main.py:649 | [Main] Feishu Stream client started in background.
+2026-04-26 00:48:00 | INFO     | bot\platforms\feishu_stream.py:951 | [Feishu Stream] 客户端已启动，等待消息...
+2026-04-26 00:48:00 | INFO     | main.py:788 | 模式: 仅 Web 服务
+2026-04-26 00:48:00 | INFO     | main.py:789 | Web 服务运行中: http://0.0.0.0:8050
+2026-04-26 00:48:00 | INFO     | main.py:790 | 通过 /api/v1/analysis/analyze 接口触发分析
+2026-04-26 00:48:00 | INFO     | main.py:791 | API 文档: http://0.0.0.0:8050/docs
+2026-04-26 00:48:00 | INFO     | main.py:792 | 按 Ctrl+C 退出...
+2026-04-26 00:48:13 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:13 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:13 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:13 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:13 | INFO     | src\market_analyzer.py:270 | [大盘] 获取主要指数实时行情...
+2026-04-26 00:48:15 | INFO     | src\storage.py:688 | 数据库初始化完成: mysql+pymysql://appuser:***@124.223.52.8:3306/stock_agent?charset=utf8mb4&connect_timeout=5
+2026-04-26 00:48:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:58905 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:48:16 | INFO     | data_provider\akshare_fetcher.py:1907 | [API调用] ak.stock_board_industry_name_em() 获取板块排行...
+2026-04-26 00:48:16 | INFO     | data_provider\akshare_fetcher.py:1863 | [API调用] ak.stock_zt_pool_zbgc_em(date=20260426) 获取炸板家数...
+2026-04-26 00:48:16 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] 获取炸板家数成功
+2026-04-26 00:48:18 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] 获取指数行情成功
+2026-04-26 00:48:18 | INFO     | src\market_analyzer.py:296 | [大盘] 获取到 6 个指数行情
+2026-04-26 00:48:18 | INFO     | data_provider\akshare_fetcher.py:1662 | [API调用] ak.stock_market_activity_legu() 获取市场统计...
+2026-04-26 00:48:19 | INFO     | data_provider\akshare_fetcher.py:1671 | [Akshare] 乐咕乐股市场统计获取成功
+2026-04-26 00:48:19 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] 获取市场统计成功
+2026-04-26 00:48:21 | WARNING  | data_provider\akshare_fetcher.py:1915 | [Akshare] 东财接口获取行业板块排行失败: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))，尝试新浪接口
+2026-04-26 00:48:26 | INFO     | data_provider\akshare_fetcher.py:1922 | [API调用] ak.stock_sector_spot() 获取行业板块排行(新浪)...
+2026-04-26 00:48:27 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] 获取板块排行成功
+2026-04-26 00:48:27 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:58870 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:48:36 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59014 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:48:38 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:38 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:38 | INFO     | data_provider\akshare_fetcher.py:1104 | [API调用] 腾讯财经接口获取 600519 实时行情: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:48:38 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:38 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:38 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:38 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:38 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:38 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:38 | INFO     | data_provider\akshare_fetcher.py:1104 | [API调用] 腾讯财经接口获取 600519 实时行情: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:48:38 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59026 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:48:38 | INFO     | data_provider\akshare_fetcher.py:1104 | [API调用] 腾讯财经接口获取 002309 实时行情: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:48:38 | INFO     | data_provider\akshare_fetcher.py:1104 | [API调用] 腾讯财经接口获取 002309 实时行情: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:48:39 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59054 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:48:39 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59054 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:48:39 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59054 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:48:39 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59026 - "GET /api/v1/history/4/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:48:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59026 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:48:45 | INFO     | data_provider\akshare_fetcher.py:1209 | [实时行情-腾讯] 600519 贵州茅台: endpoint=qt.gtimg.cn/q, 价格=1458.49, 涨跌=2.78%, 量比=1.26, 换手率=0.44%, elapsed=6.88s
+2026-04-26 00:48:45 | INFO     | data_provider\akshare_fetcher.py:1209 | [实时行情-腾讯] 600519 贵州茅台: endpoint=qt.gtimg.cn/q, 价格=1458.49, 涨跌=2.78%, 量比=1.26, 换手率=0.44%, elapsed=6.91s
+2026-04-26 00:48:45 | INFO     | src\services\stock_service.py:924 | 盯盘实时行情仍在加载，先返回已就绪图表数据: 002309 time
+2026-04-26 00:48:45 | INFO     | data_provider\akshare_fetcher.py:1209 | [实时行情-腾讯] 002309 中利集团: endpoint=qt.gtimg.cn/q, 价格=4.12, 涨跌=-1.9%, 量比=0.57, 换手率=10.44%, elapsed=6.89s
+2026-04-26 00:48:45 | INFO     | data_provider\akshare_fetcher.py:1209 | [实时行情-腾讯] 002309 中利集团: endpoint=qt.gtimg.cn/q, 价格=4.12, 涨跌=-1.9%, 量比=0.57, 换手率=10.44%, elapsed=6.89s
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:1273 | [实时行情] 600519 成功获取 (来源: tencent)
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:1273 | [实时行情] 600519 成功获取 (来源: tencent)
+2026-04-26 00:48:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token 未配置，此数据源不可用
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:1273 | [实时行情] 002309 成功获取 (来源: tencent)
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:1273 | [实时行情] 002309 成功获取 (来源: tencent)
+2026-04-26 00:48:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59014 - "GET /api/v1/stocks/600519/quote HTTP/1.1" 200
+2026-04-26 00:48:45 | INFO     | data_provider\base.py:901 | 已初始化 6 个数据源（按优先级）: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:48:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:59028 - "GET /api/v1/stocks/002309/quote HTTP/1.1" 200

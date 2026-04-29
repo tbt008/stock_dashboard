@@ -1,17 +1,20 @@
 import type React from 'react';
 import { useEffect } from 'react';
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import HomePage from './pages/HomePage';
-import BacktestPage from './pages/BacktestPage';
-import MarketMonitorPage from './pages/MarketMonitorPage';
-import SettingsPage from './pages/SettingsPage';
-import LoginPage from './pages/LoginPage';
-import NotFoundPage from './pages/NotFoundPage';
-import ChatPage from './pages/ChatPage';
-import PortfolioPage from './pages/PortfolioPage';
-import SelectorPage from './pages/SelectorPage';
 import { ApiErrorAlert, Shell } from './components/common';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import BacktestPage from './pages/BacktestPage';
+import MarketMonitorPage from './pages/MarketMonitorPage';
+import ChatPage from './pages/ChatPage';
+import ConfigOverviewPage from './pages/ConfigOverviewPage';
+import HomePage from './pages/HomePage';
+import IntradayPage from './pages/IntradayPage';
+import LoginPage from './pages/LoginPage';
+import MarketOverviewPage from './pages/MarketOverviewPage';
+import NotFoundPage from './pages/NotFoundPage';
+import PortfolioPage from './pages/PortfolioPage';
+import SelectorPage from './pages/SelectorPage';
+import SettingsPage from './pages/SettingsPage';
 import { useAgentChatStore } from './stores/agentChatStore';
 import './App.css';
 
@@ -63,10 +66,13 @@ const AppContent: React.FC = () => {
   return (
     <Routes>
       <Route element={<Shell />}>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<MarketOverviewPage />} />
+        <Route path="/analysis" element={<HomePage />} />
         <Route path="/monitor" element={<MarketMonitorPage />} />
         <Route path="/selector" element={<SelectorPage />} />
         <Route path="/chat" element={<ChatPage />} />
+        <Route path="/config-overview" element={<ConfigOverviewPage />} />
+        <Route path="/intraday" element={<IntradayPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/backtest" element={<BacktestPage />} />
         <Route path="/settings" element={<SettingsPage />} />

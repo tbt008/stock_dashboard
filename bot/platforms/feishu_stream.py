@@ -42,6 +42,10 @@ try:
         ReplyMessageRequestBody,
         CreateMessageRequest,
         CreateMessageRequestBody,
+        UpdateMessageRequest,
+        UpdateMessageRequestBody,
+        PatchMessageRequest,
+        PatchMessageRequestBody,
     )
 
     FEISHU_SDK_AVAILABLE = True
@@ -51,6 +55,7 @@ except ImportError:
     logger.warning("[Feishu Stream] 请运行: pip install lark-oapi")
 
 from bot.models import BotMessage, BotResponse, ChatType
+from bot.progress import attach_progress_callback
 from src.formatters import format_feishu_markdown, chunk_content_by_max_bytes
 from src.config import get_config
 
@@ -81,48 +86,101 @@ class FeishuReplyClient:
         config = get_config()
         self._max_bytes = getattr(config, 'feishu_max_bytes', 20000)
 
+    def _format_card_markdown(self, text: str) -> str:
+        return format_feishu_markdown(text)
+
+    def _truncate_card_markdown(self, formatted_text: str) -> str:
+        if len(formatted_text.encode('utf-8')) <= self._max_bytes:
+            return formatted_text
+
+        suffix = "\n\n...(实时预览已截断，完整结果会在结束后发送)"
+        reserve_bytes = len(suffix.encode('utf-8'))
+        max_bytes = max(256, self._max_bytes - reserve_bytes)
+        chunks = chunk_content_by_max_bytes(formatted_text, max_bytes, add_page_marker=False)
+        if not chunks:
+            return suffix.strip()
+        return f"{chunks[0]}{suffix}"
+
+    def _build_interactive_card_json(
+        self,
+        content: str,
+        *,
+        at_user: bool = False,
+        user_id: Optional[str] = None,
+    ) -> str:
+        final_content = content
+        if at_user and user_id:
+            final_content = f"<at user_id=\"{user_id}\"></at> {content}"
+
+        card_data = {
+            "config": {"wide_screen_mode": True},
+            "elements": [
+                {
+                    "tag": "div",
+                    "text": {
+                        "tag": "lark_md",
+                        "content": final_content,
+                    }
+                }
+            ]
+        }
+        return json.dumps(card_data, ensure_ascii=False)
+
+    def can_render_interactive(
+        self,
+        text: str,
+        *,
+        at_user: bool = False,
+        user_id: Optional[str] = None,
+    ) -> bool:
+        formatted_text = self._format_card_markdown(text)
+        content_json = self._build_interactive_card_json(
+            formatted_text,
+            at_user=at_user,
+            user_id=user_id,
+        )
+        return len(content_json.encode('utf-8')) <= self._max_bytes
+
     def _send_interactive_card(self, content: str, message_id: Optional[str] = None,
                                chat_id: Optional[str] = None,
                                receive_id_type: str = "chat_id",
                                at_user: bool = False, user_id: Optional[str] = None) -> bool:
-        """
-        发送交互卡片消息（支持 Markdown 渲染）
+        return bool(
+            self.reply_interactive(
+                text=content,
+                message_id=message_id,
+                chat_id=chat_id,
+                receive_id_type=receive_id_type,
+                at_user=at_user,
+                user_id=user_id,
+                truncate=True,
+            )
+        )
 
-        Args:
-            content: Markdown 格式的内容
-            message_id: 原消息 ID（回复时使用）
-            chat_id: 会话 ID（主动发送时使用）
-            receive_id_type: 接收者 ID 类型
-            at_user: 是否 @用户
-            user_id: 用户 open_id（at_user=True 时需要）
-
-        Returns:
-            是否发送成功
-        """
+    def reply_interactive(
+        self,
+        *,
+        text: str,
+        message_id: Optional[str] = None,
+        chat_id: Optional[str] = None,
+        receive_id_type: str = "chat_id",
+        at_user: bool = False,
+        user_id: Optional[str] = None,
+        truncate: bool = False,
+    ) -> Optional[str]:
+        """Send one interactive reply/chat message and return its message id."""
         try:
-            # 如果需要 @用户，在内容前添加 @ 标记
-            final_content = content
-            if at_user and user_id:
-                final_content = f"<at user_id=\"{user_id}\"></at> {content}"
+            formatted_text = self._format_card_markdown(text)
+            if truncate:
+                formatted_text = self._truncate_card_markdown(formatted_text)
 
-            # 构建交互卡片 payload
-            card_data = {
-                "config": {"wide_screen_mode": True},
-                "elements": [
-                    {
-                        "tag": "div",
-                        "text": {
-                            "tag": "lark_md",
-                            "content": final_content
-                        }
-                    }
-                ]
-            }
-
-            content_json = json.dumps(card_data)
+            content_json = self._build_interactive_card_json(
+                formatted_text,
+                at_user=at_user,
+                user_id=user_id,
+            )
 
             if message_id:
-                # 回复消息
                 request = ReplyMessageRequest.builder() \
                     .message_id(message_id) \
                     .request_body(
@@ -134,7 +192,6 @@ class FeishuReplyClient:
                     .build()
                 response = self._client.im.v1.message.reply(request)
             else:
-                # 主动发送消息
                 request = CreateMessageRequest.builder() \
                     .receive_id_type(receive_id_type) \
                     .request_body(
@@ -149,16 +206,82 @@ class FeishuReplyClient:
 
             if not response.success():
                 logger.error(
-                    f"[Feishu Stream] 发送交互卡片失败: code={response.code}, "
-                    f"msg={response.msg}, log_id={response.get_log_id()}"
+                    "[Feishu Stream] 发送交互卡片失败: code=%s, msg=%s, log_id=%s",
+                    response.code,
+                    response.msg,
+                    response.get_log_id(),
                 )
-                return False
+                return None
 
-            logger.debug("[Feishu Stream] 发送交互卡片成功")
-            return True
+            response_data = getattr(response, "data", None)
+            reply_message_id = getattr(response_data, "message_id", None)
+            logger.debug("[Feishu Stream] 发送交互卡片成功: %s", reply_message_id)
+            return reply_message_id
 
         except Exception as e:
             logger.error(f"[Feishu Stream] 发送交互卡片异常: {e}")
+            return None
+
+    def update_interactive(
+        self,
+        message_id: str,
+        text: str,
+        *,
+        at_user: bool = False,
+        user_id: Optional[str] = None,
+        truncate: bool = False,
+    ) -> bool:
+        """Update an existing interactive message in place."""
+        try:
+            formatted_text = self._format_card_markdown(text)
+            if truncate:
+                formatted_text = self._truncate_card_markdown(formatted_text)
+
+            content_json = self._build_interactive_card_json(
+                formatted_text,
+                at_user=at_user,
+                user_id=user_id,
+            )
+
+            update_request = UpdateMessageRequest.builder() \
+                .message_id(message_id) \
+                .request_body(
+                UpdateMessageRequestBody.builder()
+                .msg_type("interactive")
+                .content(content_json)
+                .build()
+            ) \
+                .build()
+            response = self._client.im.v1.message.update(update_request)
+            if response.success():
+                return True
+
+            logger.warning(
+                "[Feishu Stream] 更新消息失败，尝试 patch: code=%s, msg=%s, log_id=%s",
+                response.code,
+                response.msg,
+                response.get_log_id(),
+            )
+            patch_request = PatchMessageRequest.builder() \
+                .message_id(message_id) \
+                .request_body(
+                PatchMessageRequestBody.builder()
+                .content(content_json)
+                .build()
+            ) \
+                .build()
+            patch_response = self._client.im.v1.message.patch(patch_request)
+            if not patch_response.success():
+                logger.error(
+                    "[Feishu Stream] patch 更新消息失败: code=%s, msg=%s, log_id=%s",
+                    patch_response.code,
+                    patch_response.msg,
+                    patch_response.get_log_id(),
+                )
+                return False
+            return True
+        except Exception as e:
+            logger.error(f"[Feishu Stream] 更新交互卡片异常: {e}")
             return False
 
     def reply_text(self, message_id: str, text: str, at_user: bool = False,
@@ -256,6 +379,187 @@ class FeishuReplyClient:
         return success_count == len(chunks)
 
 
+class FeishuProgressSession:
+    """Bridge agent progress events into one updatable Feishu reply card."""
+
+    _ACK_DELAY_SECONDS = 0.35
+    _MIN_UPDATE_INTERVAL_SECONDS = 0.9
+    _MIN_TEXT_DELTA_CHARS = 48
+
+    _TOOL_LABELS = {
+        "get_realtime_quote": "实时行情",
+        "get_daily_history": "K线数据",
+        "analyze_trend": "技术分析",
+        "get_chip_distribution": "筹码分布",
+        "search_stock_news": "新闻检索",
+        "search_comprehensive_intel": "综合情报",
+        "get_market_indices": "市场概览",
+        "get_sector_rankings": "板块分析",
+        "get_analysis_context": "历史上下文",
+        "get_stock_info": "基本信息",
+        "analyze_pattern": "形态识别",
+        "get_volume_analysis": "量能分析",
+        "calculate_ma": "均线计算",
+        "get_skill_backtest_summary": "技能回测",
+        "get_strategy_backtest_summary": "策略回测",
+        "get_stock_backtest_summary": "个股回测",
+    }
+
+    def __init__(self, reply_client: FeishuReplyClient, message: BotMessage):
+        self._reply_client = reply_client
+        self._source_message_id = message.message_id
+        self._user_id = message.user_id
+        self._reply_message_id: Optional[str] = None
+        self._preview_text = ""
+        self._status_line = "👀 已收到，正在分析..."
+        self._last_render_at = 0.0
+        self._last_rendered_preview_len = 0
+        self._completed = False
+        self._lock = threading.RLock()
+        self._ack_timer = threading.Timer(self._ACK_DELAY_SECONDS, self._render)
+        self._ack_timer.daemon = True
+        self._ack_timer.start()
+
+    @classmethod
+    def _tool_label(cls, tool_name: str) -> str:
+        return cls._TOOL_LABELS.get(tool_name or "", tool_name or "工具")
+
+    def _cancel_ack_timer(self) -> None:
+        if self._ack_timer is not None:
+            self._ack_timer.cancel()
+
+    def _build_progress_text(self) -> str:
+        preview = self._preview_text.strip()
+        if preview:
+            return f"{self._status_line}\n\n{preview}"
+        return f"{self._status_line}\n\n⏳ 处理中，结果会持续刷新在这里。"
+
+    def _render(self, force: bool = False) -> None:
+        with self._lock:
+            if self._completed:
+                return
+
+            now = time.monotonic()
+            preview_changed = (
+                len(self._preview_text) - self._last_rendered_preview_len
+            ) >= self._MIN_TEXT_DELTA_CHARS
+            should_render = (
+                force
+                or self._reply_message_id is None
+                or preview_changed
+                or (now - self._last_render_at) >= self._MIN_UPDATE_INTERVAL_SECONDS
+            )
+            if not should_render:
+                return
+
+            text = self._build_progress_text()
+            if self._reply_message_id is None:
+                self._reply_message_id = self._reply_client.reply_interactive(
+                    message_id=self._source_message_id,
+                    text=text,
+                    truncate=True,
+                )
+            else:
+                self._reply_client.update_interactive(
+                    self._reply_message_id,
+                    text,
+                    truncate=True,
+                )
+            self._last_render_at = now
+            self._last_rendered_preview_len = len(self._preview_text)
+
+    def handle_progress(self, event: dict) -> None:
+        event_type = str(event.get("type") or "").strip()
+        if not event_type:
+            return
+
+        with self._lock:
+            if self._completed:
+                return
+
+            if event_type == "thinking":
+                message = str(event.get("message") or "正在分析...").strip()
+                self._status_line = f"🧠 {message}"
+            elif event_type == "tool_start":
+                label = self._tool_label(str(event.get("tool") or ""))
+                self._status_line = f"🔧 正在执行：{label}"
+            elif event_type == "tool_done":
+                label = self._tool_label(str(event.get("tool") or ""))
+                if bool(event.get("success")):
+                    self._status_line = f"✅ 已完成：{label}"
+                else:
+                    self._status_line = f"⚠️ {label} 执行失败，正在继续尝试..."
+            elif event_type == "generating":
+                message = str(event.get("message") or "正在整理最终回答...").strip()
+                self._status_line = f"✍️ {message}"
+            elif event_type == "text_delta":
+                delta = str(event.get("content") or "")
+                if delta:
+                    self._preview_text += delta
+                    self._status_line = "✍️ 正在输出回答..."
+            else:
+                return
+
+        self._render(force=event_type != "text_delta")
+
+    def complete(self, response: BotResponse) -> bool:
+        """Finalize the progress card. Returns True when it handled the reply."""
+        self._cancel_ack_timer()
+        if not response.text:
+            return False
+
+        with self._lock:
+            self._completed = True
+            reply_message_id = self._reply_message_id
+
+        if not reply_message_id:
+            return False
+
+        final_text = response.text
+        if self._reply_client.can_render_interactive(final_text):
+            return self._reply_client.update_interactive(reply_message_id, final_text)
+
+        summary = "✅ 分析完成，正文较长，下面继续分段发送完整结果。"
+        self._reply_client.update_interactive(reply_message_id, summary, truncate=True)
+        return self._reply_client.reply_text(
+            message_id=self._source_message_id,
+            text=final_text,
+            at_user=response.at_user,
+            user_id=self._user_id if response.at_user else None,
+        )
+
+    def complete_without_response(self) -> None:
+        """Turn an already-sent placeholder into a lightweight guidance reply."""
+        self._cancel_ack_timer()
+        with self._lock:
+            self._completed = True
+            reply_message_id = self._reply_message_id
+
+        if reply_message_id:
+            self._reply_client.update_interactive(
+                reply_message_id,
+                "🤝 已收到。除了 `/new` 和 `/clear`，其他内容都会按自然语言原样交给 agent。",
+                truncate=True,
+            )
+
+    def fail(self, error_text: str) -> bool:
+        """Emit an error reply, reusing the placeholder when present."""
+        self._cancel_ack_timer()
+        with self._lock:
+            self._completed = True
+            reply_message_id = self._reply_message_id
+
+        text = f"⚠️ 处理失败：{error_text}"
+        if reply_message_id:
+            return self._reply_client.update_interactive(reply_message_id, text, truncate=True)
+        return self._reply_client.reply_text(
+            message_id=self._source_message_id,
+            text=text,
+            at_user=True,
+            user_id=self._user_id,
+        )
+
+
 class FeishuStreamHandler:
     """
     飞书 Stream 模式消息处理器
@@ -333,19 +637,33 @@ class FeishuStreamHandler:
 
     def _process_message(self, bot_message: BotMessage) -> None:
         """Execute command handling off the SDK callback thread."""
+        progress_session: Optional[FeishuProgressSession] = None
         try:
+            if (bot_message.content or "").strip():
+                progress_session = FeishuProgressSession(self._reply_client, bot_message)
+                attach_progress_callback(bot_message, progress_session.handle_progress)
+
             response = self._on_message(bot_message)
 
             if response and response.text:
+                if progress_session and progress_session.complete(response):
+                    return
+
                 self._reply_client.reply_text(
                     message_id=bot_message.message_id,
                     text=response.text,
                     at_user=response.at_user,
                     user_id=bot_message.user_id if response.at_user else None,
                 )
+            elif progress_session:
+                progress_session.complete_without_response()
         except Exception as e:
+            if progress_session:
+                progress_session.fail(str(e))
             self._logger.error(f"[Feishu Stream] 异步处理消息失败: {e}")
             self._logger.exception(e)
+        finally:
+            attach_progress_callback(bot_message, None)
 
     @staticmethod
     def _truncate_log_content(text: str, max_len: int = 200) -> str:

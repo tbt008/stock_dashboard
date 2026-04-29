@@ -20,6 +20,8 @@ from api.v1.schemas.stocks import (
     ExtractFromImageResponse,
     ExtractItem,
     KLineData,
+    StockIntradayPoint,
+    StockIntradayResponse,
     StockMonitorPoint,
     StockMonitorResponse,
     StockHistoryResponse,
@@ -388,6 +390,56 @@ def get_stock_history(
                 "error": "internal_error",
                 "message": f"获取历史行情失败: {str(e)}"
             }
+        )
+
+
+@router.get(
+    "/{stock_code}/intraday",
+    response_model=StockIntradayResponse,
+    responses={
+        200: {"description": "分时图数据"},
+        422: {"description": "不支持的分时周期参数", "model": ErrorResponse},
+        500: {"description": "服务器错误", "model": ErrorResponse},
+    },
+    summary="获取股票分时图数据",
+    description="获取指定股票最近一个可用交易日的分钟级真实数据。",
+)
+def get_stock_intraday(
+    stock_code: str,
+    period: str = Query("1", pattern="^(1|5|15|30|60)$", description="分钟周期"),
+) -> StockIntradayResponse:
+    try:
+        service = StockService()
+        result = service.get_intraday_data(stock_code=stock_code, period=period)
+
+        points = [StockIntradayPoint(**item) for item in result.get("points", [])]
+        return StockIntradayResponse(
+            stock_code=result.get("stock_code", stock_code),
+            stock_name=result.get("stock_name"),
+            market=result.get("market", "cn"),
+            period=result.get("period", period),
+            source=result.get("source"),
+            session_date=result.get("session_date"),
+            baseline_price=result.get("baseline_price"),
+            update_time=result.get("update_time"),
+            points=points,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "unsupported_intraday_period",
+                "message": str(e),
+            },
+        )
+    except Exception as e:
+        logger.error(f"获取分时图数据失败: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "internal_error",
+                "message": f"获取分时图数据失败: {str(e)}",
+            },
         )
 
 

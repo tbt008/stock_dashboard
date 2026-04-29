@@ -26,8 +26,11 @@ import venv
 from pathlib import Path
 from typing import Dict, Iterable, Optional
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from src.core.config_storage import read_persisted_config_map
+
 HERMES_REPO = REPO_ROOT / "hermes-agent-main"
 HERMES_VENV = HERMES_REPO / ".venv"
 LOCAL_RUNTIME_ROOT = REPO_ROOT / "local" / "hermes-sidecar"
@@ -86,8 +89,8 @@ def parse_args() -> argparse.Namespace:
         "--upstream-api-key",
         default="",
         help=(
-            "Upstream API key for Hermes. Defaults to OPENAI_API_KEY from environment/.env "
-            "or ~/.codex/auth.json."
+            "Upstream API key for Hermes. Defaults to the DB-backed project config "
+            "(DSA_HERMES_OPENAI_API_KEY / OPENAI_API_KEYS / AIHUBMIX_KEY / OPENAI_API_KEY)."
         ),
     )
     parser.add_argument(
@@ -136,35 +139,11 @@ def normalize_passthrough_args(args: Iterable[str]) -> list[str]:
     return args
 
 
-def read_simple_env_file(path: Path) -> Dict[str, str]:
-    result: Dict[str, str] = {}
-    if not path.exists():
-        return result
-
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if not key:
-            continue
-        if value and value[0] == value[-1] and value[0] in {"'", '"'}:
-            value = value[1:-1]
-        result[key] = value
-    return result
-
-
-def load_codex_auth_api_key() -> str:
-    auth_path = Path.home() / ".codex" / "auth.json"
-    if not auth_path.exists():
-        return ""
+def read_project_config_map() -> Dict[str, str]:
     try:
-        payload = json.loads(auth_path.read_text(encoding="utf-8"))
+        return read_persisted_config_map()
     except Exception:
-        return ""
-    return str(payload.get("OPENAI_API_KEY", "") or "").strip()
+        return {}
 
 
 def normalize_openai_base_url(base_url: str) -> str:
@@ -188,7 +167,6 @@ def normalize_openai_base_url(base_url: str) -> str:
 def choose_upstream_base_url(args: argparse.Namespace, project_env: Dict[str, str]) -> str:
     candidates = [
         args.upstream_base_url,
-        os.getenv("OPENAI_BASE_URL", ""),
         project_env.get("OPENAI_BASE_URL", ""),
         DEFAULT_UPSTREAM_BASE_URL,
     ]
@@ -202,24 +180,25 @@ def choose_upstream_base_url(args: argparse.Namespace, project_env: Dict[str, st
 def choose_upstream_api_key(args: argparse.Namespace, project_env: Dict[str, str]) -> str:
     candidates = [
         args.upstream_api_key,
-        os.getenv("OPENAI_API_KEY", ""),
+        project_env.get("DSA_HERMES_OPENAI_API_KEY", ""),
+        project_env.get("OPENAI_API_KEYS", "").split(",", 1)[0],
+        project_env.get("AIHUBMIX_KEY", ""),
         project_env.get("OPENAI_API_KEY", ""),
-        load_codex_auth_api_key(),
     ]
     for candidate in candidates:
         value = str(candidate or "").strip()
         if value:
             return value
     raise RunnerError(
-        "No upstream OPENAI_API_KEY found. Set it in the current shell, the project .env, "
-        "or ~/.codex/auth.json before using Hermes sidecar mode."
+        "No upstream OpenAI-compatible key found in the DB-backed project config. "
+        "Configure DSA_HERMES_OPENAI_API_KEY, OPENAI_API_KEYS, AIHUBMIX_KEY, or OPENAI_API_KEY "
+        "before using Hermes sidecar mode."
     )
 
 
 def choose_hermes_model(args: argparse.Namespace, project_env: Dict[str, str]) -> str:
     candidates = [
         args.hermes_model,
-        os.getenv("OPENAI_MODEL", ""),
         project_env.get("OPENAI_MODEL", ""),
         DEFAULT_HERMES_MODEL,
     ]
@@ -501,7 +480,7 @@ def main() -> int:
     if not HERMES_REPO.exists():
         raise RunnerError(f"Missing Hermes repository: {HERMES_REPO}")
 
-    project_env = read_simple_env_file(REPO_ROOT / ".env")
+    project_env = read_project_config_map()
     upstream_base_url = choose_upstream_base_url(args, project_env)
     upstream_api_key = choose_upstream_api_key(args, project_env)
     hermes_model = choose_hermes_model(args, project_env)

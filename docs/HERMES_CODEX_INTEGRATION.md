@@ -54,6 +54,22 @@ python scripts/run_with_hermes_codex.py --hermes-model gpt-5.4 --hermes-port 864
 
 ## 上游模型与 Key 的取值顺序
 
+## 问股对话启动前提
+
+内嵌 Hermes 的问股对话链路在启动前，额外要求存在一个上游 OpenAI 兼容 Key。
+运行时会优先从数据库配置中心读取这些 Key，而不是依赖单独维护的本地进程环境变量。
+
+取值顺序如下：
+
+1. 数据库配置中心中的 `DSA_HERMES_OPENAI_API_KEY`
+2. 数据库配置中心中的 `OPENAI_API_KEYS`
+3. 数据库配置中心中的 `AIHUBMIX_KEY`
+4. 数据库配置中心中的 `OPENAI_API_KEY`
+
+如果两者都为空，问股链路会在启动前直接报错：
+
+`Hermes Codex upstream requires OpenAI-compatible credentials. Configure DSA_HERMES_OPENAI_API_KEY, OPENAI_API_KEYS, AIHUBMIX_KEY, or OPENAI_API_KEY before starting ask-stock chat.`
+
 脚本默认按下面的顺序解析上游配置。
 
 ### 上游 `OPENAI_API_KEY`
@@ -112,6 +128,7 @@ AGENT_MODE=false
 ## 已知限制
 
 - Hermes sidecar 模式默认服务的是主分析流程，不是本项目内置 Agent。
+- 内嵌 Hermes 的问股对话链路仍要求先提供 `DSA_HERMES_OPENAI_API_KEY` 或 `OPENAI_API_KEY`，否则不会启动 Hermes 上游会话。
 - 若你的上游代理并不支持 `codex_responses` 风格请求，需要手动换成兼容模型或兼容网关。
 - Hermes 官方 README 更推荐在 Linux / WSL2 运行；本仓库脚本已尽量把 Windows 本地启动路径收敛到最小依赖集合，但仍建议优先在稳定的 Python 3.11 环境下运行。
 

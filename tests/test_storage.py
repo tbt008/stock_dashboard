@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 import pandas as pd
 from sqlalchemy import and_, select
+from sqlalchemy.engine import make_url
+from sqlalchemy import create_engine as sa_create_engine
 from sqlalchemy.sql import func
 
 # Ensure src module can be imported
@@ -18,6 +20,103 @@ from src.config import Config
 from src.storage import DatabaseManager, StockDaily
 
 class TestStorage(unittest.TestCase):
+
+    def test_config_builds_mysql_url_from_aliases(self):
+        original_env = {
+            "DATABASE_BACKEND": os.environ.get("DATABASE_BACKEND"),
+            "DATABASE_URL": os.environ.get("DATABASE_URL"),
+            "MYSQL_HOST": os.environ.get("MYSQL_HOST"),
+            "MYSQL_PORT": os.environ.get("MYSQL_PORT"),
+            "MYSQL_DATABASE": os.environ.get("MYSQL_DATABASE"),
+            "MYSQL_USER": os.environ.get("MYSQL_USER"),
+            "MYSQL_PASSWORD": os.environ.get("MYSQL_PASSWORD"),
+            "poj.mysql.ip": os.environ.get("poj.mysql.ip"),
+            "poj.mysql.port": os.environ.get("poj.mysql.port"),
+            "poj.mysql.db": os.environ.get("poj.mysql.db"),
+            "poj.mysql.username": os.environ.get("poj.mysql.username"),
+            "poj.mysql.password": os.environ.get("poj.mysql.password"),
+        }
+
+        try:
+            for key in original_env:
+                os.environ.pop(key, None)
+            os.environ["DATABASE_BACKEND"] = "mysql"
+            os.environ["poj.mysql.ip"] = "124.223.52.8"
+            os.environ["poj.mysql.port"] = "3306"
+            os.environ["poj.mysql.db"] = "stock_agent"
+            os.environ["poj.mysql.username"] = "appuser"
+            os.environ["poj.mysql.password"] = "MyApp_2026!"
+
+            Config.reset_instance()
+            config = Config.get_instance()
+            url = make_url(config.get_db_url())
+
+            self.assertEqual(url.drivername, "mysql+pymysql")
+            self.assertEqual(url.host, "124.223.52.8")
+            self.assertEqual(url.port, 3306)
+            self.assertEqual(url.database, "stock_agent")
+            self.assertEqual(url.username, "appuser")
+            self.assertEqual(url.password, "MyApp_2026!")
+            self.assertEqual(url.query.get("charset"), "utf8mb4")
+        finally:
+            Config.reset_instance()
+            for key, value in original_env.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    def test_mysql_primary_falls_back_to_local_sqlite(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        db_path = os.path.join(temp_dir.name, "fallback.db")
+        original_env = {
+            "DATABASE_BACKEND": os.environ.get("DATABASE_BACKEND"),
+            "DATABASE_PATH": os.environ.get("DATABASE_PATH"),
+            "DATABASE_FALLBACK_TO_SQLITE": os.environ.get("DATABASE_FALLBACK_TO_SQLITE"),
+            "MYSQL_HOST": os.environ.get("MYSQL_HOST"),
+            "MYSQL_PORT": os.environ.get("MYSQL_PORT"),
+            "MYSQL_DATABASE": os.environ.get("MYSQL_DATABASE"),
+            "MYSQL_USER": os.environ.get("MYSQL_USER"),
+            "MYSQL_PASSWORD": os.environ.get("MYSQL_PASSWORD"),
+        }
+
+        try:
+            os.environ["DATABASE_BACKEND"] = "mysql"
+            os.environ["DATABASE_PATH"] = db_path
+            os.environ["DATABASE_FALLBACK_TO_SQLITE"] = "true"
+            os.environ["MYSQL_HOST"] = "124.223.52.8"
+            os.environ["MYSQL_PORT"] = "3306"
+            os.environ["MYSQL_DATABASE"] = "stock_agent"
+            os.environ["MYSQL_USER"] = "appuser"
+            os.environ["MYSQL_PASSWORD"] = "MyApp_2026!"
+
+            Config.reset_instance()
+            DatabaseManager.reset_instance()
+
+            attempted_urls = []
+
+            def fake_create_engine(url, **kwargs):
+                attempted_urls.append(str(url))
+                if str(url).startswith("mysql+pymysql://"):
+                    raise RuntimeError("mysql unavailable")
+                return sa_create_engine(url, **kwargs)
+
+            with patch("src.storage.create_engine", side_effect=fake_create_engine):
+                db = DatabaseManager.get_instance()
+
+            self.assertTrue(any(url.startswith("mysql+pymysql://") for url in attempted_urls))
+            self.assertTrue(db._db_url.startswith("sqlite:///"))
+            self.assertTrue(db._fallback_activated)
+            self.assertTrue(os.path.exists(db_path))
+        finally:
+            DatabaseManager.reset_instance()
+            Config.reset_instance()
+            for key, value in original_env.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            temp_dir.cleanup()
     
     def test_parse_sniper_value(self):
         """测试解析狙击点位数值"""
@@ -104,12 +203,14 @@ class TestStorage(unittest.TestCase):
         temp_dir = tempfile.TemporaryDirectory()
         db_path = os.path.join(temp_dir.name, "sqlite_pragmas.db")
         original_env = {
+            "DATABASE_BACKEND": os.environ.get("DATABASE_BACKEND"),
             "DATABASE_PATH": os.environ.get("DATABASE_PATH"),
             "SQLITE_BUSY_TIMEOUT_MS": os.environ.get("SQLITE_BUSY_TIMEOUT_MS"),
             "SQLITE_WAL_ENABLED": os.environ.get("SQLITE_WAL_ENABLED"),
         }
 
         try:
+            os.environ["DATABASE_BACKEND"] = "sqlite"
             os.environ["DATABASE_PATH"] = db_path
             os.environ["SQLITE_BUSY_TIMEOUT_MS"] = "1234"
             os.environ["SQLITE_WAL_ENABLED"] = "true"
@@ -209,8 +310,8 @@ class TestStorage(unittest.TestCase):
 
             self.assertEqual(total, 1)
         finally:
-            temp_dir.cleanup()
             DatabaseManager.reset_instance()
+            temp_dir.cleanup()
 
 if __name__ == '__main__':
     unittest.main()

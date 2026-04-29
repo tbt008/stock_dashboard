@@ -5,7 +5,7 @@ A股自选股智能分析系统 - 存储层
 ===================================
 
 职责：
-1. 管理 SQLite 数据库连接（单例模式）
+1. 管理 MySQL 数据库连接（单例模式）
 2. 定义 ORM 数据模型
 3. 提供数据存取接口
 4. 实现智能更新逻辑（断点续传）
@@ -17,7 +17,6 @@ import hashlib
 import json
 import logging
 import re
-import time
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any, TYPE_CHECKING, Tuple, Callable, TypeVar
 
@@ -40,16 +39,15 @@ from sqlalchemy import (
     or_,
     delete,
     desc,
-    event,
     func,
 )
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import (
     declarative_base,
     sessionmaker,
     Session,
 )
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import IntegrityError
 
 from src.config import get_config
 
@@ -176,7 +174,7 @@ class NewsIntel(Base):
     requester_query = Column(String(255))
 
     __table_args__ = (
-        UniqueConstraint('url', name='uix_news_url'),
+        Index('uix_news_url', 'url', unique=True, mysql_length=255),
         Index('ix_news_code_pub', 'code', 'published_date'),
     )
 
@@ -608,6 +606,44 @@ class ConversationMessage(Base):
     created_at = Column(DateTime, default=datetime.now, index=True)
 
 
+class Watchlist(Base):
+    """Unified watchlist container."""
+
+    __tablename__ = 'watchlists'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    code = Column(String(100), nullable=False, unique=True, index=True)
+    name = Column(String(255), nullable=False)
+    owner_type = Column(String(64), nullable=False, default='system')
+    owner_id = Column(String(191))
+    source = Column(String(64), nullable=False, default='import')
+    enabled = Column(Boolean, nullable=False, default=True, index=True)
+    description = Column(Text)
+    created_at = Column(DateTime, default=datetime.now, index=True)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, index=True)
+
+
+class WatchlistItem(Base):
+    """Unified watchlist item row."""
+
+    __tablename__ = 'watchlist_items'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    watchlist_id = Column(Integer, ForeignKey('watchlists.id'), nullable=False, index=True)
+    symbol = Column(String(64), nullable=False, index=True)
+    market = Column(String(32))
+    sort_order = Column(Integer, nullable=False, default=0)
+    note = Column(Text)
+    enabled = Column(Boolean, nullable=False, default=True, index=True)
+    created_at = Column(DateTime, default=datetime.now, index=True)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, index=True)
+
+    __table_args__ = (
+        UniqueConstraint('watchlist_id', 'symbol', name='uq_watchlist_items_symbol'),
+        Index('ix_watchlist_items_watchlist_sort', 'watchlist_id', 'sort_order'),
+    )
+
+
 class LLMUsage(Base):
     """One row per litellm.completion() call — token-usage audit log."""
 
@@ -659,29 +695,10 @@ class DatabaseManager:
             db_url = config.get_db_url()
 
         self._db_url = db_url
-        self._sqlite_wal_enabled = config.sqlite_wal_enabled
-        self._sqlite_busy_timeout_ms = config.sqlite_busy_timeout_ms
-        self._sqlite_write_retry_max = config.sqlite_write_retry_max
-        self._sqlite_write_retry_base_delay = config.sqlite_write_retry_base_delay
+        self._engine = self._build_engine(db_url)
+        self._probe_engine(self._engine)
+        self._db_url = db_url
 
-        engine_kwargs = {
-            "echo": False,
-            "pool_pre_ping": True,
-        }
-        if str(db_url).startswith("sqlite:") and self._sqlite_busy_timeout_ms > 0:
-            engine_kwargs["connect_args"] = {
-                "timeout": self._sqlite_busy_timeout_ms / 1000,
-            }
-
-        # 创建数据库引擎
-        self._engine = create_engine(
-            db_url,
-            **engine_kwargs,
-        )
-        self._is_sqlite_engine = self._engine.url.get_backend_name() == 'sqlite'
-        self._sqlite_file_db = self._is_sqlite_engine and self._is_file_sqlite_database()
-        self._install_sqlite_pragma_handler()
-        
         # 创建 Session 工厂
         self._SessionLocal = sessionmaker(
             bind=self._engine,
@@ -693,7 +710,10 @@ class DatabaseManager:
         Base.metadata.create_all(self._engine)
 
         self._initialized = True
-        logger.info(f"数据库初始化完成: {db_url}")
+        logger.info(
+            "数据库初始化完成: %s",
+            self._safe_db_url(self._db_url),
+        )
 
         # 注册退出钩子，确保程序退出时关闭数据库连接
         atexit.register(DatabaseManager._cleanup_engine, self._engine)
@@ -731,81 +751,44 @@ class DatabaseManager:
         except Exception as e:
             logger.warning(f"清理数据库引擎时出错: {e}")
 
-    def _install_sqlite_pragma_handler(self) -> None:
-        """为 SQLite 连接安装竞争保护参数。"""
-        if not self._is_sqlite_engine:
-            return
+    @staticmethod
+    def _safe_db_url(db_url: str) -> str:
+        """Hide passwords before writing database URLs to logs."""
+        try:
+            return make_url(db_url).render_as_string(hide_password=True)
+        except Exception:
+            return db_url
 
-        @event.listens_for(self._engine, "connect")
-        def _configure_sqlite_connection(dbapi_connection, _connection_record) -> None:
-            cursor = dbapi_connection.cursor()
-            try:
-                cursor.execute(f"PRAGMA busy_timeout={int(self._sqlite_busy_timeout_ms)}")
-                if self._sqlite_file_db and self._sqlite_wal_enabled:
-                    cursor.execute("PRAGMA journal_mode=WAL")
-            except Exception as exc:
-                logger.warning("初始化 SQLite PRAGMA 失败: %s", exc)
-            finally:
-                cursor.close()
+    def _build_engine(self, db_url: str):
+        """Create a SQLAlchemy engine for the target backend."""
+        return create_engine(
+            db_url,
+            echo=False,
+            pool_pre_ping=True,
+            pool_recycle=1800,
+        )
 
-    def _is_file_sqlite_database(self) -> bool:
-        database = (self._engine.url.database or "").strip()
-        return bool(database) and database.lower() != ":memory:"
+    @staticmethod
+    def _probe_engine(engine) -> None:
+        """Run a lightweight connectivity check before first use."""
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
 
     def _run_write_transaction(
         self,
         operation_name: str,
         write_operation: Callable[[Session], T],
     ) -> T:
-        max_retries = self._sqlite_write_retry_max if self._is_sqlite_engine else 0
-
-        for attempt in range(max_retries + 1):
-            session = self.get_session()
-            try:
-                if self._is_sqlite_engine:
-                    # Acquire the SQLite writer lock before any reads inside
-                    # `write_operation()` so pre-write existence checks and the
-                    # later upsert share one consistent write window.
-                    session.connection().exec_driver_sql("BEGIN IMMEDIATE")
-                result = write_operation(session)
-                session.commit()
-                return result
-            except OperationalError as exc:
-                session.rollback()
-                if (
-                    self._is_sqlite_engine
-                    and self._is_sqlite_locked_error(exc)
-                    and attempt < max_retries
-                ):
-                    delay = self._sqlite_write_retry_base_delay * (2 ** attempt)
-                    logger.warning(
-                        "SQLite 写入锁冲突，准备重试: %s (%s/%s, %.2fs)",
-                        operation_name,
-                        attempt + 1,
-                        max_retries,
-                        delay,
-                    )
-                    if delay > 0:
-                        time.sleep(delay)
-                    continue
-                raise
-            except Exception:
-                session.rollback()
-                raise
-            finally:
-                session.close()
-
-    @staticmethod
-    def _is_sqlite_locked_error(exc: OperationalError) -> bool:
-        err_text = str(getattr(exc, "orig", exc)).lower()
-        return any(
-            token in err_text
-            for token in (
-                "database is locked",
-                "database schema is locked",
-                "database table is locked",
-            )
-        )
+        session = self.get_session()
+        try:
+            result = write_operation(session)
+            session.commit()
+            return result
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
     @staticmethod
     def _normalize_daily_date(value: Any) -> Any:
@@ -1428,7 +1411,6 @@ class DatabaseManager:
         策略：
         - 按 `(code, date)` 做批量 UPSERT，已存在记录会覆盖更新
         - 同一批次内若存在重复日期，以最后一条记录为准
-        - SQLite 分支按 chunk 写入以避免绑定参数上限
         
         Args:
             df: 包含日线数据的 DataFrame
@@ -1472,90 +1454,38 @@ class DatabaseManager:
         batch_dates = list(records_by_date.keys())
 
         def _write(session: Session) -> int:
-            if self._is_sqlite_engine:
-                # SQLite has a per-statement bind-parameter limit (commonly 999).
-                # Each record has ~15 columns, so chunk upserts to stay within bounds.
-                _SQLITE_CHUNK = 50
-                # `_run_write_transaction()` opens SQLite writes with
-                # `BEGIN IMMEDIATE`, so existence checks and upsert execute
-                # within one stable write window.
-                existing_dates = set()
-                _COUNT_CHUNK = 500
-                for j in range(0, len(batch_dates), _COUNT_CHUNK):
-                    chunk_dates = batch_dates[j : j + _COUNT_CHUNK]
-                    if not chunk_dates:
-                        continue
-                    existing_dates.update(
-                        session.execute(
-                            select(StockDaily.date).where(
-                                and_(
-                                    StockDaily.code == code,
-                                    StockDaily.date.in_(chunk_dates),
-                                )
-                            )
-                        ).scalars().all()
-                    )
-                new_records = [
-                    record for record in records if record['date'] not in existing_dates
-                ]
-                for i in range(0, len(records), _SQLITE_CHUNK):
-                    chunk = records[i : i + _SQLITE_CHUNK]
-                    stmt = sqlite_insert(StockDaily).values(chunk)
-                    excluded = stmt.excluded
-                    session.execute(
-                        stmt.on_conflict_do_update(
-                            index_elements=['code', 'date'],
-                            set_={
-                                'open': excluded.open,
-                                'high': excluded.high,
-                                'low': excluded.low,
-                                'close': excluded.close,
-                                'volume': excluded.volume,
-                                'amount': excluded.amount,
-                                'pct_chg': excluded.pct_chg,
-                                'ma5': excluded.ma5,
-                                'ma10': excluded.ma10,
-                                'ma20': excluded.ma20,
-                                'volume_ratio': excluded.volume_ratio,
-                                'data_source': excluded.data_source,
-                                'updated_at': excluded.updated_at,
-                            },
+            existing_rows = {
+                row.date: row
+                for row in session.execute(
+                    select(StockDaily).where(
+                        and_(
+                            StockDaily.code == code,
+                            StockDaily.date.in_(batch_dates),
                         )
                     )
-                return len(new_records)
-            else:
-                existing_rows = {
-                    row.date: row
-                    for row in session.execute(
-                        select(StockDaily).where(
-                            and_(
-                                StockDaily.code == code,
-                                StockDaily.date.in_(batch_dates),
-                            )
-                        )
-                    ).scalars().all()
-                }
-                new_count = 0
-                for record in records:
-                    existing = existing_rows.get(record['date'])
-                    if existing is None:
-                        session.add(StockDaily(**record))
-                        new_count += 1
-                        continue
-                    existing.open = record['open']
-                    existing.high = record['high']
-                    existing.low = record['low']
-                    existing.close = record['close']
-                    existing.volume = record['volume']
-                    existing.amount = record['amount']
-                    existing.pct_chg = record['pct_chg']
-                    existing.ma5 = record['ma5']
-                    existing.ma10 = record['ma10']
-                    existing.ma20 = record['ma20']
-                    existing.volume_ratio = record['volume_ratio']
-                    existing.data_source = record['data_source']
-                    existing.updated_at = record['updated_at']
-                return new_count
+                ).scalars().all()
+            }
+            new_count = 0
+            for record in records:
+                existing = existing_rows.get(record['date'])
+                if existing is None:
+                    session.add(StockDaily(**record))
+                    new_count += 1
+                    continue
+                existing.open = record['open']
+                existing.high = record['high']
+                existing.low = record['low']
+                existing.close = record['close']
+                existing.volume = record['volume']
+                existing.amount = record['amount']
+                existing.pct_chg = record['pct_chg']
+                existing.ma5 = record['ma5']
+                existing.ma10 = record['ma10']
+                existing.ma20 = record['ma20']
+                existing.volume_ratio = record['volume_ratio']
+                existing.data_source = record['data_source']
+                existing.updated_at = record['updated_at']
+            return new_count
 
         try:
             saved_count = self._run_write_transaction(

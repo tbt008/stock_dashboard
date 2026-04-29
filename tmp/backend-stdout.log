@@ -1,0 +1,852 @@
+2026-04-26 00:24:49 | INFO     | src\logging_config.py:153 | ÈÕÖ¾ÏµÍ³³õÊ¼»¯Íê³É£¬ÈÕÖ¾Ä¿Â¼: logs
+2026-04-26 00:24:49 | INFO     | src\logging_config.py:154 | ³£¹æÈÕÖ¾: logs\stock_analysis_20260426.log
+2026-04-26 00:24:49 | INFO     | src\logging_config.py:155 | µ÷ÊÔÈÕÖ¾: logs\stock_analysis_debug_20260426.log
+2026-04-26 00:24:49 | INFO     | main.py:737 | ============================================================
+2026-04-26 00:24:49 | INFO     | main.py:738 | A¹É×ÔÑ¡¹ÉÖÇÄÜ·ÖÎöÏµÍ³ Æô¶¯
+2026-04-26 00:24:49 | INFO     | main.py:739 | ÔËÐÐÊ±¼ä: 2026-04-26 00:24:49
+2026-04-26 00:24:49 | INFO     | main.py:740 | ============================================================
+2026-04-26 00:24:49 | WARNING  | main.py:745 | Î´ÅäÖÃ Tushare Token£¬½«Ê¹ÓÃÆäËûÊý¾ÝÔ´
+2026-04-26 00:24:49 | WARNING  | main.py:745 | Î´ÅäÖÃÍ¨ÖªÇþµÀ£¬½«²»·¢ËÍÍÆËÍÍ¨Öª
+2026-04-26 00:24:49 | INFO     | src\webui_frontend.py:199 | ¼ì²âµ½¿ÉÖ±½Ó¸´ÓÃµÄÇ°¶Ë¾²Ì¬²úÎï£¬Ìø¹ýÔËÐÐÊ±×Ô¶¯¹¹½¨: C:\Users\tan\Desktop\daily_stock_analysis-main\static\index.html
+2026-04-26 00:24:49 | INFO     | main.py:617 | FastAPI ·þÎñÒÑÆô¶¯: http://0.0.0.0:8050
+2026-04-26 00:24:56 | INFO     | D:\python\Lib\site-packages\uvicorn\server.py:92 | Started server process [40088]
+2026-04-26 00:24:56 | INFO     | D:\python\Lib\site-packages\uvicorn\lifespan\on.py:48 | Waiting for application startup.
+2026-04-26 00:24:56 | INFO     | D:\python\Lib\site-packages\uvicorn\lifespan\on.py:62 | Application startup complete.
+2026-04-26 00:24:56 | INFO     | D:\python\Lib\site-packages\uvicorn\server.py:224 | Uvicorn running on http://0.0.0.0:8050 (Press CTRL+C to quit)
+2026-04-26 00:24:58 | INFO     | bot\platforms\feishu_stream.py:936 | [Feishu Stream] ÕýÔÚÆô¶¯...
+2026-04-26 00:24:58 | INFO     | bot\platforms\feishu_stream.py:973 | [Feishu Stream] ºóÌ¨¿Í»§¶ËÒÑÆô¶¯
+2026-04-26 00:24:58 | INFO     | main.py:649 | [Main] Feishu Stream client started in background.
+2026-04-26 00:24:58 | INFO     | bot\platforms\feishu_stream.py:951 | [Feishu Stream] ¿Í»§¶ËÒÑÆô¶¯£¬µÈ´ýÏûÏ¢...
+2026-04-26 00:24:58 | INFO     | main.py:788 | Ä£Ê½: ½ö Web ·þÎñ
+2026-04-26 00:24:58 | INFO     | main.py:789 | Web ·þÎñÔËÐÐÖÐ: http://0.0.0.0:8050
+2026-04-26 00:24:58 | INFO     | main.py:790 | Í¨¹ý /api/v1/analysis/analyze ½Ó¿Ú´¥·¢·ÖÎö
+2026-04-26 00:24:58 | INFO     | main.py:791 | API ÎÄµµ: http://0.0.0.0:8050/docs
+2026-04-26 00:24:58 | INFO     | main.py:792 | °´ Ctrl+C ÍË³ö...
+2026-04-26 00:25:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:25:45 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:25:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:25:45 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:25:45 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:25:48 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:25:48 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:25:48 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:25:49 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:25:49 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:25:50 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:25:53 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:25:55 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:25:57 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:25:57 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:25:57 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:25:57 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:50927 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:25:58 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:25:58 | INFO     | src\storage.py:688 | Êý¾Ý¿â³õÊ¼»¯Íê³É: mysql+pymysql://appuser:***@124.223.52.8:3306/stock_agent?charset=utf8mb4&connect_timeout=5
+2026-04-26 00:25:58 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:25:58 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:25:58 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:26:01 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=3.19s
+2026-04-26 00:26:01 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:02 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:51000 - "GET /api/v1/stocks/600519/intraday?period=1 HTTP/1.1" 200
+2026-04-26 00:26:16 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:26:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61083 - "GET / HTTP/1.1" 200
+2026-04-26 00:26:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61083 - "GET /assets/index-BiZ4v2y3.js HTTP/1.1" 200
+2026-04-26 00:26:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61084 - "GET /assets/index-B7ZN557X.css HTTP/1.1" 200
+2026-04-26 00:26:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61083 - "GET /api/v1/auth/status HTTP/1.1" 200
+2026-04-26 00:26:32 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:32 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61083 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:26:45 | INFO     | src\services\task_queue.py:175 | [TaskQueue] ³õÊ¼»¯Íê³É£¬×î´ó²¢·¢: 3
+2026-04-26 00:26:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61106 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:26:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61104 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:26:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61105 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:26:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61105 - "GET /api/v1/history/1 HTTP/1.1" 200
+2026-04-26 00:26:46 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61105 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:26:46 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:46 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:46 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:46 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:26:46 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:46 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:46 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:46 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61105 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:26:46 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:46 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:46 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:26:46 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:26:46 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:26:47 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 002309 time
+2026-04-26 00:26:47 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:47 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:48 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61110 - "GET /api/v1/stocks/002309/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:26:48 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 600519 time
+2026-04-26 00:26:48 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:48 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:48 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61108 - "GET /api/v1/stocks/600519/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:26:49 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=2.53s
+2026-04-26 00:26:49 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:50 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=3.92s
+2026-04-26 00:26:50 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:50 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61109 - "GET /api/v1/stocks/002309/quote HTTP/1.1" 200
+2026-04-26 00:26:50 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=4.00s
+2026-04-26 00:26:50 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:50 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61104 - "GET /api/v1/stocks/600519/quote HTTP/1.1" 200
+2026-04-26 00:26:51 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=4.97s
+2026-04-26 00:26:51 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:54 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:54 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:54 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:54 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:54 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 000973 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz000973
+2026-04-26 00:26:54 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 000973 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz000973
+2026-04-26 00:26:55 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 000973 time
+2026-04-26 00:26:55 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:26:55 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:26:55 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61104 - "GET /api/v1/stocks/000973/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:26:57 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 000973 ·ðËÜ¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=18.99, ÕÇµø=10.02%, Á¿±È=1.21, »»ÊÖÂÊ=10.36%, elapsed=3.16s
+2026-04-26 00:26:57 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 000973 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:26:57 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61109 - "GET /api/v1/stocks/000973/quote HTTP/1.1" 200
+2026-04-26 00:26:59 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 000973 ·ðËÜ¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=18.99, ÕÇµø=10.02%, Á¿±È=1.21, »»ÊÖÂÊ=10.36%, elapsed=4.89s
+2026-04-26 00:26:59 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 000973 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61212 - "GET /api/v1/portfolio/imports/csv/brokers HTTP/1.1" 200
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61109 - "GET /api/v1/portfolio/accounts?include_inactive=false HTTP/1.1" 200
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61213 - "GET /api/v1/portfolio/snapshot?cost_method=fifo HTTP/1.1" 200
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61214 - "GET /api/v1/portfolio/trades?page=1&page_size=20 HTTP/1.1" 200
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61214 - "GET /api/v1/portfolio/risk?cost_method=fifo HTTP/1.1" 200
+2026-04-26 00:27:01 | INFO     | src\agent\skills\base.py:360 | Loaded 11 built-in skills from C:\Users\tan\Desktop\daily_stock_analysis-main\strategies
+2026-04-26 00:27:01 | INFO     | src\agent\factory.py:213 | [AgentFactory] SkillManager prototype cached (11 skills)
+2026-04-26 00:27:01 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:27:01 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:27:01 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61213 - "GET /api/v1/system/config/insights HTTP/1.1" 200
+2026-04-26 00:27:02 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61213 - "GET /api/v1/agent/chat/sessions?limit=50 HTTP/1.1" 200
+2026-04-26 00:27:02 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61214 - "GET /api/v1/agent/skills HTTP/1.1" 200
+2026-04-26 00:27:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61212 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:27:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61213 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:27:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61109 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:27:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61214 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:27:31 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:27:31 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:27:31 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:27:31 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:27:31 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:27:34 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:27:35 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:27:36 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:27:36 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:27:37 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:27:37 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:27:40 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:27:40 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:27:44 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:27:44 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62313 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:27:44 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62311 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:27:44 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62312 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:27:44 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:27:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62310 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:27:45 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:27:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62233 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:27:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:27:45 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:27:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62310 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:27:45 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:28:03 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:29:06 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55268 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:29:06 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55266 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:29:06 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55267 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:29:06 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55265 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:29:18 | INFO     | src\services\task_queue.py:403 | [TaskQueue] ÈÎÎñÒÑÌá½»: 000973 -> a322969312f347698ed943f45612d059
+2026-04-26 00:29:18 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64689 - "POST /api/v1/analysis/analyze HTTP/1.1" 202
+2026-04-26 00:29:19 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:19 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:19 | INFO     | src\analyzer.py:990 | Analyzer LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:29:19 | WARNING  | src\notification.py:169 | Î´ÅäÖÃÓÐÐ§µÄÍ¨ÖªÇþµÀ£¬½«²»·¢ËÍÍÆËÍÍ¨Öª
+2026-04-26 00:29:19 | INFO     | src\search_service.py:2202 | ÒÑÆôÓÃ SearXNG ¹«¹²ÊµÀý×Ô¶¯·¢ÏÖÄ£Ê½
+2026-04-26 00:29:19 | INFO     | src\search_service.py:2218 | ÐÂÎÅÊ±Ð§²ßÂÔÒÑÆôÓÃ: profile=short, profile_days=3, NEWS_MAX_AGE_DAYS=3, effective_window=3
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:123 | µ÷¶ÈÆ÷³õÊ¼»¯Íê³É£¬×î´ó²¢·¢Êý: 3
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:124 | ÒÑÆôÓÃ¼¼Êõ·ÖÎöÒýÇæ£¨¾ùÏß/Ç÷ÊÆ/Á¿¼ÛÖ¸±ê£©
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:127 | ÊµÊ±ÐÐÇéÒÑÆôÓÃ (ÓÅÏÈ¼¶: tencent,akshare_sina,tushare)
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:131 | ³ïÂë·Ö²¼·ÖÎöÒÑÆôÓÃ
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:137 | ËÑË÷·þÎñÒÑÆôÓÃ
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:1208 | ========== ¿ªÊ¼´¦Àí 000973 ==========
+2026-04-26 00:29:19 | INFO     | src\core\pipeline.py:218 | ·ðËÜ¿Æ¼¼(000973) ¿ªÊ¼´ÓÊý¾ÝÔ´»ñÈ¡Êý¾Ý...
+2026-04-26 00:29:19 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 000973...
+2026-04-26 00:29:19 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 000973 ÈÕÏßÊý¾Ý: ·¶Î§=2026-02-25 ~ 2026-04-26
+2026-04-26 00:29:19 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 000973...
+2026-04-26 00:29:23 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=000973, ...)
+2026-04-26 00:29:23 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.000973&beg=20260225&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:29:23 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 000973...
+2026-04-26 00:29:27 | INFO     | src\services\task_queue.py:403 | [TaskQueue] ÈÎÎñÒÑÌá½»: 603687.SH -> 77240808ee1b4a6e9928e2edf6875ae1
+2026-04-26 00:29:27 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:27 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64700 - "POST /api/v1/analysis/analyze HTTP/1.1" 202
+2026-04-26 00:29:27 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:27 | INFO     | src\analyzer.py:990 | Analyzer LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:29:27 | WARNING  | src\notification.py:169 | Î´ÅäÖÃÓÐÐ§µÄÍ¨ÖªÇþµÀ£¬½«²»·¢ËÍÍÆËÍÍ¨Öª
+2026-04-26 00:29:27 | INFO     | src\search_service.py:2202 | ÒÑÆôÓÃ SearXNG ¹«¹²ÊµÀý×Ô¶¯·¢ÏÖÄ£Ê½
+2026-04-26 00:29:27 | INFO     | src\search_service.py:2218 | ÐÂÎÅÊ±Ð§²ßÂÔÒÑÆôÓÃ: profile=short, profile_days=3, NEWS_MAX_AGE_DAYS=3, effective_window=3
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:123 | µ÷¶ÈÆ÷³õÊ¼»¯Íê³É£¬×î´ó²¢·¢Êý: 3
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:124 | ÒÑÆôÓÃ¼¼Êõ·ÖÎöÒýÇæ£¨¾ùÏß/Ç÷ÊÆ/Á¿¼ÛÖ¸±ê£©
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:127 | ÊµÊ±ÐÐÇéÒÑÆôÓÃ (ÓÅÏÈ¼¶: tencent,akshare_sina,tushare)
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:131 | ³ïÂë·Ö²¼·ÖÎöÒÑÆôÓÃ
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:137 | ËÑË÷·þÎñÒÑÆôÓÃ
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:1208 | ========== ¿ªÊ¼´¦Àí 603687.SH ==========
+2026-04-26 00:29:27 | INFO     | src\core\pipeline.py:218 | ´óÊ¤´ï(603687.SH) ¿ªÊ¼´ÓÊý¾ÝÔ´»ñÈ¡Êý¾Ý...
+2026-04-26 00:29:27 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 603687...
+2026-04-26 00:29:27 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 603687 ÈÕÏßÊý¾Ý: ·¶Î§=2026-02-25 ~ 2026-04-26
+2026-04-26 00:29:27 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 603687...
+2026-04-26 00:29:29 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:29:29 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 000973 »ñÈ¡³É¹¦: ·¶Î§=2026-02-25 ~ 2026-04-26, rows=42, elapsed=10.15s
+2026-04-26 00:29:29 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 000973 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=42, elapsed=10.15s
+2026-04-26 00:29:30 | INFO     | src\storage.py:1624 | ±£´æ 000973 Êý¾Ý³É¹¦£¬ÐÂÔö 42 Ìõ
+2026-04-26 00:29:30 | INFO     | src\core\pipeline.py:226 | ·ðËÜ¿Æ¼¼(000973) Êý¾Ý±£´æ³É¹¦£¨À´Ô´: AkshareFetcher£¬ÐÂÔö 42 Ìõ£©
+2026-04-26 00:29:30 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 000973 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz000973
+2026-04-26 00:29:32 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=603687, ...)
+2026-04-26 00:29:32 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=1.603687&beg=20260225&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:29:32 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 603687...
+2026-04-26 00:29:33 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 000973 ·ðËÜ¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=18.99, ÕÇµø=10.02%, Á¿±È=1.21, »»ÊÖÂÊ=10.36%, elapsed=3.75s
+2026-04-26 00:29:33 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 000973 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:33 | INFO     | src\core\pipeline.py:273 | ·ðËÜ¿Æ¼¼(000973) ÊµÊ±ÐÐÇé: ¼Û¸ñ=18.99, Á¿±È=1.21, »»ÊÖÂÊ=10.36% (À´Ô´: tencent)
+2026-04-26 00:29:36 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64748 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:29:38 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=000973) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:29:38 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 000973 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=0.000973&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:29:38 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 000973 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:29:38 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 000973 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz000973
+2026-04-26 00:29:38 | INFO     | src\services\task_queue.py:403 | [TaskQueue] ÈÎÎñÒÑÌá½»: 002202.SZ -> 7641004c9a674e37a3bdd957b8ffce16
+2026-04-26 00:29:38 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:38 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64778 - "POST /api/v1/analysis/analyze HTTP/1.1" 202
+2026-04-26 00:29:38 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:38 | INFO     | src\analyzer.py:990 | Analyzer LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:29:38 | WARNING  | src\notification.py:169 | Î´ÅäÖÃÓÐÐ§µÄÍ¨ÖªÇþµÀ£¬½«²»·¢ËÍÍÆËÍÍ¨Öª
+2026-04-26 00:29:38 | INFO     | src\search_service.py:2202 | ÒÑÆôÓÃ SearXNG ¹«¹²ÊµÀý×Ô¶¯·¢ÏÖÄ£Ê½
+2026-04-26 00:29:38 | INFO     | src\search_service.py:2218 | ÐÂÎÅÊ±Ð§²ßÂÔÒÑÆôÓÃ: profile=short, profile_days=3, NEWS_MAX_AGE_DAYS=3, effective_window=3
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:123 | µ÷¶ÈÆ÷³õÊ¼»¯Íê³É£¬×î´ó²¢·¢Êý: 3
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:124 | ÒÑÆôÓÃ¼¼Êõ·ÖÎöÒýÇæ£¨¾ùÏß/Ç÷ÊÆ/Á¿¼ÛÖ¸±ê£©
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:127 | ÊµÊ±ÐÐÇéÒÑÆôÓÃ (ÓÅÏÈ¼¶: tencent,akshare_sina,tushare)
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:131 | ³ïÂë·Ö²¼·ÖÎöÒÑÆôÓÃ
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:137 | ËÑË÷·þÎñÒÑÆôÓÃ
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:1208 | ========== ¿ªÊ¼´¦Àí 002202.SZ ==========
+2026-04-26 00:29:38 | INFO     | src\core\pipeline.py:218 | ½ð·ç¿Æ¼¼(002202.SZ) ¿ªÊ¼´ÓÊý¾ÝÔ´»ñÈ¡Êý¾Ý...
+2026-04-26 00:29:38 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 002202...
+2026-04-26 00:29:38 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 002202 ÈÕÏßÊý¾Ý: ·¶Î§=2026-02-25 ~ 2026-04-26
+2026-04-26 00:29:38 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 002202...
+2026-04-26 00:29:40 | INFO     | src\core\pipeline.py:357 | ·ðËÜ¿Æ¼¼(000973) Ç÷ÊÆ·ÖÎö: ÈõÊÆ¿ÕÍ·, ÂòÈëÐÅºÅ=¹ÛÍû, ÆÀ·Ö=35
+2026-04-26 00:29:40 | INFO     | src\core\pipeline.py:363 | ·ðËÜ¿Æ¼¼(000973) ÆôÓÃ Agent Ä£Ê½½øÐÐ·ÖÎö
+2026-04-26 00:29:40 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:29:40 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 603687 »ñÈ¡³É¹¦: ·¶Î§=2026-02-25 ~ 2026-04-26, rows=42, elapsed=13.11s
+2026-04-26 00:29:40 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 603687 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=42, elapsed=13.12s
+2026-04-26 00:29:40 | INFO     | src\agent\factory.py:171 | [AgentFactory] ToolRegistry cached (18 tools)
+2026-04-26 00:29:40 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:29:40 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:29:40 | INFO     | src\agent\factory.py:302 | [AgentFactory] Resolved skill prompt state: skills=['bull_trend'] (arch=single, explicit=False, legacy_default_prompt=True)
+
+[1;31mProvider List: https://docs.litellm.ai/docs/providers[0m
+
+
+[1;31mProvider List: https://docs.litellm.ai/docs/providers[0m
+
+
+[1;31mProvider List: https://docs.litellm.ai/docs/providers[0m
+
+
+[1;31mProvider List: https://docs.litellm.ai/docs/providers[0m
+
+2026-04-26 00:29:40 | INFO     | src\agent\llm_adapter.py:232 | Agent LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:29:41 | INFO     | hermes-agent-main\run_agent.py:63 | No .env file found. Using system environment variables.
+2026-04-26 00:29:41 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=002202, ...)
+2026-04-26 00:29:41 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.002202&beg=20260225&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:29:41 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 002202...
+2026-04-26 00:29:41 | INFO     | src\storage.py:1624 | ±£´æ 603687.SH Êý¾Ý³É¹¦£¬ÐÂÔö 42 Ìõ
+2026-04-26 00:29:41 | INFO     | src\core\pipeline.py:226 | ´óÊ¤´ï(603687.SH) Êý¾Ý±£´æ³É¹¦£¨À´Ô´: AkshareFetcher£¬ÐÂÔö 42 Ìõ£©
+2026-04-26 00:29:41 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 603687 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh603687
+2026-04-26 00:29:42 | INFO     | hermes-agent-main\run_agent.py:63 | No .env file found. Using system environment variables.
+2026-04-26 00:29:42 | WARNING  | hermes-agent-main\hermes_cli\plugins.py:585 | Failed to parse C:\Users\tan\Desktop\daily_stock_analysis-main\hermes-agent-main\plugins\disk-cleanup\plugin.yaml: 'gbk' codec can't decode byte 0x94 in position 184: illegal multibyte sequence
+2026-04-26 00:29:42 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (agent_init, shared=True) thread=analysis_task__0:8404 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:29:44 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:44 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:44 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:44 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:44 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:44 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:44 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:44 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64956 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:29:44 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:44 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:29:44 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:29:44 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:29:44 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:29:44 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 000973 ·ðËÜ¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=18.99, ÕÇµø=10.02%, Á¿±È=1.21, »»ÊÖÂÊ=10.36%, elapsed=6.59s
+2026-04-26 00:29:44 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 000973 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:45 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 002309 time
+2026-04-26 00:29:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:45 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64961 - "GET /api/v1/stocks/002309/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:29:45 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 600519 time
+2026-04-26 00:29:45 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:29:45 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:29:45 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64959 - "GET /api/v1/stocks/600519/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:29:46 | INFO     | src\services\name_to_code_resolver.py:118 | [NameResolver] AkShare cache loaded: 5510 name->code mappings
+2026-04-26 00:29:46 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64748 - "POST /api/v1/analysis/analyze HTTP/1.1" 409
+2026-04-26 00:29:46 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 603687 ´óÊ¤´ï: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=16.7, ÕÇµø=-10.02%, Á¿±È=0.89, »»ÊÖÂÊ=17.34%, elapsed=4.83s
+2026-04-26 00:29:46 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 603687 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:46 | INFO     | src\core\pipeline.py:273 | ´óÊ¤´ï(603687.SH) ÊµÊ±ÐÐÇé: ¼Û¸ñ=16.7, Á¿±È=0.89, »»ÊÖÂÊ=17.34% (À´Ô´: tencent)
+2026-04-26 00:29:46 | INFO     | hermes-agent-main\agent\model_metadata.py:1005 | Could not detect context length for model 'gpt-5.4' at https://api2.apiaqi.com/v1 ¡ª defaulting to 128,000 tokens (probe-down). Set model.context_length in config.yaml to override.
+2026-04-26 00:29:46 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1377 | OPENAI_BASE_URL is set (https://api2.apiaqi.com/v1) but model.provider is 'openai'. Auxiliary clients may route to the wrong endpoint. Run: hermes model to reconfigure, or remove OPENAI_BASE_URL from ~/.hermes/.env
+2026-04-26 00:29:46 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1727 | resolve_provider_client: unknown provider 'openai'
+2026-04-26 00:29:46 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1428 | Auxiliary auto-detect: no provider available (tried: openrouter, nous, local/custom, openai-codex, api-key). Compression, summarization, and memory flush will not work. Set OPENROUTER_API_KEY or configure a local model in config.yaml.
+
+2026-04-26 00:29:46 | WARNING  | hermes-agent-main\run_agent.py:2219 | No auxiliary LLM provider for compression ¡ª summaries will be unavailable.
+2026-04-26 00:29:46 | INFO     | hermes-agent-main\run_agent.py:9293 | conversation turn: session=dsa-hermes-bc47ef538d2d41b7aadf57f506db2fe0 model=gpt-5.4 provider=openai platform=dsa history=0 msg='Çë·ÖÎö¹ÉÆ± 000973 (·ðËÜ¿Æ¼¼)£¬²¢Éú³É¾ö²ßÒÇ±íÅÌ±¨¸æ¡£  ¹ÉÆ±´úÂë: 000973 ±¨¸æÀàÐÍ: full Êä³öÓïÑÔ: ÖÐÎÄ£¨ËùÓÐ JSON ¼üÃû±£³Ö²»±ä...'
+2026-04-26 00:29:46 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-12 (_call):42076 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:29:47 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=2.65s
+2026-04-26 00:29:47 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:47 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64957 - "GET /api/v1/stocks/600519/quote HTTP/1.1" 200
+2026-04-26 00:29:47 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:29:47 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 002202 »ñÈ¡³É¹¦: ·¶Î§=2026-02-25 ~ 2026-04-26, rows=42, elapsed=9.32s
+2026-04-26 00:29:47 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 002202 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=42, elapsed=9.32s
+2026-04-26 00:29:48 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=3.48s
+2026-04-26 00:29:48 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:48 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64960 - "GET /api/v1/stocks/002309/quote HTTP/1.1" 200
+2026-04-26 00:29:48 | INFO     | src\storage.py:1624 | ±£´æ 002202.SZ Êý¾Ý³É¹¦£¬ÐÂÔö 42 Ìõ
+2026-04-26 00:29:48 | INFO     | src\core\pipeline.py:226 | ½ð·ç¿Æ¼¼(002202.SZ) Êý¾Ý±£´æ³É¹¦£¨À´Ô´: AkshareFetcher£¬ÐÂÔö 42 Ìõ£©
+2026-04-26 00:29:48 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002202 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002202
+2026-04-26 00:29:48 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=3.79s
+2026-04-26 00:29:48 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:49 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=4.71s
+2026-04-26 00:29:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64957 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:29:49 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64959 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:29:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64748 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:29:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64960 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:29:50 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64957 - "GET /api/v1/stocks/002309/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:29:50 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64748 - "GET /api/v1/stocks/600519/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:29:50 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:64960 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:29:50 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=603687) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:29:50 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 603687 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=1.603687&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:29:50 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 603687 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:29:50 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 603687 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh603687
+2026-04-26 00:29:52 | INFO     | src\core\pipeline.py:357 | ´óÊ¤´ï(603687.SH) Ç÷ÊÆ·ÖÎö: ÈõÊÆ¿ÕÍ·, ÂòÈëÐÅºÅ=¹ÛÍû, ÆÀ·Ö=39
+2026-04-26 00:29:52 | INFO     | src\core\pipeline.py:363 | ´óÊ¤´ï(603687.SH) ÆôÓÃ Agent Ä£Ê½½øÐÐ·ÖÎö
+2026-04-26 00:29:52 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:29:52 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:29:52 | INFO     | src\agent\factory.py:302 | [AgentFactory] Resolved skill prompt state: skills=['bull_trend'] (arch=single, explicit=False, legacy_default_prompt=True)
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+2026-04-26 00:29:52 | INFO     | src\agent\llm_adapter.py:232 | Agent LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:29:52 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (agent_init, shared=True) thread=analysis_task__1:16532 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:29:52 | INFO     | hermes-agent-main\agent\model_metadata.py:1005 | Could not detect context length for model 'gpt-5.4' at https://api2.apiaqi.com/v1 ¡ª defaulting to 128,000 tokens (probe-down). Set model.context_length in config.yaml to override.
+2026-04-26 00:29:52 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1727 | resolve_provider_client: unknown provider 'openai'
+2026-04-26 00:29:52 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1428 | Auxiliary auto-detect: no provider available (tried: openrouter, nous, local/custom, openai-codex, api-key). Compression, summarization, and memory flush will not work. Set OPENROUTER_API_KEY or configure a local model in config.yaml.
+
+2026-04-26 00:29:52 | WARNING  | hermes-agent-main\run_agent.py:2219 | No auxiliary LLM provider for compression ¡ª summaries will be unavailable.
+2026-04-26 00:29:52 | INFO     | hermes-agent-main\run_agent.py:9293 | conversation turn: session=dsa-hermes-4fc745ad1313455e931dbfe1c088fa32 model=gpt-5.4 provider=openai platform=dsa history=0 msg='Çë·ÖÎö¹ÉÆ± 603687.SH (´óÊ¤´ï)£¬²¢Éú³É¾ö²ßÒÇ±íÅÌ±¨¸æ¡£  ¹ÉÆ±´úÂë: 603687.SH ±¨¸æÀàÐÍ: full Êä³öÓïÑÔ: ÖÐÎÄ£¨ËùÓÐ JSON ¼ü...'
+2026-04-26 00:29:52 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-15 (_call):46068 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:29:53 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002202 ½ð·ç¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=25.48, ÕÇµø=-0.86%, Á¿±È=0.83, »»ÊÖÂÊ=4.7%, elapsed=5.23s
+2026-04-26 00:29:53 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002202 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:29:53 | INFO     | src\core\pipeline.py:273 | ½ð·ç¿Æ¼¼(002202.SZ) ÊµÊ±ÐÐÇé: ¼Û¸ñ=25.48, Á¿±È=0.83, »»ÊÖÂÊ=4.7% (À´Ô´: tencent)
+2026-04-26 00:29:57 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 603687 ´óÊ¤´ï: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=16.7, ÕÇµø=-10.02%, Á¿±È=0.89, »»ÊÖÂÊ=17.34%, elapsed=6.29s
+2026-04-26 00:29:57 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 603687 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:00 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=002202) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:30:00 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 002202 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=0.002202&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:00 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 002202 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:30:00 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002202 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002202
+2026-04-26 00:30:00 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-12 (_call):42076 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:00 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #1: model=gpt-5.4 provider=openai in=4351 out=577 total=4928 latency=13.9s
+2026-04-26 00:30:00 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:00 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:00 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 000973 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz000973
+2026-04-26 00:30:02 | INFO     | src\core\pipeline.py:357 | ½ð·ç¿Æ¼¼(002202.SZ) Ç÷ÊÆ·ÖÎö: ¶àÍ·ÅÅÁÐ, ÂòÈëÐÅºÅ=ÂòÈë, ÆÀ·Ö=66
+2026-04-26 00:30:02 | INFO     | src\core\pipeline.py:363 | ½ð·ç¿Æ¼¼(002202.SZ) ÆôÓÃ Agent Ä£Ê½½øÐÐ·ÖÎö
+2026-04-26 00:30:02 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:30:02 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:30:02 | INFO     | src\agent\factory.py:302 | [AgentFactory] Resolved skill prompt state: skills=['bull_trend'] (arch=single, explicit=False, legacy_default_prompt=True)
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+2026-04-26 00:30:02 | INFO     | src\agent\llm_adapter.py:232 | Agent LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:30:02 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (agent_init, shared=True) thread=analysis_task__2:17168 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:02 | INFO     | hermes-agent-main\agent\model_metadata.py:1005 | Could not detect context length for model 'gpt-5.4' at https://api2.apiaqi.com/v1 ¡ª defaulting to 128,000 tokens (probe-down). Set model.context_length in config.yaml to override.
+2026-04-26 00:30:02 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1727 | resolve_provider_client: unknown provider 'openai'
+2026-04-26 00:30:02 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1428 | Auxiliary auto-detect: no provider available (tried: openrouter, nous, local/custom, openai-codex, api-key). Compression, summarization, and memory flush will not work. Set OPENROUTER_API_KEY or configure a local model in config.yaml.
+
+2026-04-26 00:30:02 | WARNING  | hermes-agent-main\run_agent.py:2219 | No auxiliary LLM provider for compression ¡ª summaries will be unavailable.
+2026-04-26 00:30:02 | INFO     | hermes-agent-main\run_agent.py:9293 | conversation turn: session=dsa-hermes-035976ab92854ad09e09eab8f3893cfb model=gpt-5.4 provider=openai platform=dsa history=0 msg='Çë·ÖÎö¹ÉÆ± 002202.SZ (½ð·ç¿Æ¼¼)£¬²¢Éú³É¾ö²ßÒÇ±íÅÌ±¨¸æ¡£  ¹ÉÆ±´úÂë: 002202.SZ ±¨¸æÀàÐÍ: full Êä³öÓïÑÔ: ÖÐÎÄ£¨ËùÓÐ JSON ...'
+2026-04-26 00:30:02 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-17 (_call):27556 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:03 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 000973 ·ðËÜ¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=18.99, ÕÇµø=10.02%, Á¿±È=1.21, »»ÊÖÂÊ=10.36%, elapsed=2.53s
+2026-04-26 00:30:03 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 000973 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:03 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_realtime_quote completed (2.59s, 391 chars)
+2026-04-26 00:30:04 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 000973...
+2026-04-26 00:30:04 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 000973 ÈÕÏßÊý¾Ý: ·¶Î§=2025-12-27 ~ 2026-04-26
+2026-04-26 00:30:04 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 000973...
+2026-04-26 00:30:05 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002202 ½ð·ç¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=25.48, ÕÇµø=-0.86%, Á¿±È=0.83, »»ÊÖÂÊ=4.7%, elapsed=5.41s
+2026-04-26 00:30:05 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002202 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:08 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=000973, ...)
+2026-04-26 00:30:08 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.000973&beg=20251227&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:08 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 000973...
+2026-04-26 00:30:09 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-15 (_call):46068 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:09 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #1: model=gpt-5.4 provider=openai in=4353 out=577 total=4930 latency=16.9s
+2026-04-26 00:30:12 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:30:12 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:30:12 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54905 - "GET /api/v1/system/config/insights HTTP/1.1" 200
+2026-04-26 00:30:13 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54905 - "GET /api/v1/agent/skills HTTP/1.1" 200
+2026-04-26 00:30:14 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-17 (_call):27556 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:14 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #1: model=gpt-5.4 provider=openai in=4355 out=241 total=4596 latency=11.8s
+2026-04-26 00:30:14 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:30:14 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 000973 »ñÈ¡³É¹¦: ·¶Î§=2025-12-27 ~ 2026-04-26, rows=76, elapsed=10.39s
+2026-04-26 00:30:14 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 000973 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=76, elapsed=10.39s
+2026-04-26 00:30:14 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 603687 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh603687
+2026-04-26 00:30:14 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_daily_history completed (10.40s, 15216 chars)
+2026-04-26 00:30:14 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-19 (_call):7612 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54905 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:30:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:15 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:30:15 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:30:15 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:30:15 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:30:16 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 600519 time
+2026-04-26 00:30:16 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:16 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:16 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54945 - "GET /api/v1/stocks/600519/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:30:16 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 002309 time
+2026-04-26 00:30:16 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:16 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:16 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54947 - "GET /api/v1/stocks/002309/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:30:16 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54947 - "GET /api/v1/agent/skills HTTP/1.1" 200
+2026-04-26 00:30:17 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54947 - "GET /api/v1/agent/skills HTTP/1.1" 200
+2026-04-26 00:30:17 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=2.49s
+2026-04-26 00:30:17 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:18 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=2.83s
+2026-04-26 00:30:18 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:18 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54944 - "GET /api/v1/stocks/600519/quote HTTP/1.1" 200
+2026-04-26 00:30:18 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=3.39s
+2026-04-26 00:30:18 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:19 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54944 - "GET /api/v1/agent/chat/sessions/feishu_ou_12a5694cd15f72414a876b24dbb26843%3Achat HTTP/1.1" 200
+2026-04-26 00:30:20 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=5.08s
+2026-04-26 00:30:20 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:20 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54946 - "GET /api/v1/stocks/002309/quote HTTP/1.1" 200
+2026-04-26 00:30:20 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 603687 ´óÊ¤´ï: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=16.7, ÕÇµø=-10.02%, Á¿±È=0.89, »»ÊÖÂÊ=17.34%, elapsed=5.76s
+2026-04-26 00:30:20 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 603687 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:20 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002202 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002202
+2026-04-26 00:30:20 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_realtime_quote completed (11.17s, 388 chars)
+2026-04-26 00:30:20 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-19 (_call):7612 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:20 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #2: model=gpt-5.4 provider=openai in=12773 out=83 total=12856 latency=5.9s cache=4736/12773 (37%)
+2026-04-26 00:30:20 | INFO     | hermes-agent-main\run_agent.py:8934 | tool analyze_trend completed (0.05s, 838 chars)
+2026-04-26 00:30:21 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 603687...
+2026-04-26 00:30:21 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:21 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:21 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:21 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:21 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:30:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55046 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:30:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55044 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:30:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55045 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:30:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54944 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:30:24 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:30:24 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:30:24 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:30:25 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:30:27 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002202 ½ð·ç¿Æ¼¼: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=25.48, ÕÇµø=-0.86%, Á¿±È=0.83, »»ÊÖÂÊ=4.7%, elapsed=6.44s
+2026-04-26 00:30:27 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002202 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:30:27 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 603687 ÈÕÏßÊý¾Ý: ·¶Î§=2025-12-27 ~ 2026-04-26
+2026-04-26 00:30:27 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_realtime_quote completed (12.40s, 388 chars)
+2026-04-26 00:30:27 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 603687...
+2026-04-26 00:30:27 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:30:27 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:30:28 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 002202...
+2026-04-26 00:30:29 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:30:30 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:30:33 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:30:33 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=603687, ...)
+2026-04-26 00:30:33 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=1.603687&beg=20251227&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:33 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 603687...
+2026-04-26 00:30:33 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:30:35 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:30:35 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:30:35 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:54946 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:30:35 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:35 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:35 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:55157 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:30:39 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:30:39 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 603687 »ñÈ¡³É¹¦: ·¶Î§=2025-12-27 ~ 2026-04-26, rows=76, elapsed=12.30s
+2026-04-26 00:30:39 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 603687 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=76, elapsed=17.76s
+2026-04-26 00:30:39 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_daily_history completed (17.77s, 15222 chars)
+2026-04-26 00:30:39 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-23 (_call):10768 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:45 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=000973) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:30:45 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 000973 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=0.000973&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:45 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 000973 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:30:45 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 002202 ÈÕÏßÊý¾Ý: ·¶Î§=2025-12-27 ~ 2026-04-26
+2026-04-26 00:30:45 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool get_chip_distribution returned error (23.66s): {"error": "No chip distribution data available for 000973"}
+2026-04-26 00:30:45 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 002202...
+2026-04-26 00:30:45 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-25 (_call):33436 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:50 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-23 (_call):10768 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:50 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #2: model=gpt-5.4 provider=openai in=12771 out=92 total=12863 latency=10.9s
+2026-04-26 00:30:50 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:30:50 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:30:50 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 603687...
+2026-04-26 00:30:50 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 603687 ÈÕÏßÊý¾Ý: ·¶Î§=2025-10-28 ~ 2026-04-26
+2026-04-26 00:30:50 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 603687...
+2026-04-26 00:30:52 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=002202, ...)
+2026-04-26 00:30:52 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.002202&beg=20251227&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:52 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 002202...
+2026-04-26 00:30:52 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-25 (_call):33436 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:52 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #3: model=gpt-5.4 provider=openai in=13297 out=85 total=13382 latency=6.9s cache=12672/13297 (95%)
+2026-04-26 00:30:52 | INFO     | src\search_service.py:2202 | ÒÑÆôÓÃ SearXNG ¹«¹²ÊµÀý×Ô¶¯·¢ÏÖÄ£Ê½
+2026-04-26 00:30:52 | INFO     | src\search_service.py:2218 | ÐÂÎÅÊ±Ð§²ßÂÔÒÑÆôÓÃ: profile=short, profile_days=3, NEWS_MAX_AGE_DAYS=3, effective_window=3
+2026-04-26 00:30:52 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ·ðËÜ¿Æ¼¼(000973), query='·ðËÜ¿Æ¼¼ 000973 ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:30:52 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=603687, ...)
+2026-04-26 00:30:52 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=1.603687&beg=20251028&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:30:53 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 603687...
+2026-04-26 00:30:54 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:30:54 | INFO     | src\search_service.py:1841 | [SearXNG] ÒÑË¢ÐÂ¹«¹²ÊµÀý³Ø£¬¹² 20 ¸öºòÑ¡ÊµÀý
+2026-04-26 00:30:56 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.rhscz.eu ËÑË÷Ê§°Ü: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o
+2026-04-26 00:30:56 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:30:57 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 002202 »ñÈ¡³É¹¦: ·¶Î§=2025-12-27 ~ 2026-04-26, rows=76, elapsed=11.47s
+2026-04-26 00:30:57 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 002202 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=76, elapsed=28.91s
+2026-04-26 00:30:57 | INFO     | hermes-agent-main\run_agent.py:8934 | tool get_daily_history completed (28.91s, 15282 chars)
+2026-04-26 00:30:57 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-27 (_call):40364 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:30:59 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.rhscz.eu ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:30:59 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:30:59 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 603687 »ñÈ¡³É¹¦: ·¶Î§=2025-10-28 ~ 2026-04-26, rows=120, elapsed=9.16s
+2026-04-26 00:30:59 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 603687 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=120, elapsed=9.16s
+2026-04-26 00:30:59 | INFO     | src\agent\tools\analysis_tools.py:51 | analyze_trend(603687): DB empty, loaded 120 rows from DataFetcherManager
+2026-04-26 00:30:59 | INFO     | hermes-agent-main\run_agent.py:8934 | tool analyze_trend completed (9.21s, 813 chars)
+2026-04-26 00:31:00 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÏìÓ¦JSON½âÎöÊ§°Ü
+2026-04-26 00:31:00 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://search.rhscz.eu: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o£»https://searx.rhscz.eu: Too Many Requests£»https://search.hbubli.cc: ÏìÓ¦JSON½âÎöÊ§°Ü£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:31:00 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool search_stock_news returned error (8.53s): {"query": "·ðËÜ¿Æ¼¼ 000973 ¹ÉÆ± ×îÐÂÏûÏ¢", "success": false, "error": "ËùÓÐËÑË÷ÒýÇæ¶¼²»¿ÉÓÃ»òËÑË÷Ê§°Ü"}
+2026-04-26 00:31:00 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-29 (_call):36896 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:02 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-27 (_call):40364 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:02 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #2: model=gpt-5.4 provider=openai in=12468 out=106 total=12574 latency=5.5s cache=4224/12468 (34%)
+2026-04-26 00:31:02 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:31:02 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:31:02 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 002202...
+2026-04-26 00:31:02 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 002202 ÈÕÏßÊý¾Ý: ·¶Î§=2025-10-28 ~ 2026-04-26
+2026-04-26 00:31:02 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 002202...
+2026-04-26 00:31:03 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=603687) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:31:03 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 603687 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=1.603687&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:31:03 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 603687 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:31:03 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool get_chip_distribution returned error (3.19s): {"error": "No chip distribution data available for 603687"}
+2026-04-26 00:31:03 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-31 (_call):3668 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:07 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=002202, ...)
+2026-04-26 00:31:07 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.002202&beg=20251028&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:31:07 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 002202...
+2026-04-26 00:31:10 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-31 (_call):3668 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:10 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #3: model=gpt-5.4 provider=openai in=13283 out=112 total=13395 latency=7.0s cache=12672/13283 (95%)
+2026-04-26 00:31:10 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ´óÊ¤´ï(603687), query='´óÊ¤´ï 603687 ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:31:12 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:31:12 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 002202 »ñÈ¡³É¹¦: ·¶Î§=2025-10-28 ~ 2026-04-26, rows=120, elapsed=9.65s
+2026-04-26 00:31:12 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 002202 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=120, elapsed=9.66s
+2026-04-26 00:31:12 | INFO     | src\agent\tools\analysis_tools.py:51 | analyze_trend(002202): DB empty, loaded 120 rows from DataFetcherManager
+2026-04-26 00:31:12 | INFO     | hermes-agent-main\run_agent.py:8934 | tool analyze_trend completed (9.72s, 822 chars)
+2026-04-26 00:31:12 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.rhscz.eu ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:31:14 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÏìÓ¦JSON½âÎöÊ§°Ü
+2026-04-26 00:31:15 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=002202) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:31:18 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 002202 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=0.002202&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:31:18 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 002202 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:31:18 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool get_chip_distribution returned error (5.26s): {"error": "No chip distribution data available for 002202"}
+2026-04-26 00:31:18 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-34 (_call):27588 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:18 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.namejeff.xyz ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:31:18 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://searx.rhscz.eu: Too Many Requests£»https://search.hbubli.cc: ÏìÓ¦JSON½âÎöÊ§°Ü£»https://searx.namejeff.xyz: Too Many Requests£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:31:18 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool search_stock_news returned error (8.04s): {"query": "´óÊ¤´ï 603687 ¹ÉÆ± ×îÐÂÏûÏ¢", "success": false, "error": "ËùÓÐËÑË÷ÒýÇæ¶¼²»¿ÉÓÃ»òËÑË÷Ê§°Ü"}
+2026-04-26 00:31:18 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-35 (_call):29236 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:24 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-34 (_call):27588 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:31:24 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #3: model=gpt-5.4 provider=openai in=13007 out=74 total=13081 latency=6.5s cache=12416/13007 (95%)
+2026-04-26 00:31:24 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ½ð·ç¿Æ¼¼(002202), query='½ð·ç¿Æ¼¼ 002202 ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:31:26 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÏìÓ¦JSON½âÎöÊ§°Ü
+2026-04-26 00:31:27 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.namejeff.xyz ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:31:30 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.mdosch.de ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:31:30 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://search.hbubli.cc: ÏìÓ¦JSON½âÎöÊ§°Ü£»https://searx.namejeff.xyz: Too Many Requests£»https://search.mdosch.de: Too Many Requests£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:31:30 | WARNING  | hermes-agent-main\run_agent.py:8932 | Tool search_stock_news returned error (5.33s): {"query": "½ð·ç¿Æ¼¼ 002202 ¹ÉÆ± ×îÐÂÏûÏ¢", "success": false, "error": "ËùÓÐËÑË÷ÒýÇæ¶¼²»¿ÉÓÃ»òËÑË÷Ê§°Ü"}
+2026-04-26 00:31:30 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-36 (_call):2900 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:32:54 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-35 (_call):29236 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:32:54 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #4: model=gpt-5.4 provider=openai in=13442 out=5063 total=18505 latency=96.1s cache=13312/13442 (99%)
+2026-04-26 00:32:54 | INFO     | hermes-agent-main\run_agent.py:12263 | Turn ended: reason=text_response(finish_reason=stop) model=gpt-5.4 api_calls=4/10 budget=4/10 tool_turns=3 last_msg_role=assistant response_len=4526 session=dsa-hermes-4fc745ad1313455e931dbfe1c088fa32
+2026-04-26 00:32:54 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (agent_close, shared=True, tcp_force_closed=0) thread=analysis_task__1:16532 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:32:54 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ´óÊ¤´ï(603687.SH), query='´óÊ¤´ï 603687.SH ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:32:59 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.rhscz.eu ËÑË÷Ê§°Ü: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o
+2026-04-26 00:33:01 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-29 (_call):36896 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:33:01 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #4: model=gpt-5.4 provider=openai in=13429 out=6540 total=19969 latency=120.7s cache=13184/13429 (98%)
+2026-04-26 00:33:01 | INFO     | hermes-agent-main\run_agent.py:12263 | Turn ended: reason=text_response(finish_reason=stop) model=gpt-5.4 api_calls=4/10 budget=4/10 tool_turns=3 last_msg_role=assistant response_len=4505 session=dsa-hermes-bc47ef538d2d41b7aadf57f506db2fe0
+2026-04-26 00:33:01 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (agent_close, shared=True, tcp_force_closed=0) thread=analysis_task__0:8404 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:33:01 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ·ðËÜ¿Æ¼¼(000973), query='·ðËÜ¿Æ¼¼ 000973 ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:33:03 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.rhscz.eu ËÑË÷Ê§°Ü: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o
+2026-04-26 00:33:04 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.rhscz.eu ËÑË÷Ê§°Ü: ÍøÂçÇëÇóÊ§°Ü: HTTPSConnectionPool(host='searx.rhscz.eu', port=443): Max retries exceeded with url: /search?q=%E5%A4%A7%E8%83%9C%E8%BE%BE+603687.SH+%E8%82%A1%E7%A5%A8+%E6%9C%80%E6%96%B0%E6%B6%88%E6%81%AF&format=json&time_range=week&pageno=1 (Caused by SSLError(SSLEOFError(8, 'EOF occurred in violation of protocol (_ssl.c:1002)')))
+2026-04-26 00:33:05 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.rhscz.eu ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:33:07 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÏìÓ¦JSON½âÎöÊ§°Ü
+2026-04-26 00:33:07 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://search.rhscz.eu: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o£»https://searx.rhscz.eu: Too Many Requests£»https://search.hbubli.cc: ÏìÓ¦JSON½âÎöÊ§°Ü£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:33:07 | INFO     | src\core\pipeline.py:1232 | [000973] ·ÖÎöÍê³É: ¹ÛÍû, ÆÀ·Ö 48
+2026-04-26 00:33:07 | INFO     | src\services\task_queue.py:597 | [TaskQueue] ÈÎÎñÍê³É: a322969312f347698ed943f45612d059 (000973)
+2026-04-26 00:33:10 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÇëÇó³¬Ê±
+2026-04-26 00:33:10 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://search.rhscz.eu: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o£»https://searx.rhscz.eu: ÍøÂçÇëÇóÊ§°Ü: HTTPSConnectionPool(host='searx.rhscz.eu', port=443): Max retries exceeded with url: /search?q=%E5%A4%A7%E8%83%9C%E8%BE%BE+603687.SH+%E8%82%A1%E7%A5%A8+%E6%9C%80%E6%96%B0%E6%B6%88%E6%81%AF&format=json&time_range=week&pageno=1 (Caused by SSLError(SSLEOFError(8, 'EOF occurred in violation of protocol (_ssl.c:1002)')))£»https://search.hbubli.cc: ÇëÇó³¬Ê±£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:33:10 | INFO     | src\core\pipeline.py:1232 | [603687.SH] ·ÖÎöÍê³É: ¼õ²Ö, ÆÀ·Ö 29
+2026-04-26 00:33:10 | INFO     | src\services\task_queue.py:597 | [TaskQueue] ÈÎÎñÍê³É: 77240808ee1b4a6e9928e2edf6875ae1 (603687.SH)
+2026-04-26 00:33:17 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (request_complete, shared=False, tcp_force_closed=0) thread=Thread-36 (_call):2900 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:33:17 | INFO     | hermes-agent-main\run_agent.py:10375 | API call #4: model=gpt-5.4 provider=openai in=13128 out=5797 total=18925 latency=107.3s cache=12928/13128 (98%)
+2026-04-26 00:33:17 | INFO     | hermes-agent-main\run_agent.py:12263 | Turn ended: reason=text_response(finish_reason=stop) model=gpt-5.4 api_calls=4/10 budget=4/10 tool_turns=3 last_msg_role=assistant response_len=4426 session=dsa-hermes-035976ab92854ad09e09eab8f3893cfb
+2026-04-26 00:33:17 | INFO     | hermes-agent-main\run_agent.py:5238 | OpenAI client closed (agent_close, shared=True, tcp_force_closed=0) thread=analysis_task__2:17168 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:33:17 | INFO     | src\search_service.py:2758 | ËÑË÷¹ÉÆ±ÐÂÎÅ: ½ð·ç¿Æ¼¼(002202.SZ), query='½ð·ç¿Æ¼¼ 002202.SZ ¹ÉÆ± ×îÐÂÏûÏ¢', Ê±¼ä·¶Î§: ½ü3Ìì (profile=short, NEWS_MAX_AGE_DAYS=3, prefer_chinese=True), Ä¿±êÌõÊý=5, providerÇëÇóÌõÊý=10
+2026-04-26 00:33:21 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.rhscz.eu ËÑË÷Ê§°Ü: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o
+2026-04-26 00:33:23 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://searx.rhscz.eu ËÑË÷Ê§°Ü: Too Many Requests
+2026-04-26 00:33:27 | WARNING  | src\search_service.py:2072 | [SearXNG] ÊµÀý https://search.hbubli.cc ËÑË÷Ê§°Ü: ÏìÓ¦JSON½âÎöÊ§°Ü
+2026-04-26 00:33:27 | WARNING  | src\search_service.py:2874 | SearXNG ËÑË÷Ê§°Ü: https://search.rhscz.eu: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount o£»https://searx.rhscz.eu: Too Many Requests£»https://search.hbubli.cc: ÏìÓ¦JSON½âÎöÊ§°Ü£¬³¢ÊÔÏÂÒ»¸öÒýÇæ
+2026-04-26 00:33:27 | INFO     | src\core\pipeline.py:1232 | [002202.SZ] ·ÖÎöÍê³É: ¹ÛÍû, ÆÀ·Ö 58
+2026-04-26 00:33:27 | INFO     | src\services\task_queue.py:597 | [TaskQueue] ÈÎÎñÍê³É: 7641004c9a674e37a3bdd957b8ffce16 (002202.SZ)
+2026-04-26 00:40:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:40:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:40:15 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:40:15 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:40:15 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:40:17 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:40:18 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:40:19 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:40:19 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:40:19 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:40:19 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:40:23 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:40:24 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:40:26 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:40:27 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:40:28 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:40:28 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:40:28 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:60032 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:40:49 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:45:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49413 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:45:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49411 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:45:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:45:22 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49410 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:22 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:45:22 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:45:22 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:45:22 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:45:22 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:45:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49411 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:45:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49414 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:45:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49415 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:45:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:25 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:45:25 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:45:26 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:45:26 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:45:26 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:45:27 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "PUT /api/v1/system/config HTTP/1.1" 200
+2026-04-26 00:45:27 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:45:27 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:45:29 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "PUT /api/v1/system/config HTTP/1.1" 200
+2026-04-26 00:45:29 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:45:30 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:45:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/3 HTTP/1.1" 200
+2026-04-26 00:45:32 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:45:32 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/3/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:33 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/4 HTTP/1.1" 200
+2026-04-26 00:45:33 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/4/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:33 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/3 HTTP/1.1" 200
+2026-04-26 00:45:34 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:45:34 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49412 - "GET /api/v1/history/3/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:34 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:45:36 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:45:36 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:45:36 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49410 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:45:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49602 - "GET /api/v1/history/4 HTTP/1.1" 200
+2026-04-26 00:45:49 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49602 - "GET /api/v1/history/4/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:45:53 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:49602 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:45:59 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:46:23 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61345 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:46:42 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:46:42 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:46:42 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:46:42 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:46:42 | INFO     | src\market_analyzer.py:270 | [´óÅÌ] »ñÈ¡Ö÷ÒªÖ¸ÊýÊµÊ±ÐÐÇé...
+2026-04-26 00:46:46 | INFO     | data_provider\akshare_fetcher.py:1768 | [APIµ÷ÓÃ] ak.stock_zt_pool_zbgc_em(date=20260426) »ñÈ¡Õ¨°å¼ÒÊý...
+2026-04-26 00:46:46 | INFO     | data_provider\base.py:1693 | [AkshareFetcher] »ñÈ¡Õ¨°å¼ÒÊý³É¹¦
+2026-04-26 00:46:46 | INFO     | data_provider\akshare_fetcher.py:1812 | [APIµ÷ÓÃ] ak.stock_board_industry_name_em() »ñÈ¡°å¿éÅÅÐÐ...
+2026-04-26 00:46:46 | INFO     | data_provider\akshare_fetcher.py:1638 | [APIµ÷ÓÃ] ak.stock_zh_a_spot_em() »ñÈ¡ÊÐ³¡Í³¼Æ...
+2026-04-26 00:46:47 | INFO     | data_provider\base.py:1657 | [AkshareFetcher] »ñÈ¡Ö¸ÊýÐÐÇé³É¹¦
+2026-04-26 00:46:47 | INFO     | src\market_analyzer.py:296 | [´óÅÌ] »ñÈ¡µ½ 6 ¸öÖ¸ÊýÐÐÇé
+2026-04-26 00:46:51 | WARNING  | data_provider\akshare_fetcher.py:1820 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÐÐÒµ°å¿éÅÅÐÐÊ§°Ü: HTTPSConnectionPool(host='17.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m%3A90+t%3A2+f%3A%2150&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf26%2Cf22%2Cf33%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152%2Cf124%2Cf107%2Cf104%2Cf105%2Cf140%2Cf141%2Cf207%2Cf208%2Cf209%2Cf222 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:46:52 | WARNING  | data_provider\akshare_fetcher.py:1643 | [Akshare] ¶«²Æ½Ó¿Ú»ñÈ¡ÊÐ³¡Í³¼ÆÊ§°Ü: HTTPSConnectionPool(host='82.push2.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/clist/get?pn=1&pz=100&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f12&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6%2Cf7%2Cf8%2Cf9%2Cf10%2Cf12%2Cf13%2Cf14%2Cf15%2Cf16%2Cf17%2Cf18%2Cf20%2Cf21%2Cf23%2Cf24%2Cf25%2Cf22%2Cf11%2Cf62%2Cf128%2Cf136%2Cf115%2Cf152 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))£¬³¢ÊÔÐÂÀË½Ó¿Ú
+2026-04-26 00:46:53 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61477 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:46:55 | INFO     | data_provider\akshare_fetcher.py:1827 | [APIµ÷ÓÃ] ak.stock_sector_spot() »ñÈ¡ÐÐÒµ°å¿éÅÅÐÐ(ÐÂÀË)...
+2026-04-26 00:46:55 | INFO     | data_provider\base.py:2496 | [AkshareFetcher] »ñÈ¡°å¿éÅÅÐÐ³É¹¦
+2026-04-26 00:46:55 | WARNING  | src\services\market_overview_service.py:94 | Timed out loading market stats for cn
+2026-04-26 00:46:55 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61398 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:46:56 | INFO     | data_provider\akshare_fetcher.py:1650 | [APIµ÷ÓÃ] ak.stock_zh_a_spot() »ñÈ¡ÊÐ³¡Í³¼Æ(ÐÂÀË)...
+2026-04-26 00:46:59 | INFO     | src\services\task_queue.py:403 | [TaskQueue] ÈÎÎñÒÑÌá½»: 002460.SZ -> ea81997284e74737a5875e9e46c4b2f4
+2026-04-26 00:46:59 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:46:59 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "POST /api/v1/analysis/analyze HTTP/1.1" 202
+2026-04-26 00:46:59 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:46:59 | INFO     | src\analyzer.py:990 | Analyzer LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:46:59 | WARNING  | src\notification.py:169 | Î´ÅäÖÃÓÐÐ§µÄÍ¨ÖªÇþµÀ£¬½«²»·¢ËÍÍÆËÍÍ¨Öª
+2026-04-26 00:46:59 | INFO     | src\search_service.py:2202 | ÒÑÆôÓÃ SearXNG ¹«¹²ÊµÀý×Ô¶¯·¢ÏÖÄ£Ê½
+2026-04-26 00:46:59 | INFO     | src\search_service.py:2218 | ÐÂÎÅÊ±Ð§²ßÂÔÒÑÆôÓÃ: profile=short, profile_days=3, NEWS_MAX_AGE_DAYS=3, effective_window=3
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:123 | µ÷¶ÈÆ÷³õÊ¼»¯Íê³É£¬×î´ó²¢·¢Êý: 3
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:124 | ÒÑÆôÓÃ¼¼Êõ·ÖÎöÒýÇæ£¨¾ùÏß/Ç÷ÊÆ/Á¿¼ÛÖ¸±ê£©
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:127 | ÊµÊ±ÐÐÇéÒÑÆôÓÃ (ÓÅÏÈ¼¶: tencent,akshare_sina,tushare)
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:131 | ³ïÂë·Ö²¼·ÖÎöÒÑÆôÓÃ
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:137 | ËÑË÷·þÎñÒÑÆôÓÃ
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:1208 | ========== ¿ªÊ¼´¦Àí 002460.SZ ==========
+2026-04-26 00:46:59 | INFO     | src\core\pipeline.py:218 | ¸Ó·æï®Òµ(002460.SZ) ¿ªÊ¼´ÓÊý¾ÝÔ´»ñÈ¡Êý¾Ý...
+2026-04-26 00:46:59 | INFO     | data_provider\base.py:1009 | [Êý¾ÝÔ´³¢ÊÔ 1/6] [AkshareFetcher] »ñÈ¡ 002460...
+2026-04-26 00:46:59 | INFO     | data_provider\base.py:373 | [AkshareFetcher] ¿ªÊ¼»ñÈ¡ 002460 ÈÕÏßÊý¾Ý: ·¶Î§=2026-02-25 ~ 2026-04-26
+2026-04-26 00:46:59 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ¶«·½²Æ¸» »ñÈ¡ 002460...
+2026-04-26 00:47:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/2 HTTP/1.1" 200
+2026-04-26 00:47:03 | INFO     | data_provider\akshare_fetcher.py:406 | [APIµ÷ÓÃ] ak.stock_zh_a_hist(symbol=002460, ...)
+2026-04-26 00:47:03 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/2/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:47:03 | WARNING  | data_provider\akshare_fetcher.py:387 | [Êý¾ÝÔ´] ¶«·½²Æ¸» »ñÈ¡Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.002460&beg=20260225&end=20260426 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:47:03 | INFO     | data_provider\akshare_fetcher.py:379 | [Êý¾ÝÔ´] ³¢ÊÔÊ¹ÓÃ ÐÂÀË²Æ¾­ »ñÈ¡ 002460...
+2026-04-26 00:47:04 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/1 HTTP/1.1" 200
+2026-04-26 00:47:04 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/1/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:47:08 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "DELETE /api/v1/history HTTP/1.1" 200
+2026-04-26 00:47:08 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:47:08 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/4 HTTP/1.1" 200
+2026-04-26 00:47:08 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history/4/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:47:10 | INFO     | data_provider\akshare_fetcher.py:383 | [Êý¾ÝÔ´] ÐÂÀË²Æ¾­ »ñÈ¡³É¹¦
+2026-04-26 00:47:10 | INFO     | data_provider\base.py:392 | [AkshareFetcher] 002460 »ñÈ¡³É¹¦: ·¶Î§=2026-02-25 ~ 2026-04-26, rows=42, elapsed=11.22s
+2026-04-26 00:47:10 | INFO     | data_provider\base.py:1021 | [Êý¾ÝÔ´Íê³É] 002460 Ê¹ÓÃ [AkshareFetcher] »ñÈ¡³É¹¦: rows=42, elapsed=11.22s
+2026-04-26 00:47:11 | INFO     | src\storage.py:1624 | ±£´æ 002460.SZ Êý¾Ý³É¹¦£¬ÐÂÔö 42 Ìõ
+2026-04-26 00:47:11 | INFO     | src\core\pipeline.py:226 | ¸Ó·æï®Òµ(002460.SZ) Êý¾Ý±£´æ³É¹¦£¨À´Ô´: AkshareFetcher£¬ÐÂÔö 42 Ìõ£©
+2026-04-26 00:47:11 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002460 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002460
+2026-04-26 00:47:12 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:12 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:12 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:12 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:12 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:12 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:12 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:47:12 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:12 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:12 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:47:12 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:47:12 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 600519 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sh600519
+2026-04-26 00:47:12 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002309 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002309
+2026-04-26 00:47:12 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:12 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:12 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/market/overview?region=cn HTTP/1.1" 200
+2026-04-26 00:47:13 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:47:13 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 002309 time
+2026-04-26 00:47:13 | INFO     | src\services\stock_service.py:924 | ¶¢ÅÌÊµÊ±ÐÐÇéÈÔÔÚ¼ÓÔØ£¬ÏÈ·µ»ØÒÑ¾ÍÐ÷Í¼±íÊý¾Ý: 600519 time
+2026-04-26 00:47:13 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:13 | WARNING  | data_provider\tushare_fetcher.py:164 | Tushare Token Î´ÅäÖÃ£¬´ËÊý¾ÝÔ´²»¿ÉÓÃ
+2026-04-26 00:47:13 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:13 | INFO     | data_provider\base.py:901 | ÒÑ³õÊ¼»¯ 6 ¸öÊý¾ÝÔ´£¨°´ÓÅÏÈ¼¶£©: AkshareFetcher(P1), TushareFetcher(P2), PytdxFetcher(P2), BaostockFetcher(P3), YfinanceFetcher(P4), LongbridgeFetcher(P5)
+2026-04-26 00:47:13 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62269 - "GET /api/v1/stocks/002309/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:47:13 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62267 - "GET /api/v1/stocks/600519/monitor?granularity=time HTTP/1.1" 200
+2026-04-26 00:47:14 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002460 ¸Ó·æï®Òµ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=84.99, ÕÇµø=6.4%, Á¿±È=1.34, »»ÊÖÂÊ=8.01%, elapsed=2.79s
+2026-04-26 00:47:14 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002460 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:14 | INFO     | src\core\pipeline.py:273 | ¸Ó·æï®Òµ(002460.SZ) ÊµÊ±ÐÐÇé: ¼Û¸ñ=84.99, Á¿±È=1.34, »»ÊÖÂÊ=8.01% (À´Ô´: tencent)
+2026-04-26 00:47:14 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=2.72s
+2026-04-26 00:47:14 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62359 - "GET /api/v1/analysis/tasks/stream HTTP/1.1" 200
+2026-04-26 00:47:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62269 - "GET /api/v1/system/config?include_schema=true HTTP/1.1" 200
+2026-04-26 00:47:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:61526 - "GET /api/v1/history?page=1&limit=20&start_date=2026-03-27&end_date=2026-04-26 HTTP/1.1" 200
+2026-04-26 00:47:15 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=3.11s
+2026-04-26 00:47:15 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62266 - "GET /api/v1/stocks/002309/quote HTTP/1.1" 200
+2026-04-26 00:47:15 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62267 - "GET /api/v1/history/4/news?limit=8 HTTP/1.1" 200
+2026-04-26 00:47:15 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002309 ÖÐÀû¼¯ÍÅ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=4.12, ÕÇµø=-1.9%, Á¿±È=0.57, »»ÊÖÂÊ=10.44%, elapsed=3.31s
+2026-04-26 00:47:15 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002309 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:16 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 600519 ¹óÖÝÃ©Ì¨: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=1458.49, ÕÇµø=2.78%, Á¿±È=1.26, »»ÊÖÂÊ=0.44%, elapsed=4.70s
+2026-04-26 00:47:16 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 600519 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:16 | INFO     | D:\python\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py:484 | 127.0.0.1:62268 - "GET /api/v1/stocks/600519/quote HTTP/1.1" 200
+2026-04-26 00:47:17 | INFO     | data_provider\base.py:1680 | [AkshareFetcher] »ñÈ¡ÊÐ³¡Í³¼Æ³É¹¦
+2026-04-26 00:47:19 | INFO     | data_provider\akshare_fetcher.py:1483 | [APIµ÷ÓÃ] ak.stock_cyq_em(symbol=002460) »ñÈ¡³ïÂë·Ö²¼...
+2026-04-26 00:47:19 | ERROR    | data_provider\akshare_fetcher.py:1521 | [API´íÎó] »ñÈ¡ 002460 ³ïÂë·Ö²¼Ê§°Ü: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?secid=0.002460&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&klt=101&fqt=0&end=20260426&lmt=210 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))
+2026-04-26 00:47:19 | WARNING  | data_provider\base.py:1458 | [³ïÂë·Ö²¼] 002460 ËùÓÐÊý¾ÝÔ´¾ùÊ§°Ü
+2026-04-26 00:47:19 | INFO     | data_provider\akshare_fetcher.py:1099 | [APIµ÷ÓÃ] ÌÚÑ¶²Æ¾­½Ó¿Ú»ñÈ¡ 002460 ÊµÊ±ÐÐÇé: endpoint=qt.gtimg.cn/q, symbol=sz002460
+2026-04-26 00:47:21 | INFO     | src\core\pipeline.py:357 | ¸Ó·æï®Òµ(002460.SZ) Ç÷ÊÆ·ÖÎö: ÈõÊÆ¿ÕÍ·, ÂòÈëÐÅºÅ=³ÖÓÐ, ÆÀ·Ö=50
+2026-04-26 00:47:21 | INFO     | src\core\pipeline.py:363 | ¸Ó·æï®Òµ(002460.SZ) ÆôÓÃ Agent Ä£Ê½½øÐÐ·ÖÎö
+2026-04-26 00:47:21 | INFO     | src\agent\skills\base.py:431 | Activated skills: ['bull_trend']
+2026-04-26 00:47:21 | INFO     | src\agent\factory.py:257 | [AgentFactory] Activated skills: ['bull_trend']
+2026-04-26 00:47:21 | INFO     | src\agent\factory.py:302 | [AgentFactory] Resolved skill prompt state: skills=['bull_trend'] (arch=single, explicit=False, legacy_default_prompt=True)
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+
+Provider List: https://docs.litellm.ai/docs/providers
+
+2026-04-26 00:47:21 | INFO     | src\agent\llm_adapter.py:232 | Agent LLM: litellm initialized (model=openai/gpt-5.4)
+2026-04-26 00:47:21 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (agent_init, shared=True) thread=analysis_task__0:8404 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4
+2026-04-26 00:47:24 | INFO     | data_provider\akshare_fetcher.py:1204 | [ÊµÊ±ÐÐÇé-ÌÚÑ¶] 002460 ¸Ó·æï®Òµ: endpoint=qt.gtimg.cn/q, ¼Û¸ñ=84.99, ÕÇµø=6.4%, Á¿±È=1.34, »»ÊÖÂÊ=8.01%, elapsed=4.95s
+2026-04-26 00:47:24 | INFO     | data_provider\base.py:1273 | [ÊµÊ±ÐÐÇé] 002460 ³É¹¦»ñÈ¡ (À´Ô´: tencent)
+2026-04-26 00:47:24 | INFO     | hermes-agent-main\agent\model_metadata.py:1005 | Could not detect context length for model 'gpt-5.4' at https://api2.apiaqi.com/v1 ¡ª defaulting to 128,000 tokens (probe-down). Set model.context_length in config.yaml to override.
+2026-04-26 00:47:24 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1727 | resolve_provider_client: unknown provider 'openai'
+2026-04-26 00:47:25 | WARNING  | hermes-agent-main\agent\auxiliary_client.py:1428 | Auxiliary auto-detect: no provider available (tried: openrouter, nous, local/custom, openai-codex, api-key). Compression, summarization, and memory flush will not work. Set OPENROUTER_API_KEY or configure a local model in config.yaml.
+
+2026-04-26 00:47:25 | WARNING  | hermes-agent-main\run_agent.py:2219 | No auxiliary LLM provider for compression ¡ª summaries will be unavailable.
+2026-04-26 00:47:25 | INFO     | hermes-agent-main\run_agent.py:9293 | conversation turn: session=dsa-hermes-7ae3cba855ad4853a6b261c73fe5c558 model=gpt-5.4 provider=openai platform=dsa history=0 msg='Çë·ÖÎö¹ÉÆ± 002460.SZ (¸Ó·æï®Òµ)£¬²¢Éú³É¾ö²ßÒÇ±íÅÌ±¨¸æ¡£  ¹ÉÆ±´úÂë: 002460.SZ ±¨¸æÀàÐÍ: full Êä³öÓïÑÔ: ÖÐÎÄ£¨ËùÓÐ JSON ...'
+2026-04-26 00:47:25 | INFO     | hermes-agent-main\run_agent.py:5163 | OpenAI client created (codex_stream_request, shared=False) thread=Thread-41 (_call):18588 provider=openai base_url=https://api2.apiaqi.com/v1 model=gpt-5.4

@@ -39,7 +39,7 @@ class DuplicateTradeDedupHashError(Exception):
 
 
 class PortfolioBusyError(Exception):
-    """Raised when SQLite write serialization cannot acquire the ledger lock."""
+    """Raised when a transient database write conflict blocks the ledger."""
 
 
 class PortfolioRepository:
@@ -137,19 +137,11 @@ class PortfolioRepository:
     def portfolio_write_session(self):
         session = self.db.get_session()
         try:
-            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
-        except OperationalError as exc:
-            session.close()
-            if self._is_sqlite_locked_error(exc):
-                raise PortfolioBusyError("Portfolio ledger is busy; please retry shortly.") from exc
-            raise
-
-        try:
             yield session
             session.commit()
         except OperationalError as exc:
             session.rollback()
-            if self._is_sqlite_locked_error(exc):
+            if self._is_transient_write_conflict(exc):
                 raise PortfolioBusyError("Portfolio ledger is busy; please retry shortly.") from exc
             raise
         except Exception:
@@ -875,14 +867,15 @@ class PortfolioRepository:
         )
 
     @staticmethod
-    def _is_sqlite_locked_error(exc: OperationalError) -> bool:
+    def _is_transient_write_conflict(exc: OperationalError) -> bool:
         err_text = str(getattr(exc, "orig", exc)).lower()
         return any(
             token in err_text
             for token in (
+                "lock wait timeout exceeded",
+                "deadlock found when trying to get lock",
+                "try restarting transaction",
                 "database is locked",
-                "database schema is locked",
-                "database table is locked",
             )
         )
 

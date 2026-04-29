@@ -71,6 +71,108 @@ class SystemConfigResponse(BaseModel):
     updated_at: Optional[str] = None
 
 
+class SystemConfigInsightHighlight(BaseModel):
+    """Runtime highlight shown on the config overview page."""
+
+    key: str
+    label: str
+    value: str
+    description: Optional[str] = None
+
+
+class SystemConfigPolicyBlock(BaseModel):
+    """Readable policy/prompt fragment derived from runtime state."""
+
+    id: str
+    title: str
+    description: Optional[str] = None
+    content: str
+
+
+class SystemConfigPromptPreview(BaseModel):
+    """Resolved system prompt preview for one market/mode variant."""
+
+    id: str
+    title: str
+    mode: Literal["analysis", "chat"]
+    market: Literal["cn", "us"]
+    report_language: Literal["zh", "en"]
+    template_mode: Literal["legacy", "skill_aware"]
+    content: str
+
+
+class SystemConfigSkillSummary(BaseModel):
+    """Skill metadata for config overview display."""
+
+    id: str
+    name: str
+    description: str
+    source: Optional[str] = None
+    category: Optional[str] = None
+    market_regimes: List[str] = Field(default_factory=list)
+    default_priority: Optional[int] = None
+    is_active: bool = False
+    is_default: bool = False
+    is_default_router: bool = False
+    user_invocable: bool = True
+
+
+class MarketStrategyDimensionResponse(BaseModel):
+    """One market strategy blueprint dimension."""
+
+    name: str
+    objective: str
+    checkpoints: List[str] = Field(default_factory=list)
+
+
+class MarketStrategyBlueprintResponse(BaseModel):
+    """Market strategy blueprint summary."""
+
+    region: Literal["cn", "us"]
+    title: str
+    positioning: str
+    principles: List[str] = Field(default_factory=list)
+    dimensions: List[MarketStrategyDimensionResponse] = Field(default_factory=list)
+    action_framework: List[str] = Field(default_factory=list)
+
+
+class SystemConfigSnapshotItem(BaseModel):
+    """Read-only config snapshot item for overview display."""
+
+    key: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    category: str
+    value: str
+    is_sensitive: bool
+    is_configured: bool
+    data_type: Optional[str] = None
+    ui_control: Optional[str] = None
+
+
+class SystemConfigSnapshotCategory(BaseModel):
+    """Grouped read-only config snapshot section."""
+
+    category: str
+    title: str
+    description: Optional[str] = None
+    items: List[SystemConfigSnapshotItem] = Field(default_factory=list)
+
+
+class SystemConfigInsightsResponse(BaseModel):
+    """Aggregated runtime config insights for the overview page."""
+
+    config_version: str
+    updated_at: Optional[str] = None
+    runtime_highlights: List[SystemConfigInsightHighlight] = Field(default_factory=list)
+    policy_blocks: List[SystemConfigPolicyBlock] = Field(default_factory=list)
+    prompt_previews: List[SystemConfigPromptPreview] = Field(default_factory=list)
+    active_skills: List[SystemConfigSkillSummary] = Field(default_factory=list)
+    available_skills: List[SystemConfigSkillSummary] = Field(default_factory=list)
+    market_blueprints: List[MarketStrategyBlueprintResponse] = Field(default_factory=list)
+    config_snapshot: List[SystemConfigSnapshotCategory] = Field(default_factory=list)
+
+
 class ExportSystemConfigResponse(BaseModel):
     """Desktop-only export payload for raw `.env` backups."""
 

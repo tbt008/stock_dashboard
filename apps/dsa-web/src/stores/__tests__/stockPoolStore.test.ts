@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { analysisApi, DuplicateTaskError } from '../../api/analysis';
 import { historyApi } from '../../api/history';
-import { systemConfigApi } from '../../api/systemConfig';
+import { watchlistApi } from '../../api/watchlist';
 import { useStockPoolStore } from '../stockPoolStore';
 
 vi.mock('../../api/history', () => ({
@@ -22,12 +22,12 @@ vi.mock('../../api/analysis', async () => {
   };
 });
 
-vi.mock('../../api/systemConfig', () => ({
-  systemConfigApi: {
-    getConfig: vi.fn(),
-    update: vi.fn(),
+vi.mock('../../api/watchlist', () => ({
+  watchlistApi: {
+    list: vi.fn(),
+    add: vi.fn(),
+    remove: vi.fn(),
   },
-  SystemConfigConflictError: class extends Error {},
 }));
 
 const historyItem = {
@@ -71,20 +71,7 @@ describe('stockPoolStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useStockPoolStore.getState().resetDashboardState();
-    vi.mocked(systemConfigApi.getConfig).mockResolvedValue({
-      configVersion: 'v1',
-      maskToken: '******',
-      items: [{ key: 'STOCK_LIST', value: '', rawValueExists: true, isMasked: false }],
-    });
-    vi.mocked(systemConfigApi.update).mockResolvedValue({
-      success: true,
-      configVersion: 'v2',
-      appliedCount: 1,
-      skippedMaskedCount: 0,
-      reloadTriggered: true,
-      updatedKeys: ['STOCK_LIST'],
-      warnings: [],
-    });
+    vi.mocked(watchlistApi.list).mockResolvedValue([]);
   });
 
   it('loads initial history and auto-selects the first report', async () => {
@@ -105,43 +92,23 @@ describe('stockPoolStore', () => {
     expect(state.isLoadingReport).toBe(false);
   });
 
-  it('loads, adds, and removes watchlist codes through STOCK_LIST config', async () => {
-    vi.mocked(systemConfigApi.getConfig)
-      .mockResolvedValueOnce({
-        configVersion: 'v1',
-        maskToken: '******',
-        items: [{ key: 'STOCK_LIST', value: '600519', rawValueExists: true, isMasked: false }],
-      })
-      .mockResolvedValueOnce({
-        configVersion: 'v2',
-        maskToken: '******',
-        items: [{ key: 'STOCK_LIST', value: '600519,AAPL', rawValueExists: true, isMasked: false }],
-      })
-      .mockResolvedValueOnce({
-        configVersion: 'v3',
-        maskToken: '******',
-        items: [{ key: 'STOCK_LIST', value: 'AAPL', rawValueExists: true, isMasked: false }],
-      });
+  it('loads, adds, and removes watchlist codes through the watchlist API', async () => {
+    vi.mocked(watchlistApi.list)
+      .mockResolvedValueOnce([{ stockCode: '600519' }])
+      .mockResolvedValueOnce([{ stockCode: '600519' }, { stockCode: 'AAPL' }])
+      .mockResolvedValueOnce([{ stockCode: 'AAPL' }]);
+    vi.mocked(watchlistApi.add).mockResolvedValue({ stockCode: 'AAPL' });
+    vi.mocked(watchlistApi.remove).mockResolvedValue(1);
 
     await useStockPoolStore.getState().loadWatchlist();
     expect(useStockPoolStore.getState().watchlistCodes).toEqual(['600519']);
 
     await useStockPoolStore.getState().addWatchlistCode('AAPL');
-    expect(systemConfigApi.update).toHaveBeenNthCalledWith(1, {
-      configVersion: 'v1',
-      maskToken: '******',
-      reloadNow: true,
-      items: [{ key: 'STOCK_LIST', value: '600519,AAPL' }],
-    });
+    expect(watchlistApi.add).toHaveBeenNthCalledWith(1, 'AAPL');
     expect(useStockPoolStore.getState().watchlistCodes).toEqual(['600519', 'AAPL']);
 
     await useStockPoolStore.getState().removeWatchlistCode('600519');
-    expect(systemConfigApi.update).toHaveBeenNthCalledWith(2, {
-      configVersion: 'v2',
-      maskToken: '******',
-      reloadNow: true,
-      items: [{ key: 'STOCK_LIST', value: 'AAPL' }],
-    });
+    expect(watchlistApi.remove).toHaveBeenNthCalledWith(1, '600519');
     expect(useStockPoolStore.getState().watchlistCodes).toEqual(['AAPL']);
   });
 
@@ -289,6 +256,53 @@ describe('stockPoolStore', () => {
     expect(state.currentPage).toBe(1);
   });
 
+  it('auto-selects the newly completed report after a submitted task lands in history', async () => {
+    vi.mocked(analysisApi.analyzeAsync).mockResolvedValue({
+      taskId: 'task-new',
+      status: 'pending',
+      message: 'accepted',
+    } as never);
+    vi.mocked(historyApi.getList).mockResolvedValue({
+      total: 1,
+      page: 1,
+      limit: 20,
+      items: [
+        {
+          ...historyItem,
+          id: 8,
+          queryId: 'task-new',
+          stockCode: 'AAPL',
+          stockName: 'Apple',
+        },
+      ],
+    });
+    vi.mocked(historyApi.getDetail).mockResolvedValue({
+      ...historyReport,
+      meta: {
+        ...historyReport.meta,
+        id: 8,
+        queryId: 'task-new',
+        stockCode: 'AAPL',
+        stockName: 'Apple',
+      },
+    });
+
+    await useStockPoolStore.getState().submitAnalysis({
+      stockCode: 'AAPL',
+      stockName: 'Apple',
+      originalQuery: 'AAPL',
+      selectionSource: 'manual',
+    });
+    await useStockPoolStore.getState().refreshHistory(true);
+
+    const state = useStockPoolStore.getState();
+    expect(state.activeTasks).toHaveLength(1);
+    expect(state.activeTasks[0].taskId).toBe('task-new');
+    expect(state.pendingAutoSelectTaskId).toBeNull();
+    expect(state.selectedReport?.meta.id).toBe(8);
+    expect(state.selectedReport?.meta.queryId).toBe('task-new');
+  });
+
   it('ignores late history responses after dashboard reset', async () => {
     const deferred = createDeferred<{
       total: number;
@@ -412,6 +426,7 @@ describe('stockPoolStore', () => {
     const state = useStockPoolStore.getState();
     expect(state.activeTasks).toHaveLength(0);
   });
+
 
   it('does not backfill unknown failed tasks from SSE updates', () => {
     useStockPoolStore.getState().syncTaskFailed({

@@ -18,10 +18,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({
 }) => {
   return (
     <Card className={className} padding="md" variant="bordered">
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-white/8 pb-4">
         <div>
           {subtitle ? <span className="label-uppercase">{subtitle}</span> : null}
-          <h2 className="mt-1 text-lg font-semibold text-foreground">{title}</h2>
+          <h2 className="mt-2 text-lg font-semibold text-slate-50">{title}</h2>
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>

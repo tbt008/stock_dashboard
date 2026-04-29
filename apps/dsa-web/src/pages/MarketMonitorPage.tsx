@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, BellRing, Clock3, Radar, RefreshCw, TrendingDown, TrendingUp, Waves } from 'lucide-react';
+import { Activity, BellRing, Clock3, Radar, RefreshCw } from 'lucide-react';
 import { getParsedApiError, type ParsedApiError } from '../api/error';
 import { stocksApi, type MonitorGranularity, type StockMonitorResponse } from '../api/stocks';
 import { ApiErrorAlert, AppPage, Badge, Card, PageHeader } from '../components/common';
@@ -22,6 +22,7 @@ import { StockAutocomplete } from '../components/StockAutocomplete';
 import { useStockIndex } from '../hooks/useStockIndex';
 import {
   buildIntradayChartData,
+  resolveAshareLimitPrices,
   resolveIntradayAxisConfig,
   resolveIntradayAxisLabel,
 } from './marketMonitorChart';
@@ -92,8 +93,8 @@ const PRESET_STOCKS: StockOption[] = [
   { code: '600519', name: '贵州茅台' },
   { code: '000001', name: '平安银行' },
   { code: '00700', name: '腾讯控股' },
-  { code: 'AAPL', name: 'Apple' },
-  { code: 'NVDA', name: 'NVIDIA' },
+  { code: 'AAPL', name: '苹果' },
+  { code: 'NVDA', name: '英伟达' },
 ];
 
 const GRANULARITY_OPTIONS: Array<{
@@ -101,8 +102,8 @@ const GRANULARITY_OPTIONS: Array<{
   label: string;
 }> = [
   { key: 'time', label: '分时' },
-  { key: 'day', label: '日K' },
-  { key: 'week', label: '周K' },
+  { key: 'day', label: '日线' },
+  { key: 'week', label: '周线' },
 ];
 
 const formatPrice = (value: number) =>
@@ -115,27 +116,27 @@ const formatVolume = (value: number) => {
     return `${(value / 1_000_000_000).toFixed(2)}B`;
   }
   if (value >= 10_000_000) {
-    return `${(value / 10_000_000).toFixed(2)}千万`;
+    return `${(value / 1_000_000).toFixed(2)}M`;
   }
   if (value >= 10_000) {
-    return `${(value / 10_000).toFixed(2)}万`;
+    return `${(value / 1_000).toFixed(2)}K`;
   }
   return value.toFixed(0);
 };
 
 const formatAmount = (value: number) => {
   if (value >= 100_000_000) {
-    return `${(value / 100_000_000).toFixed(2)}亿`;
+    return `${(value / 100_000_000).toFixed(2)}B`;
   }
   if (value >= 10_000) {
-    return `${(value / 10_000).toFixed(2)}万`;
+    return `${(value / 10_000).toFixed(2)}W`;
   }
   return value.toFixed(0);
 };
 
 const formatClock = (value?: string | null) => {
   if (!value) {
-    return '—';
+    return '--';
   }
 
   const date = new Date(value);
@@ -186,39 +187,39 @@ function getMinutesInTimeZone(timeZone: string): { weekday: number; minutes: num
 function resolveMarketSession(market: string, granularity: MonitorGranularity): MarketSessionStatus {
   if (granularity === 'day' || granularity === 'week') {
     return {
-      label: '长周期观察',
-      detail: '当前处于日线/周线模式，适合观察波段结构，自动降为低频刷新。',
+      label: '高周期',
+      detail: '日线和周线刷新频率更低，更适合看结构、趋势和区间位置。',
       badgeVariant: 'info',
       refreshMs: 60_000,
     };
   }
 
+  const marketKey = market.includes('\u6E2F') ? 'hk' : market.includes('\u7F8E') ? 'us' : 'cn';
   const configs: Record<string, { timeZone: string; windows: Array<[number, number]>; label: string }> = {
-    'A股': {
+    cn: {
       timeZone: 'Asia/Shanghai',
       windows: [[9 * 60 + 30, 11 * 60 + 30], [13 * 60, 15 * 60]],
       label: '北京时间',
     },
-    '港股': {
+    hk: {
       timeZone: 'Asia/Hong_Kong',
       windows: [[9 * 60 + 30, 12 * 60], [13 * 60, 16 * 60]],
       label: '香港时间',
     },
-    '美股': {
+    us: {
       timeZone: 'America/New_York',
       windows: [[9 * 60 + 30, 16 * 60]],
       label: '纽约时间',
     },
   };
-
-  const config = configs[market] ?? configs['A股'];
+  const config = configs[marketKey] ?? configs.cn;
   const current = getMinutesInTimeZone(config.timeZone);
   const isWeekend = current.weekday === 0 || current.weekday === 6;
 
   if (isWeekend) {
     return {
-      label: '休市中',
-      detail: `${config.label} ${current.clock}，当前为非交易日，页面已切换到慢刷新。`,
+      label: '休市',
+      detail: `${config.label} ${current.clock}，当前市场休市，页面已切到低频刷新。`,
       badgeVariant: 'default',
       refreshMs: 120_000,
     };
@@ -228,7 +229,7 @@ function resolveMarketSession(market: string, granularity: MonitorGranularity): 
   if (inWindow) {
     return {
       label: '交易中',
-      detail: `${config.label} ${current.clock}，当前处于交易时段，页面按高频模式刷新。`,
+      detail: `${config.label} ${current.clock}，当前处于交易时段，页面按高频节奏刷新。`,
       badgeVariant: 'success',
       refreshMs: 15_000,
     };
@@ -236,16 +237,16 @@ function resolveMarketSession(market: string, granularity: MonitorGranularity): 
 
   if (current.minutes < config.windows[0][0]) {
     return {
-      label: '待开盘',
-      detail: `${config.label} ${current.clock}，当前尚未开盘，维持中低频刷新。`,
+      label: '开盘前',
+      detail: `${config.label} ${current.clock}，市场尚未开盘，页面按中频节奏刷新。`,
       badgeVariant: 'warning',
       refreshMs: 45_000,
     };
   }
 
   return {
-    label: '已收盘',
-    detail: `${config.label} ${current.clock}，当前已收盘，自动切换到低频刷新。`,
+    label: '收盘后',
+    detail: `${config.label} ${current.clock}，当前已收盘，页面按低频节奏刷新。`,
     badgeVariant: 'default',
     refreshMs: 90_000,
   };
@@ -296,7 +297,7 @@ const CandlestickSvgChart: React.FC<CandlestickChartProps> = ({ data, support, r
   const tickStep = Math.max(1, Math.floor(data.length / 5));
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-[520px] w-full" role="img" aria-label="K线图">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-[520px] w-full" role="img" aria-label="K 线图">
       <rect x="0" y="0" width={width} height={height} fill="transparent" />
 
       {gridValues.map((value) => {
@@ -368,9 +369,9 @@ const CandlestickSvgChart: React.FC<CandlestickChartProps> = ({ data, support, r
         );
       })}
 
-      <text x={margin.left} y={12} fontSize="12" fill="#4e8df7">MA5</text>
-      <text x={margin.left + 42} y={12} fontSize="12" fill="#f0a328">MA10</text>
-      <text x={margin.left + 92} y={12} fontSize="12" fill="#df4fff">MA20</text>
+      <text x={margin.left} y={12} fontSize="12" fill="#4e8df7">5 日线</text>
+      <text x={margin.left + 50} y={12} fontSize="12" fill="#f0a328">10 日线</text>
+      <text x={margin.left + 110} y={12} fontSize="12" fill="#df4fff">20 日线</text>
     </svg>
   );
 };
@@ -420,39 +421,39 @@ function summarizeMonitor(monitor: StockMonitorResponse): MonitorSummary {
   const isTightRange = amplitude < 2.4;
   const isVolumeExpansion = volumeRatio > 1.15;
 
-  let trendLabel = '震荡整理';
+  let trendLabel = '区间均衡';
   let trendTone: MonitorSummary['trendTone'] = 'warning';
   if (changePct > 1.8 && shortAverage > longAverage) {
-    trendLabel = '多头推进';
+    trendLabel = '偏强推进';
     trendTone = 'success';
   } else if (changePct < -1.8 && shortAverage < longAverage) {
-    trendLabel = '空头承压';
+    trendLabel = '偏弱承压';
     trendTone = 'danger';
   } else if (shortAverage > longAverage) {
-    trendLabel = '偏强震荡';
+    trendLabel = '上行整理';
     trendTone = 'info';
   }
 
-  let signalLabel = '观望跟踪';
+  let signalLabel = '继续观察';
   let signalTone: MonitorSummary['signalTone'] = 'info';
-  let commentary = '当前价格围绕短均线附近运行，建议结合量能变化观察是否出现主动突破。';
-  let executionHint = `关注 ${formatPrice(support)} 支撑与 ${formatPrice(resistance)} 压力。`;
+  let commentary = '价格仍围绕短均线反复，方向并不充分，先观察量能和回踩后的承接质量。';
+  let executionHint = `先把 ${formatPrice(support)} 视作支撑位，${formatPrice(resistance)} 视作压力位。`;
 
   if (isBreakout && isVolumeExpansion) {
     signalLabel = '放量突破';
     signalTone = 'success';
-    commentary = '价格突破短线压力位，同时近几段量能明显放大，更像主动性资金推动的上行。';
-    executionHint = `若回踩 ${formatPrice(resistance)} 不破，可继续跟踪强势延续。`;
+    commentary = '价格向上越过近端压力，同时最近几根量能放大，这种突破结构相对更健康。';
+    executionHint = `如果回踩 ${formatPrice(resistance)} 后仍能站稳，趋势延续概率会更高。`;
   } else if (isPullback && isVolumeExpansion) {
-    signalLabel = '放量回落';
+    signalLabel = '放量走弱';
     signalTone = 'danger';
-    commentary = '价格跌破短线支撑并伴随量能放大，说明抛压释放更主动，短线先控制回撤。';
-    executionHint = `先看 ${formatPrice(support)} 一带能否快速收回，否则弱势可能延续。`;
+    commentary = '价格跌破短线支撑且量能同步放大，通常意味着主动抛压，而不是单纯横盘漂移。';
+    executionHint = `重点看 ${formatPrice(support)} 能否快速收回；如果不能，弱势大概率还会延续。`;
   } else if (isTightRange && shortAverage > longAverage) {
-    signalLabel = '强势蓄势';
+    signalLabel = '强势收敛';
     signalTone = 'warning';
-    commentary = '波动率被压缩但均线仍维持偏强，比较像突破前的蓄势整理。';
-    executionHint = `盯住 ${formatPrice(resistance)} 附近的放量站稳信号。`;
+    commentary = '波动率明显收敛，同时短均线仍运行在长均线之上，更像下一次扩张前的停顿。';
+    executionHint = `继续盯住 ${formatPrice(resistance)} 的有效突破，并确认是否有量能配合。`;
   }
 
   return {
@@ -513,7 +514,7 @@ const MarketMonitorPage: React.FC = () => {
   const requestSequenceRef = useRef(0);
 
   useEffect(() => {
-    document.title = '盯盘 - DSA';
+    document.title = 'Monitor - DSA';
   }, []);
 
   useEffect(() => {
@@ -640,7 +641,7 @@ const MarketMonitorPage: React.FC = () => {
     || activeQuote?.stockName
     || quickSwitchItems.find((item) => item.code === selectedCode)?.name
     || selectedCode;
-  const marketLabel = monitor?.market ?? '—';
+  const marketLabel = monitor?.market ?? '--';
   const isIntradayLineMode = granularity === 'time';
   void refreshTick;
   const marketSession = resolveMarketSession(marketLabel, granularity);
@@ -652,6 +653,39 @@ const MarketMonitorPage: React.FC = () => {
     () => (summary ? resolveIntradayAxisConfig(summary, intradaySeries, marketLabel) : null),
     [intradaySeries, marketLabel, summary],
   );
+  const intradayLimitPrices = useMemo(
+    () => (marketLabel.includes('\u80A1') && summary ? resolveAshareLimitPrices(summary.previousClose) : null),
+    [marketLabel, summary],
+  );
+  const hasStableIntradayAxis = useMemo(() => {
+    if (!summary || intradaySeries.length === 0 || !intradayAxisConfig) {
+      return false;
+    }
+
+    if (marketLabel.includes('\u80A1')) {
+      return Boolean(intradayLimitPrices);
+    }
+
+    return true;
+  }, [intradayAxisConfig, intradayLimitPrices, intradaySeries.length, marketLabel, summary]);
+  const showIntradayReferenceLines = hasStableIntradayAxis && Boolean(summary);
+  const intradayChartKey = useMemo(() => {
+    if (!summary || !intradayAxisConfig) {
+      return 'intraday-pending';
+    }
+
+    const [priceMin, priceMax] = intradayAxisConfig.priceDomain;
+    return [
+      marketLabel,
+      summary.previousClose,
+      summary.support,
+      summary.resistance,
+      intradayLimitPrices?.lowerLimit ?? 'na',
+      intradayLimitPrices?.upperLimit ?? 'na',
+      priceMin,
+      priceMax,
+    ].join(':');
+  }, [intradayAxisConfig, intradayLimitPrices, marketLabel, summary]);
   const intradayTicks = intradayAxisConfig?.ticks ?? [];
   const latestIntradayPoint = intradaySeries[intradaySeries.length - 1];
   const intradayProgressPct = useMemo(() => {
@@ -659,14 +693,14 @@ const MarketMonitorPage: React.FC = () => {
       return 0;
     }
 
-    if (marketLabel === 'A股') {
+    if (marketLabel.includes('\u80A1') || marketLabel.toLowerCase() === 'cn') {
       return Math.min((latestIntradayPoint.sessionMinute / 241) * 100, 100);
     }
 
     const maxSessionMinute = Math.max(latestIntradayPoint.sessionMinute, 1);
     return Math.min((latestIntradayPoint.sessionMinute / maxSessionMinute) * 100, 100);
   }, [isIntradayLineMode, latestIntradayPoint, marketLabel]);
-  const latestLabel = latestIntradayPoint ? resolveIntradayAxisLabel(latestIntradayPoint.sessionMinute, marketLabel, intradaySeries) : '—';
+  const latestLabel = latestIntradayPoint ? resolveIntradayAxisLabel(latestIntradayPoint.sessionMinute, marketLabel, intradaySeries) : '--';
   const monitorUpdateLabel = formatClock(monitor?.updateTime ?? activeQuote?.updateTime ?? loadStats?.finishedAt);
   const headlinePrice = summary?.latest ?? activeQuote?.currentPrice ?? null;
   const headlineChange = summary?.change ?? activeQuote?.change ?? null;
@@ -684,13 +718,101 @@ const MarketMonitorPage: React.FC = () => {
   }, [granularity, loadMonitor, marketSession.refreshMs, selectedCode]);
 
   const renderEmpty = !isMonitorLoading && !hasQuoteOnlyState && (!monitor || series.length === 0 || !summary);
+  const compactOverviewItems = summary ? [
+    { label: '昨收 / 今开', value: `${formatPrice(summary.previousClose)} / ${formatPrice(summary.open)}` },
+    { label: '最高 / 最低', value: `${formatPrice(summary.high)} / ${formatPrice(summary.low)}` },
+    { label: '量比 / 振幅', value: `${summary.volumeRatio.toFixed(2)}x / ${summary.amplitude.toFixed(2)}%` },
+    { label: '成交量 / 成交额', value: `${formatVolume(summary.totalVolume)} / ${formatAmount(summary.totalAmount)}` },
+    { label: '均价 / 偏离', value: `${formatPrice(summary.latestAverage)} / ${formatPct(summary.averageDeviationPct)}` },
+    { label: '支撑 / 压力', value: `${formatPrice(summary.support)} / ${formatPrice(summary.resistance)}` },
+  ] : [];
+  const compactSessionItems = summary ? [
+    { label: '区间位置', value: `${summary.pricePositionPct.toFixed(1)}%` },
+    { label: '日内波幅', value: formatPrice(summary.dayRange) },
+    { label: '最新柱量', value: formatVolume(summary.latestBarVolume) },
+    { label: '会话进度', value: `${intradayProgressPct.toFixed(1)}%` },
+    { label: '更新时间', value: monitorUpdateLabel },
+    { label: '数据点数', value: String(loadStats?.pointCount ?? intradaySeries.length) },
+    { label: '刷新周期', value: `${Math.round(marketSession.refreshMs / 1000)} 秒` },
+    { label: '主数据源', value: monitor?.source ?? '实时行情' },
+  ] : [];
+  const intradayPanels = summary ? [
+    {
+      title: '盘口概览',
+      items: [
+        { label: '最新价', value: formatPrice(summary.latest) },
+        { label: '涨跌', value: `${summary.change >= 0 ? '+' : ''}${formatPrice(summary.change)}` },
+        { label: '涨跌幅', value: formatPct(summary.changePct) },
+      ],
+    },
+    {
+      title: '均线与量能',
+      items: [
+        { label: '均价偏离', value: formatPct(summary.averageDeviationPct) },
+        { label: '量比', value: `${summary.volumeRatio.toFixed(2)}x` },
+        { label: '最新时点', value: latestLabel },
+      ],
+    },
+    {
+      title: '关键位',
+      items: [
+        { label: '支撑', value: formatPrice(summary.support) },
+        { label: '压力', value: formatPrice(summary.resistance) },
+        { label: '最高 / 最低', value: `${formatPrice(summary.high)} / ${formatPrice(summary.low)}` },
+      ],
+    },
+    {
+      title: '刷新状态',
+      items: [
+        { label: '更新时间', value: monitorUpdateLabel },
+        { label: '接口耗时', value: loadStats ? `${loadStats.requestMs} ms` : '--' },
+        { label: '刷新周期', value: `${Math.round(marketSession.refreshMs / 1000)} 秒` },
+      ],
+    },
+    {
+      title: '成交摘要',
+      items: [
+        { label: '成交量', value: formatVolume(summary.totalVolume) },
+        { label: '成交额', value: formatAmount(summary.totalAmount) },
+        { label: '主数据源', value: monitor?.source ?? '实时行情' },
+      ],
+    },
+    {
+      title: '波动摘要',
+      items: [
+        { label: '区间位置', value: `${summary.pricePositionPct.toFixed(1)}%` },
+        { label: '日内波幅', value: formatPrice(summary.dayRange) },
+        { label: '最新柱量', value: formatVolume(summary.latestBarVolume) },
+      ],
+    },
+  ] : [];
+  const swingOverviewItems = summary ? [
+    { label: '最新价 / 涨跌幅', value: `${formatPrice(summary.latest)} / ${formatPct(summary.changePct)}` },
+    { label: '短均 / 长均', value: `${formatPrice(summary.shortAverage)} / ${formatPrice(summary.longAverage)}` },
+    { label: '支撑 / 压力', value: `${formatPrice(summary.support)} / ${formatPrice(summary.resistance)}` },
+    { label: '量比 / 换手比', value: `${summary.volumeRatio.toFixed(2)}x / ${summary.turnoverRatio.toFixed(2)}x` },
+  ] : [];
+  const pulseItems = summary ? [
+    { label: '今开', value: formatPrice(summary.open) },
+    { label: '振幅', value: `${summary.amplitude.toFixed(2)}%` },
+    { label: '最高', value: formatPrice(summary.high) },
+    { label: '最低', value: formatPrice(summary.low) },
+    { label: '量比', value: `${summary.volumeRatio.toFixed(2)}x` },
+    { label: '换手比', value: `${summary.turnoverRatio.toFixed(2)}x` },
+    { label: '昨收', value: formatPrice(summary.previousClose) },
+    { label: '成交额', value: formatAmount(summary.totalAmount) },
+    { label: '接口耗时', value: loadStats ? `${loadStats.requestMs} ms` : '--' },
+    { label: '最后更新', value: monitorUpdateLabel },
+    { label: '刷新周期', value: `${Math.round(marketSession.refreshMs / 1000)} 秒` },
+    { label: '市场状态', value: marketSession.label },
+  ] : [];
 
   return (
-    <AppPage className="max-w-none space-y-6 px-3 pb-10 md:px-4 lg:px-6">
+    <AppPage className="market-monitor-page max-w-none px-3 pb-10 md:px-4 lg:px-6">
       <PageHeader
-        eyebrow="Live Monitor"
-        title="动态盯盘"
-        description="页面已接入真实行情 API，分时按单个交易日 09:30-15:00 展示，日K/周K继续使用真实 K 线数据并持续刷新走势解读。"
+        eyebrow="实时盯盘"
+        title="实时盯盘"
+        description="把实时行情、分时结构、K 线位置和执行提示压缩到一个更紧凑的工作台。"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {summary ? (
@@ -715,23 +837,23 @@ const MarketMonitorPage: React.FC = () => {
 
       <section className="space-y-6">
         <div className="space-y-6">
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden rounded-xl border-border/60 shadow-none">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="label-uppercase">实时追踪</span>
+                    <span className="label-uppercase">实时看板</span>
                     <Badge variant="default">{marketLabel}</Badge>
-                    <Badge variant="info">{monitor?.source ?? '行情接口'}</Badge>
+                    <Badge variant="info">{monitor?.source ?? '实时行情'}</Badge>
                     <Badge variant={marketSession.badgeVariant}>{marketSession.label}</Badge>
-                    {isQuoteLoading ? <Badge variant="warning">行情补齐中</Badge> : null}
+                    {isQuoteLoading ? <Badge variant="warning">报价同步中</Badge> : null}
                     {isMonitorLoading ? <Badge variant="default">图表加载中</Badge> : null}
                   </div>
                   <div className="flex flex-wrap items-end gap-3">
                     <div>
                       <p className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">{displayName}</p>
                       <p className="mt-1 text-sm text-secondary-text">
-                        {selectedCode} · 真实行情盯盘页
+                        {selectedCode} / 实时盯盘工作区
                       </p>
                       <p className="mt-2 text-xs text-secondary-text">{marketSession.detail}</p>
                     </div>
@@ -743,7 +865,7 @@ const MarketMonitorPage: React.FC = () => {
                         <p className={cn('mt-1 text-sm font-medium tabular-nums', (headlineChangePct ?? 0) >= 0 ? 'text-danger' : 'text-success')}>
                           {headlineChange !== null && headlineChangePct !== null
                             ? `${headlineChange >= 0 ? '+' : ''}${formatPrice(headlineChange)} / ${formatPct(headlineChangePct)}`
-                            : '实时行情已返回'}
+                            : '报价已就绪'}
                         </p>
                       </div>
                     ) : null}
@@ -759,14 +881,14 @@ const MarketMonitorPage: React.FC = () => {
                       setQuery(normalized);
                       setSelectedCode(normalized);
                     }}
-                    placeholder="输入股票代码或名称，例如 600519、00700、AAPL"
+                    placeholder="输入股票代码或名称，例如 600519、0700、苹果"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs text-secondary-text">
-                  <span>{watchlistQuickSwitchItems.length > 0 ? '首页自选' : '快捷切换'}</span>
+                  <span>{watchlistQuickSwitchItems.length > 0 ? '自选快捷切换' : '快速切换'}</span>
                   {isLoadingWatchlist ? <span>同步中...</span> : null}
                 </div>
                 <div className="flex flex-wrap gap-2" data-testid="monitor-watchlist">
@@ -793,12 +915,12 @@ const MarketMonitorPage: React.FC = () => {
             </div>
           </Card>
 
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden rounded-xl border-border/60 shadow-none">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="label-uppercase">周期切换</span>
-                  <h2 className="mt-2 text-xl font-semibold text-foreground">分时 / 日K / 周K</h2>
+                  <h2 className="mt-2 text-xl font-semibold text-foreground">分时 / 日线 / 周线</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {GRANULARITY_OPTIONS.map((option) => (
@@ -823,9 +945,9 @@ const MarketMonitorPage: React.FC = () => {
                 <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-border/70 bg-background/65 px-6 text-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan/20 border-t-cyan" />
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-foreground">实时行情已返回，图表加载中</p>
+                    <p className="text-sm font-medium text-foreground">报价已到，图表仍在加载</p>
                     <p className="text-xs text-secondary-text">
-                      当前已先展示 {displayName} 的最新价，分钟线 / K 线数据回来后会自动补齐。
+                      {displayName} 的最新价格已经可见，分时和 K 线数据会在图表请求返回后自动补齐。
                     </p>
                   </div>
                 </div>
@@ -835,16 +957,16 @@ const MarketMonitorPage: React.FC = () => {
                 </div>
               ) : renderEmpty ? (
                 <div className="rounded-[1.5rem] border border-border/70 bg-background/65 px-6 py-10 text-center text-sm text-secondary-text">
-                  当前标的暂未拿到可展示的真实盯盘数据，请稍后重试或切换股票。
+                  当前代码还没有可展示的盯盘数据，可以换一个代码，或稍后再刷新。
                 </div>
               ) : summary ? (
                 <div className={cn('gap-4', isIntradayLineMode ? 'space-y-4' : 'grid xl:grid-cols-[minmax(0,1.7fr)_360px] 2xl:grid-cols-[minmax(0,1.9fr)_380px]')}>
-                  <div className="rounded-[1.5rem] border border-border/70 bg-background/65 p-4">
+                  <div className="rounded-xl border border-border/60 bg-background/65 p-4">
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-foreground">{isIntradayLineMode ? '分时主图' : 'K线主图'}</p>
+                        <p className="text-sm font-semibold text-foreground">{isIntradayLineMode ? '分时主图' : 'K 线主图'}</p>
                         <p className="text-xs text-secondary-text">
-                          {isIntradayLineMode ? '固定展示单个交易日 09:30-15:00 连续走势，下方同步成交量。' : '日K/周K采用蜡烛线表达，并叠加均线。'}
+                          {isIntradayLineMode ? '主图区集中展示分时价格、量能和关键位。' : '主图区展示日线或周线结构，并叠加均线和关键价位。'}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -854,100 +976,45 @@ const MarketMonitorPage: React.FC = () => {
                     </div>
                     <div className="w-full">
                       {isIntradayLineMode ? (
-                        <div className="rounded-[1.25rem] border border-border/70 bg-white/70 p-4 dark:bg-background/80">
-                          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">昨收 / 今开</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.previousClose)} / {formatPrice(summary.open)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">日高 / 日低</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.high)} / {formatPrice(summary.low)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">量比 / 振幅</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {summary.volumeRatio.toFixed(2)}x / {summary.amplitude.toFixed(2)}%
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">成交量 / 成交额</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatVolume(summary.totalVolume)} / {formatAmount(summary.totalAmount)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">均价 / 偏离</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.latestAverage)} / {formatPct(summary.averageDeviationPct)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">支撑 / 压力</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.support)} / {formatPrice(summary.resistance)}
-                              </p>
-                            </div>
-                          </div>
+                        <div className="rounded-lg border border-border/60 bg-white/70 p-4 dark:bg-background/80">
+                          <dl className="mb-4 grid gap-x-6 gap-y-3 border-b border-border/50 pb-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                            {compactOverviewItems.map((item) => (
+                              <div key={item.label}>
+                                <dt className="text-xs text-secondary-text">{item.label}</dt>
+                                <dd className="mt-1 font-semibold text-foreground">{item.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
 
-                          <div className="mb-4 grid gap-3 rounded-2xl border border-border/70 bg-background/75 p-3 text-sm sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                            <span className="font-medium text-[#e39b0f]">均价: {formatPrice(summary.latestAverage)}</span>
-                            <span className="font-medium text-foreground">最新: {formatPrice(summary.latest)}</span>
+                          <div className="mb-4 grid gap-3 border-b border-border/50 pb-4 text-sm sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+                            <span className="font-medium text-[#e39b0f]">均价：{formatPrice(summary.latestAverage)}</span>
+                            <span className="font-medium text-foreground">最新：{formatPrice(summary.latest)}</span>
                             <span className={cn('font-medium', summary.change >= 0 ? 'text-danger' : 'text-success')}>
                               {summary.change >= 0 ? '+' : ''}{formatPrice(summary.change)}
                             </span>
                             <span className={cn('font-medium', summary.changePct >= 0 ? 'text-danger' : 'text-success')}>
                               {formatPct(summary.changePct)}
                             </span>
-                            <span className="font-medium text-foreground">最新时点: {latestLabel}</span>
-                            <span className="font-medium text-foreground">接口耗时: {loadStats ? `${loadStats.requestMs} ms` : '—'}</span>
+                            <span className="font-medium text-foreground">最新时点：{latestLabel}</span>
+                            <span className="font-medium text-foreground">接口耗时：{loadStats ? `${loadStats.requestMs} ms` : '--'}</span>
                           </div>
 
-                          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-8">
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">日内位置</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{summary.pricePositionPct.toFixed(1)}%</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">波动区间</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{formatPrice(summary.dayRange)}</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">最新柱量</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{formatVolume(summary.latestBarVolume)}</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">分时进度</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{intradayProgressPct.toFixed(1)}%</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">更新时间</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{monitorUpdateLabel}</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">数据点数</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{loadStats?.pointCount ?? intradaySeries.length}</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">刷新节奏</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{Math.round(marketSession.refreshMs / 1000)} 秒</p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">主数据源</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">{monitor?.source ?? '行情接口'}</p>
-                            </div>
-                          </div>
+                          <dl className="mb-4 grid gap-x-6 gap-y-2 border-b border-border/50 pb-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                            {compactSessionItems.map((item) => (
+                              <div key={item.label} className="flex items-center justify-between gap-3">
+                                <dt className="text-secondary-text">{item.label}</dt>
+                                <dd className="font-medium text-foreground">{item.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
 
                           <div className="grid gap-3 xl:grid-cols-[minmax(0,4fr)_240px] 2xl:grid-cols-[minmax(0,4.4fr)_260px]">
                             <div className="min-w-0">
                               <div className="h-[360px] min-h-[360px] xl:h-[380px] 2xl:h-[400px]">
+                                {hasStableIntradayAxis ? (
                                 <ResponsiveContainer>
-                                  <LineChart data={intradaySeries} margin={{ top: 12, right: 18, left: 8, bottom: 0 }}>
-                                    <CartesianGrid stroke="hsl(var(--border) / 0.45)" vertical horizontal strokeDasharray="0" />
+                                  <LineChart key={intradayChartKey} data={intradaySeries} margin={{ top: 12, right: 18, left: 8, bottom: 0 }}>
+                                    <CartesianGrid stroke="hsl(var(--border) / 0.42)" vertical={false} horizontal strokeDasharray="3 6" />
                                     <XAxis
                                       type="number"
                                       dataKey="sessionMinute"
@@ -962,7 +1029,7 @@ const MarketMonitorPage: React.FC = () => {
                                       yAxisId="price"
                                       orientation="left"
                                       domain={intradayAxisConfig?.priceDomain ?? ['auto', 'auto']}
-                                      tick={{ fontSize: 12, fill: summary.changePct >= 0 ? '#dc2626' : '#16a34a' }}
+                                      tick={{ fontSize: 12, fill: 'hsl(var(--foreground) / 0.74)' }}
                                       tickFormatter={(value: number) => formatPrice(value)}
                                       axisLine={false}
                                       tickLine={false}
@@ -972,7 +1039,7 @@ const MarketMonitorPage: React.FC = () => {
                                       yAxisId="percent"
                                       orientation="right"
                                       domain={intradayAxisConfig?.percentDomain ?? ['auto', 'auto']}
-                                      tick={{ fontSize: 12, fill: summary.changePct >= 0 ? '#dc2626' : '#16a34a' }}
+                                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                                       tickFormatter={(value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`}
                                       axisLine={false}
                                       tickLine={false}
@@ -989,7 +1056,7 @@ const MarketMonitorPage: React.FC = () => {
                                       formatter={(value, name) => {
                                         const numericValue = typeof value === 'number' ? value : Number(value ?? 0);
                                         if (name === 'close') {
-                                          return [formatPrice(numericValue), '分时'];
+                                          return [formatPrice(numericValue), '价格'];
                                         }
                                         if (name === 'average') {
                                           return [formatPrice(numericValue), '均价'];
@@ -997,52 +1064,90 @@ const MarketMonitorPage: React.FC = () => {
                                         return [formatVolume(numericValue), '成交量'];
                                       }}
                                     />
+                                    {showIntradayReferenceLines ? (
+                                      <>
                                     <ReferenceLine
                                       yAxisId="price"
                                       y={summary.previousClose}
-                                      stroke="hsl(var(--muted-foreground) / 0.55)"
-                                      strokeDasharray="4 4"
+                                      stroke="hsl(var(--foreground) / 0.22)"
+                                      strokeDasharray="4 6"
                                     />
+                                    {intradayLimitPrices ? (
+                                      <>
+                                        <ReferenceLine
+                                          yAxisId="price"
+                                          y={intradayLimitPrices.upperLimit}
+                                          stroke="rgba(239, 68, 68, 0.6)"
+                                          strokeDasharray="6 6"
+                                          label={{ value: '涨停线', position: 'insideTopLeft', fill: 'rgba(239, 68, 68, 0.9)', fontSize: 12 }}
+                                        />
+                                        <ReferenceLine
+                                          yAxisId="price"
+                                          y={intradayLimitPrices.lowerLimit}
+                                          stroke="rgba(22, 163, 74, 0.6)"
+                                          strokeDasharray="6 6"
+                                          label={{ value: '跌停线', position: 'insideBottomLeft', fill: 'rgba(22, 163, 74, 0.92)', fontSize: 12 }}
+                                        />
+                                      </>
+                                    ) : null}
                                     <ReferenceLine
                                       yAxisId="price"
                                       y={summary.support}
-                                      stroke="hsl(var(--color-success) / 0.35)"
-                                      strokeDasharray="3 5"
+                                      stroke="rgba(16, 185, 129, 0.45)"
+                                      strokeDasharray="3 7"
                                     />
                                     <ReferenceLine
                                       yAxisId="price"
                                       y={summary.resistance}
-                                      stroke="hsl(var(--color-danger) / 0.35)"
-                                      strokeDasharray="3 5"
+                                      stroke="rgba(239, 68, 68, 0.45)"
+                                      strokeDasharray="3 7"
                                     />
+                                      </>
+                                    ) : null}
                                     <Line
                                       yAxisId="price"
                                       type="monotone"
                                       dataKey="close"
-                                      stroke="#2f2f2f"
-                                      strokeWidth={2.2}
+                                      stroke="#2563eb"
+                                      strokeWidth={2.6}
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
                                       dot={false}
-                                      activeDot={{ r: 3 }}
+                                      activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff', fill: '#2563eb' }}
+                                      connectNulls
+                                      isAnimationActive={false}
                                     />
                                     <Line
                                       yAxisId="price"
                                       type="monotone"
                                       dataKey="average"
-                                      stroke="#e39b0f"
-                                      strokeWidth={2}
+                                      stroke="#f59e0b"
+                                      strokeWidth={2.1}
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
                                       dot={false}
+                                      connectNulls
+                                      isAnimationActive={false}
                                     />
                                   </LineChart>
                                 </ResponsiveContainer>
+                                ) : (
+                                  <div className="flex h-full items-center justify-center rounded-lg border border-border/60 bg-background/40">
+                                    <div className="space-y-3">
+                                      <div className="h-4 w-40 animate-pulse rounded bg-[hsl(var(--foreground)/0.08)]" />
+                                      <div className="h-4 w-28 animate-pulse rounded bg-[hsl(var(--foreground)/0.06)]" />
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             </div>
 
                             <div className="space-y-3">
-                              <div className="rounded-2xl border border-border/70 bg-background/75 p-3">
-                                <p className="text-[11px] font-semibold tracking-[0.2em] text-secondary-text">盘中侧栏</p>
+                              <div className="rounded-lg border border-border/60 bg-background/75 p-3">
+                                <p className="text-[11px] font-semibold tracking-[0.2em] text-secondary-text">即时摘要</p>
                                 <div className="mt-3 space-y-2.5 text-[13px]">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-secondary-text">最新</span>
+                                    <span className="text-secondary-text">最新价</span>
                                     <span className="font-semibold text-foreground">{formatPrice(summary.latest)}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
@@ -1072,7 +1177,7 @@ const MarketMonitorPage: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="rounded-2xl border border-border/70 bg-background/75 p-3">
+                              <div className="rounded-lg border border-border/60 bg-background/75 p-3">
                                 <p className="text-[11px] font-semibold tracking-[0.2em] text-secondary-text">关键位与状态</p>
                                 <div className="mt-3 space-y-2.5 text-[13px]">
                                   <div className="flex items-center justify-between">
@@ -1080,7 +1185,7 @@ const MarketMonitorPage: React.FC = () => {
                                     <span className="font-semibold text-foreground">{formatPrice(summary.support)} / {formatPrice(summary.resistance)}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
-                                    <span className="text-secondary-text">日高 / 日低</span>
+                                    <span className="text-secondary-text">最高 / 最低</span>
                                     <span className="font-semibold text-foreground">{formatPrice(summary.high)} / {formatPrice(summary.low)}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
@@ -1089,11 +1194,11 @@ const MarketMonitorPage: React.FC = () => {
                                   </div>
                                   <div className="flex items-center justify-between">
                                     <span className="text-secondary-text">接口耗时</span>
-                                    <span className="font-semibold text-foreground">{loadStats ? `${loadStats.requestMs} ms` : '—'}</span>
+                                    <span className="font-semibold text-foreground">{loadStats ? `${loadStats.requestMs} ms` : '--'}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
                                     <span className="text-secondary-text">主数据源</span>
-                                    <span className="font-semibold text-foreground">{monitor?.source ?? '行情接口'}</span>
+                                    <span className="font-semibold text-foreground">{monitor?.source ?? '实时行情'}</span>
                                   </div>
                                 </div>
                               </div>
@@ -1139,148 +1244,32 @@ const MarketMonitorPage: React.FC = () => {
                             </ResponsiveContainer>
                           </div>
 
-                          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">盯盘概览</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">最新</span>
-                                  <span className="font-semibold text-foreground">{formatPrice(summary.latest)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">涨跌</span>
-                                  <span className={cn('font-semibold', summary.change >= 0 ? 'text-danger' : 'text-success')}>
-                                    {summary.change >= 0 ? '+' : ''}{formatPrice(summary.change)}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">涨跌幅</span>
-                                  <span className={cn('font-semibold', summary.changePct >= 0 ? 'text-danger' : 'text-success')}>
-                                    {formatPct(summary.changePct)}
-                                  </span>
+                          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {intradayPanels.map((panel) => (
+                              <div key={panel.title} className="rounded-lg border border-border/60 bg-background/75 p-4">
+                                <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">{panel.title}</p>
+                                <div className="mt-4 space-y-3 text-sm">
+                                  {panel.items.map((item) => (
+                                    <div key={item.label} className="flex items-center justify-between gap-3">
+                                      <span className="text-secondary-text">{item.label}</span>
+                                      <span className="font-semibold text-foreground">{item.value}</span>
+                                    </div>
+                                  ))}
                                 </div>
                               </div>
-                            </div>
-
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">均线与量能</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">均价偏离</span>
-                                  <span className="font-semibold text-foreground">{formatPct(summary.averageDeviationPct)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">量比</span>
-                                  <span className="font-semibold text-foreground">{summary.volumeRatio.toFixed(2)}x</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">最新时点</span>
-                                  <span className="font-semibold text-foreground">{latestLabel}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">关键位</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">支撑位</span>
-                                  <span className="font-semibold text-foreground">{formatPrice(summary.support)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">压力位</span>
-                                  <span className="font-semibold text-foreground">{formatPrice(summary.resistance)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">日高 / 日低</span>
-                                  <span className="font-semibold text-foreground">{formatPrice(summary.high)} / {formatPrice(summary.low)}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">刷新状态</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">更新时间</span>
-                                  <span className="font-semibold text-foreground">{monitorUpdateLabel}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">接口耗时</span>
-                                  <span className="font-semibold text-foreground">{loadStats ? `${loadStats.requestMs} ms` : '—'}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">刷新节奏</span>
-                                  <span className="font-semibold text-foreground">{Math.round(marketSession.refreshMs / 1000)} 秒</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">成交统计</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">成交量</span>
-                                  <span className="font-semibold text-foreground">{formatVolume(summary.totalVolume)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">成交额</span>
-                                  <span className="font-semibold text-foreground">{formatAmount(summary.totalAmount)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">主数据源</span>
-                                  <span className="font-semibold text-foreground">{monitor?.source ?? '行情接口'}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="rounded-2xl border border-border/70 bg-background/75 p-4">
-                              <p className="text-xs font-semibold tracking-[0.24em] text-secondary-text">波动状态</p>
-                              <div className="mt-4 space-y-3 text-sm">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">日内位置</span>
-                                  <span className="font-semibold text-foreground">{summary.pricePositionPct.toFixed(1)}%</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">波动区间</span>
-                                  <span className="font-semibold text-foreground">{formatPrice(summary.dayRange)}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-secondary-text">最新柱量</span>
-                                  <span className="font-semibold text-foreground">{formatVolume(summary.latestBarVolume)}</span>
-                                </div>
-                              </div>
-                            </div>
+                            ))}
                           </div>
                         </div>
                       ) : (
-                        <div className="rounded-[1.25rem] border border-border/70 bg-white/70 p-4 dark:bg-background/80">
-                          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">最新 / 涨跌幅</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.latest)} / {formatPct(summary.changePct)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">短均线 / 长均线</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.shortAverage)} / {formatPrice(summary.longAverage)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">支撑 / 压力</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {formatPrice(summary.support)} / {formatPrice(summary.resistance)}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
-                              <p className="text-xs text-secondary-text">量比 / 换手节奏</p>
-                              <p className="mt-2 text-base font-semibold text-foreground">
-                                {summary.volumeRatio.toFixed(2)}x / {summary.turnoverRatio.toFixed(2)}x
-                              </p>
-                            </div>
-                          </div>
+                        <div className="rounded-lg border border-border/60 bg-white/70 p-4 dark:bg-background/80">
+                          <dl className="mb-4 grid gap-x-6 gap-y-3 border-b border-border/50 pb-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                            {swingOverviewItems.map((item) => (
+                              <div key={item.label}>
+                                <dt className="text-xs text-secondary-text">{item.label}</dt>
+                                <dd className="mt-1 font-semibold text-foreground">{item.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
                           <div className="min-h-[640px]">
                             <CandlestickSvgChart data={series} support={summary.support} resistance={summary.resistance} />
                           </div>
@@ -1290,29 +1279,29 @@ const MarketMonitorPage: React.FC = () => {
                   </div>
 
                   <div className="space-y-4">
-                    <div className="rounded-[1.5rem] border border-border/70 bg-background/65 p-4">
+                    <div className="rounded-xl border border-border/60 bg-background/65 p-4">
                       <div className="mb-3 flex items-center gap-2">
                         <Activity className="h-4 w-4 text-cyan" />
-                        <p className="text-sm font-semibold text-foreground">盘中解读</p>
+                        <p className="text-sm font-semibold text-foreground">盘口解读</p>
                       </div>
                       <p className="text-sm leading-7 text-secondary-text">{summary.commentary}</p>
-                      <div className="mt-4 rounded-2xl border border-cyan/20 bg-cyan/8 px-4 py-3 text-sm text-foreground">
+                      <div className="mt-4 rounded-lg border border-cyan/20 bg-cyan/8 px-4 py-3 text-sm text-foreground">
                         {summary.executionHint}
                       </div>
                     </div>
 
-                    <div className="rounded-[1.5rem] border border-border/70 bg-background/65 p-4">
+                    <div className="rounded-xl border border-border/60 bg-background/65 p-4">
                       <div className="mb-3 flex items-center gap-2">
                         <Radar className="h-4 w-4 text-cyan" />
-                        <p className="text-sm font-semibold text-foreground">关键位</p>
+                        <p className="text-sm font-semibold text-foreground">关键价位</p>
                       </div>
                       <div className="space-y-3 text-sm">
                         <div className="flex items-center justify-between">
-                          <span className="text-secondary-text">支撑位</span>
+                          <span className="text-secondary-text">支撑</span>
                           <span className="font-medium text-foreground">{formatPrice(summary.support)}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-secondary-text">压力位</span>
+                          <span className="text-secondary-text">压力</span>
                           <span className="font-medium text-foreground">{formatPrice(summary.resistance)}</span>
                         </div>
                         <div className="flex items-center justify-between">
@@ -1324,13 +1313,13 @@ const MarketMonitorPage: React.FC = () => {
                           <span className="font-medium text-foreground">{formatPrice(summary.longAverage)}</span>
                         </div>
                       </div>
-                      <div className="mt-4 rounded-2xl border border-border/70 bg-background/75 px-4 py-3">
+                      <div className="mt-4 rounded-lg border border-border/60 bg-background/75 px-4 py-3">
                         <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                           <BellRing className="h-4 w-4 text-cyan" />
-                          预警提示
+                          提醒
                         </div>
                         <p className="mt-2 text-xs leading-6 text-secondary-text">
-                          价格接近 {formatPrice(summary.support)} 视为支撑预警，接近 {formatPrice(summary.resistance)} 视为压力预警，可继续扩展成提醒能力。
+                          接近 {formatPrice(summary.support)} 时更要观察支撑是否有效，接近 {formatPrice(summary.resistance)} 时则重点看冲高后的承接。
                         </p>
                       </div>
                     </div>
@@ -1341,144 +1330,71 @@ const MarketMonitorPage: React.FC = () => {
           </Card>
 
           {summary ? (
-            <div className="space-y-6">
-              <Card title="量价概览" subtitle="Overview">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">昨收</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{formatPrice(summary.previousClose)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">量比</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{summary.volumeRatio.toFixed(2)}x</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">短均线</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{formatPrice(summary.shortAverage)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">长均线</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{formatPrice(summary.longAverage)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">成交额</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{formatAmount(summary.totalAmount)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <p className="text-xs text-secondary-text">均价偏离</p>
-                    <p className="mt-2 text-xl font-semibold text-foreground">{formatPct(summary.averageDeviationPct)}</p>
-                  </div>
+            <div className="space-y-3 rounded-xl border border-border/60 bg-card/46 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-secondary-text">补充摘要</p>
+                  <h3 className="mt-1 text-sm font-semibold text-foreground">价格与量能</h3>
                 </div>
-              </Card>
-
-              <Card title="预警提示" subtitle="Alert">
-                <div className="space-y-3 text-sm leading-7 text-secondary-text">
-                  <p>价格接近 {formatPrice(summary.support)} 视为支撑预警，接近 {formatPrice(summary.resistance)} 视为压力预警。</p>
-                  <p>如果分时线持续运行在均价线上方，且尾盘成交量同步抬升，通常更接近主动做多结构。</p>
-                  <p>如果分时线跌破昨收后仍无法快速收回，要优先防守日内弱势延续。</p>
-                </div>
-              </Card>
+              </div>
+              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">昨收</dt><dd className="font-medium text-foreground">{formatPrice(summary.previousClose)}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">量比</dt><dd className="font-medium text-foreground">{summary.volumeRatio.toFixed(2)}x</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">短均线</dt><dd className="font-medium text-foreground">{formatPrice(summary.shortAverage)}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">长均线</dt><dd className="font-medium text-foreground">{formatPrice(summary.longAverage)}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">成交额</dt><dd className="font-medium text-foreground">{formatAmount(summary.totalAmount)}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-secondary-text">均价偏离</dt><dd className="font-medium text-foreground">{formatPct(summary.averageDeviationPct)}</dd></div>
+              </dl>
+              <div className="border-t border-border/50 pt-3 text-sm leading-7 text-secondary-text">
+                <p>接近 {formatPrice(summary.support)} 时优先看支撑是否成立，接近 {formatPrice(summary.resistance)} 时重点看冲关后的承接。</p>
+                <p>如果分时始终运行在均价线上方并伴随尾盘量能抬升，延续性通常更好。</p>
+                <p>如果分时跌破均价后迟迟不能修复，弱势往往不会立刻结束，节奏上应更保守。</p>
+              </div>
             </div>
           ) : null}
         </div>
 
         <div className="space-y-6">
-          <Card title="实时状态" subtitle="Pulse">
+          <div className="rounded-xl border border-border/60 bg-card/46 p-4">
             {summary ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <div className="flex items-center gap-2 text-secondary-text">
-                      <Clock3 className="h-4 w-4" />
-                      <span className="text-xs">开盘价</span>
-                    </div>
-                    <p className="mt-3 text-xl font-semibold text-foreground">{formatPrice(summary.open)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <div className="flex items-center gap-2 text-secondary-text">
-                      <Waves className="h-4 w-4" />
-                      <span className="text-xs">振幅</span>
-                    </div>
-                    <p className="mt-3 text-xl font-semibold text-foreground">{summary.amplitude.toFixed(2)}%</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <div className="flex items-center gap-2 text-secondary-text">
-                      <TrendingUp className="h-4 w-4" />
-                      <span className="text-xs">最高</span>
-                    </div>
-                    <p className="mt-3 text-xl font-semibold text-danger">{formatPrice(summary.high)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
-                    <div className="flex items-center gap-2 text-secondary-text">
-                      <TrendingDown className="h-4 w-4" />
-                      <span className="text-xs">最低</span>
-                    </div>
-                    <p className="mt-3 text-xl font-semibold text-success">{formatPrice(summary.low)}</p>
-                  </div>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Clock3 className="h-4 w-4 text-cyan" />
+                  <p className="text-sm font-semibold text-foreground">即时状态</p>
                 </div>
-
-                <div className="rounded-[1.5rem] border border-border/70 bg-background/70 p-4">
-                  <div className="space-y-3 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">量比</span>
-                      <span className="font-medium text-foreground">{summary.volumeRatio.toFixed(2)}x</span>
+                <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
+                  {pulseItems.map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-3 border-b border-border/40 py-1.5">
+                      <dt className="text-secondary-text">{item.label}</dt>
+                      <dd className="font-medium text-foreground">{item.value}</dd>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">换手节奏</span>
-                      <span className="font-medium text-foreground">{summary.turnoverRatio.toFixed(2)}x</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">昨收参考</span>
-                      <span className="font-medium text-foreground">{formatPrice(summary.previousClose)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">成交额</span>
-                      <span className="font-medium text-foreground">{formatAmount(summary.totalAmount)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">接口耗时</span>
-                      <span className="font-medium text-foreground">{loadStats ? `${loadStats.requestMs} ms` : '—'}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">最后更新</span>
-                      <span className="font-medium text-foreground">{monitorUpdateLabel}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">刷新节奏</span>
-                      <span className="font-medium text-foreground">{Math.round(marketSession.refreshMs / 1000)} 秒</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-secondary-text">市场状态</span>
-                      <span className="font-medium text-foreground">{marketSession.label}</span>
-                    </div>
-                  </div>
-                </div>
+                  ))}
+                </dl>
               </div>
             ) : (
-              <p className="text-sm text-secondary-text">加载成功后会展示实时价格、振幅、量比和关键波动信息。</p>
+              <p className="text-sm text-secondary-text">行情加载完成后，这里会汇总价格、振幅、量比和刷新状态。</p>
             )}
-          </Card>
+          </div>
 
-          <Card title="AI观察结论" subtitle="Decision">
+          <div className="rounded-xl border border-border/60 bg-card/46 p-4">
             {summary ? (
               <div className="space-y-4">
-                <div className="rounded-[1.5rem] border border-cyan/20 bg-cyan/8 px-4 py-4">
-                  <p className="text-sm font-semibold text-foreground">当前走势</p>
+                <div className="rounded-lg border border-cyan/20 bg-cyan/8 px-4 py-4">
+                  <p className="text-sm font-semibold text-foreground">当前判断</p>
                   <p className="mt-2 text-sm leading-7 text-secondary-text">
-                    {displayName} 当前处于「{summary.trendLabel}」阶段，信号判断为「{summary.signalLabel}」。
-                    这段结论来自实时 API 返回的真实价量数据，不再使用本地模拟行情。
+                    {displayName} 当前更接近“{summary.trendLabel}”，活跃信号为“{summary.signalLabel}”。这段判断基于实时返回的价量数据，而不是本地模拟行情。
                   </p>
                 </div>
                 <ul className="space-y-3 text-sm leading-7 text-secondary-text">
-                  <li>短均线与长均线的相对位置用于判断当前主导方向。</li>
-                  <li>近几段量能放大倍数用于识别突破是否有资金跟随。</li>
-                  <li>支撑压力位由近阶段真实收盘序列推演，适合做盘中预警参考。</li>
+                  <li>短均线和长均线的相对位置，用来判断当前方向主导权是否明确。</li>
+                  <li>最近一段量能是否放大，用来判断突破背后是否有真实参与度。</li>
+                  <li>支撑和压力来自近期收盘结构，更适合作为盘中提醒位而不是绝对点位。</li>
                 </ul>
               </div>
             ) : (
-              <p className="text-sm text-secondary-text">拿到真实盯盘数据后，这里会自动生成当前走势结论。</p>
+              <p className="text-sm text-secondary-text">实时行情可用后，这里会自动生成简短的判断摘要。</p>
             )}
-          </Card>
+          </div>
         </div>
       </section>
     </AppPage>

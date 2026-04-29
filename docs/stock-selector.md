@@ -1,131 +1,57 @@
-# 选股模块技术方案
+# 选股模块说明
 
-## 目标
+## 当前能力
 
-在现有“单股分析”能力前增加一层“股票池筛选”，先从一批股票中挑出更适合买入的候选，再决定是否进入完整 AI 分析链路。
+- 后端服务：`src/services/stock_selector_service.py`
+- 选股接口：`POST /api/v1/selector/run`
+- 自选股接口：
+  - `GET /api/v1/watchlist`
+  - `POST /api/v1/watchlist`
+  - `DELETE /api/v1/watchlist/{stock_code}`
 
-第一版目标是：
+## 选股输入来源
 
-- 不新增环境变量
-- 不新增数据库表
-- 不改现有调度主流程
-- 先提供后端服务与 API，便于 Web、Desktop、Bot 后续接入
+选股服务会从以下来源解析股票池：
 
-## 范围
+- 显式传入的 `stock_codes`
+- 数据库自选股表 `watchlists` / `watchlist_items`
 
-### 已实现
+当 `include_watchlist=true` 且请求未传 `stock_codes` 时，选股服务会优先使用数据库中的当前自选股列表。
 
-- 新增服务层：`src/services/stock_selector_service.py`
-- 新增接口：`POST /api/v1/selector/run`
-- Web 新增独立“选股”页面入口，可直接执行筛选并查看候选/排除结果
-- 支持两种股票池来源：
-  - 请求体里的 `stock_codes`
-  - 当前 `STOCK_LIST`
-- 返回：
-  - 候选股票列表
-  - 买点区间 / 止损 / 止盈
-  - 排除原因
-  - 评估摘要
+## 自选股存储
 
-### 暂未纳入
+自 2026-04 起，Web 自选股运行时统一使用：
 
-- 全市场扫描
-- 定时选股任务
-- 落库保存选股快照
-- 基本面、新闻、回测结果参与综合打分
+- 主表：`watchlists`
+- 明细表：`watchlist_items`
 
-## 设计思路
+兼容性说明：
 
-采用“两阶段架构”：
+- `STOCK_LIST` 仅保留为数据库配置镜像，用于兼容旧逻辑
+- 旧表 `stock_watchlist_items` 不再作为运行时读取来源
+- 如需处理历史旧表，请执行一次性迁移脚本：`python scripts/migrate_watchlist_tables.py`
 
-1. 选股层
-   复用 `src/stock_analyzer.py` 的技术评分，对股票池批量打分、排序、筛选
-2. 深度分析层
-   对 Top N 候选再调用现有 `src/core/pipeline.py` / `DecisionAgent` 进行完整 AI 分析
+## 返回结果
 
-第一版只实现第 1 层，让模块先能稳定跑起来。
+`/api/v1/selector/run` 会返回：
 
-## 核心复用点
+- 候选股票列表
+- 买点区间 / 止损 / 止盈
+- 排除原因
+- 评估摘要
 
-- `DataFetcherManager`
-  复用现有多数据源日线 / 实时行情获取能力
-- `StockTrendAnalyzer`
-  复用趋势、乖离率、量能、支撑、MACD、RSI 综合评分
-- `STOCK_LIST`
-  复用现有自选股配置，不引入新配置项
+## Web 端本地持久化
 
-## 接口契约
+Web 选股页现会把当前股票池输入和筛选参数保存到浏览器 `localStorage`：
 
-### 请求
+- 刷新页面后，当前草稿会自动恢复
+- 每次成功执行选股后，会写入一条最近记录
+- 最近记录可在页面内直接恢复或删除
 
-```json
-{
-  "stock_codes": ["600519", "000001", "AAPL"],
-  "top_n": 10,
-  "min_score": 60,
-  "days": 120,
-  "include_watchlist": true,
-  "include_realtime": true
-}
-```
+该能力仅在当前浏览器本地生效，不会新增后端数据库记录，也不改变 `/api/v1/selector/run` 的接口契约。
 
-### 响应
+## 后续可扩展方向
 
-```json
-{
-  "meta": {
-    "source": "request",
-    "requested_count": 3,
-    "resolved_count": 3,
-    "evaluated_count": 3,
-    "candidate_count": 2,
-    "excluded_count": 1,
-    "top_n": 10,
-    "min_score": 60
-  },
-  "items": [
-    {
-      "stock_code": "600519",
-      "score": 82,
-      "buy_signal": "强烈买入",
-      "buy_zone_low": 99.0,
-      "buy_zone_high": 100.0
-    }
-  ],
-  "excluded": [
-    {
-      "stock_code": "300750",
-      "reason": "综合评分 58 低于阈值 60"
-    }
-  ]
-}
-```
-
-## 当前筛选规则
-
-入选条件：
-
-- `signal_score >= min_score`
-- `buy_signal` 属于“买入 / 强烈买入”
-
-排序规则：
-
-1. 综合评分高优先
-2. 趋势强度高优先
-3. 更贴近 MA5 的标的优先
-
-买点区间规则：
-
-- 优先使用 MA5 / MA10 / MA20 等已有支撑位
-- 止损位默认取买点下沿的 97%
-- 止盈位优先取最近 20 日压力位
-
-## 后续扩展建议
-
-第二阶段可继续补：
-
-- 基本面与新闻信号纳入权重
-- 回测命中率参与策略评分
-- 选股快照落库与历史对比
-- `/monitor` 或首页接入候选榜单
-- 定时“每日选股”推送
+- 把基本面、新闻、回测结果纳入打分
+- 增加选股快照落库和对比
+- 支持定时选股任务

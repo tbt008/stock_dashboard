@@ -249,6 +249,7 @@
 | `/api/v1/analysis/tasks` | GET | 查詢任務列表 |
 | `/api/v1/analysis/status/{task_id}` | GET | 查詢任務狀態 |
 | `/api/v1/history` | GET | 查詢分析歷史記錄 |
+| `/api/v1/market/overview` | GET | 回傳首頁大盤總覽、漲停/炸板/跌停統計、主線板塊與入場建議 |
 | `/api/v1/backtest/run` | POST | 觸發回測 |
 | `/api/v1/backtest/results` | GET | 查詢回測結果（分頁） |
 | `/api/v1/backtest/performance` | GET | 獲取整體回測表現 |

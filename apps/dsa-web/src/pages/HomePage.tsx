@@ -66,7 +66,7 @@ const HomePage: React.FC = () => {
   const { index: stockIndex } = useStockIndex();
 
   useEffect(() => {
-    document.title = '每日选股分析 - DSA';
+    document.title = 'Analysis - DSA';
   }, []);
 
   useEffect(() => {
@@ -125,7 +125,7 @@ const HomePage: React.FC = () => {
   const handleAddWatchlist = useCallback(() => {
     const candidate = resolveWatchlistCandidate(query, stockIndex);
     if (!candidate) {
-      setWatchlistError('请输入准确的股票代码，或先从搜索建议中选中股票再加入自选。');
+      setWatchlistError('Enter a valid symbol first, or choose one from autocomplete before adding it to the watchlist.');
       return;
     }
 
@@ -224,15 +224,15 @@ const HomePage: React.FC = () => {
   return (
     <div
       data-testid="home-dashboard"
-      className="flex h-[calc(100vh-5rem)] w-full flex-col overflow-hidden md:flex-row sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-2rem)]"
+      className="home-workspace flex h-[calc(100vh-5rem)] w-full flex-col gap-3 overflow-hidden md:flex-row sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-2rem)]"
     >
-      <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full">
-        <header className="flex min-w-0 flex-shrink-0 items-center overflow-hidden px-3 py-3 md:px-4 md:py-4">
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
+        <header className="flex min-w-0 flex-shrink-0 items-center overflow-hidden rounded-[1.5rem] border border-border/70 bg-card/84 px-3 py-3 shadow-soft-card md:px-4 md:py-4">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 md:flex-nowrap">
             <button
               onClick={() => setSidebarOpen(true)}
               className="md:hidden -ml-1 flex-shrink-0 rounded-lg p-1.5 text-secondary-text transition-colors hover:bg-hover hover:text-foreground"
-              aria-label="历史记录"
+              aria-label="Open side panels"
             >
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -245,7 +245,7 @@ const HomePage: React.FC = () => {
                 onSubmit={(stockCode, stockName, selectionSource) => {
                   handleSubmitAnalysis(stockCode, stockName, selectionSource);
                 }}
-                placeholder="输入股票代码或名称，如 600519、贵州茅台、AAPL"
+                placeholder="Search a symbol or company name, for example 600519, 腾讯控股, AAPL"
                 disabled={isAnalyzing}
                 className={inputError ? 'border-danger/50' : undefined}
               />
@@ -257,7 +257,7 @@ const HomePage: React.FC = () => {
               disabled={!query || isSavingWatchlist}
               className="h-10 flex-shrink-0 whitespace-nowrap"
             >
-              加入自选
+              Watchlist
             </Button>
             <label className="flex h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface/60 px-3 text-xs text-secondary-text select-none transition-colors hover:border-subtle-hover hover:text-foreground">
               <input
@@ -266,7 +266,7 @@ const HomePage: React.FC = () => {
                 onChange={(e) => setNotify(e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-border accent-primary"
               />
-              推送通知
+              Notify
             </label>
             <button
               type="button"
@@ -280,10 +280,10 @@ const HomePage: React.FC = () => {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  分析中
+                  Running
                 </>
               ) : (
-                '分析'
+                'Analyze'
               )}
             </button>
           </div>
@@ -294,7 +294,7 @@ const HomePage: React.FC = () => {
             {inputError ? (
               <InlineAlert
                 variant="danger"
-                title="输入有误"
+                title="Input issue"
                 message={inputError}
                 className="rounded-xl px-3 py-2 text-xs shadow-none"
               />
@@ -302,25 +302,26 @@ const HomePage: React.FC = () => {
             {!inputError && duplicateError ? (
               <InlineAlert
                 variant="warning"
-                title="任务已存在"
+                title="Task already exists"
                 message={duplicateError}
                 className="rounded-xl px-3 py-2 text-xs shadow-none"
               />
             ) : null}
           </div>
         ) : null}
+
         {!inputError && !duplicateError && watchlistError ? (
           <div className="px-3 pb-2 md:px-4">
             <InlineAlert
               variant="warning"
-              title="自选股操作未完成"
+              title="Watchlist update blocked"
               message={watchlistError}
               className="rounded-xl px-3 py-2 text-xs shadow-none"
             />
           </div>
         ) : null}
 
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pl-4 pb-4 lg:flex">
             {watchlistContent}
           </div>
@@ -332,7 +333,7 @@ const HomePage: React.FC = () => {
             <div className="fixed inset-0 z-40 md:hidden" onClick={() => setSidebarOpen(false)}>
               <div className="page-drawer-overlay absolute inset-0" />
               <div
-                className="dashboard-card absolute bottom-0 left-0 top-0 flex w-72 flex-col overflow-hidden !rounded-none !rounded-r-xl p-3 shadow-2xl"
+                className="dashboard-card absolute bottom-0 left-0 top-0 flex w-72 flex-col overflow-hidden !rounded-none !rounded-r-[1.35rem] border-r border-border/70 bg-card/92 p-3 shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
@@ -343,7 +344,7 @@ const HomePage: React.FC = () => {
             </div>
           ) : null}
 
-          <section className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto px-2 pb-4 md:px-3 touch-pan-y">
+          <section className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto rounded-[1.6rem] border border-border/70 bg-card/82 px-2 pb-4 pt-3 shadow-soft-card md:px-3 touch-pan-y">
             {error ? (
               <ApiErrorAlert
                 error={error}
@@ -351,9 +352,10 @@ const HomePage: React.FC = () => {
                 onDismiss={clearError}
               />
             ) : null}
+
             {isLoadingReport ? (
               <div className="flex h-full flex-col items-center justify-center">
-                <DashboardStateBlock title="加载报告中..." loading />
+                <DashboardStateBlock title="Loading report..." loading />
               </div>
             ) : selectedReport ? (
               <div className="w-full space-y-4 pb-8">
@@ -367,7 +369,7 @@ const HomePage: React.FC = () => {
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                     </svg>
-                    追问 AI
+                    Ask AI
                   </Button>
                   <Button
                     variant="home-action-ai"
@@ -386,8 +388,8 @@ const HomePage: React.FC = () => {
             ) : (
               <div className="flex h-full items-center justify-center">
                 <EmptyState
-                  title="开始分析"
-                  description="输入股票代码进行分析，或从左侧选择历史报告查看。"
+                  title="Start an analysis"
+                  description="Search a symbol to run a new report, or open a previous report from the side rail."
                   className="max-w-xl border-dashed"
                   icon={(
                     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -413,14 +415,14 @@ const HomePage: React.FC = () => {
 
       <ConfirmDialog
         isOpen={showDeleteConfirm}
-        title="删除历史记录"
+        title="Delete history"
         message={
           selectedHistoryIds.length === 1
-            ? '确认删除这条历史记录吗？删除后将不可恢复。'
-            : `确认删除选中的 ${selectedHistoryIds.length} 条历史记录吗？删除后将不可恢复。`
+            ? 'Delete the selected report history item? This cannot be undone.'
+            : `Delete ${selectedHistoryIds.length} selected history items? This cannot be undone.`
         }
-        confirmText={isDeletingHistory ? '删除中...' : '确认删除'}
-        cancelText="取消"
+        confirmText={isDeletingHistory ? 'Deleting...' : 'Delete'}
+        cancelText="Cancel"
         isDanger={true}
         onConfirm={handleDeleteSelectedHistory}
         onCancel={() => setShowDeleteConfirm(false)}

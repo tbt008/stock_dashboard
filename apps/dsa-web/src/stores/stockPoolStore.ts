@@ -3,14 +3,12 @@ import { analysisApi, DuplicateTaskError } from '../api/analysis';
 import type { ParsedApiError } from '../api/error';
 import { getParsedApiError } from '../api/error';
 import { historyApi } from '../api/history';
-import { systemConfigApi, SystemConfigConflictError } from '../api/systemConfig';
+import { watchlistApi } from '../api/watchlist';
 import type { AnalysisReport, HistoryItem, HistoryListResponse, TaskInfo } from '../types/analysis';
 import { getRecentStartDate, getTodayInShanghai } from '../utils/format';
 import { isObviouslyInvalidStockQuery, looksLikeStockCode, validateStockCode } from '../utils/validation';
-import { parseStockListValue, stringifyStockListValue } from '../utils/watchlist';
 
 const PAGE_SIZE = 20;
-const WATCHLIST_KEY = 'STOCK_LIST';
 
 type SelectionSource = 'manual' | 'autocomplete' | 'import' | 'image';
 
@@ -53,8 +51,7 @@ export interface StockPoolState {
   activeTasks: TaskInfo[];
   markdownDrawerOpen: boolean;
   watchlistCodes: string[];
-  watchlistConfigVersion: string;
-  watchlistMaskToken: string;
+  pendingAutoSelectTaskId: string | null;
   isLoadingWatchlist: boolean;
   isSavingWatchlist: boolean;
   watchlistError: string | null;
@@ -104,25 +101,18 @@ const initialState = {
   activeTasks: [] as TaskInfo[],
   markdownDrawerOpen: false,
   watchlistCodes: [] as string[],
-  watchlistConfigVersion: '',
-  watchlistMaskToken: '******',
+  pendingAutoSelectTaskId: null,
   isLoadingWatchlist: false,
   isSavingWatchlist: false,
   watchlistError: null,
 };
 
-function getWatchlistValueFromItems(items: Array<{ key: string; value: string }>): string {
-  return items.find((item) => item.key === WATCHLIST_KEY)?.value ?? '';
-}
-
-async function syncWatchlistConfig(
+async function syncWatchlist(
   set: (partial: Partial<StockPoolState>) => void,
 ): Promise<void> {
-  const config = await systemConfigApi.getConfig(true);
+  const items = await watchlistApi.list();
   set({
-    watchlistCodes: parseStockListValue(getWatchlistValueFromItems(config.items)),
-    watchlistConfigVersion: config.configVersion,
-    watchlistMaskToken: config.maskToken || '******',
+    watchlistCodes: items.map((item) => item.stockCode.trim().toUpperCase()),
     watchlistError: null,
     isLoadingWatchlist: false,
   });
@@ -193,6 +183,15 @@ async function fetchHistory(
       await get().selectHistoryItem(response.items[0].id);
     }
 
+    const pendingAutoSelectTaskId = get().pendingAutoSelectTaskId;
+    if (pendingAutoSelectTaskId) {
+      const matchedItem = response.items.find((item) => item.queryId === pendingAutoSelectTaskId);
+      if (matchedItem) {
+        set({ pendingAutoSelectTaskId: null });
+        await get().selectHistoryItem(matchedItem.id);
+      }
+    }
+
     return response;
   } catch (error) {
     if (requestId !== historyRequestSeq) {
@@ -243,7 +242,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
   loadWatchlist: async () => {
     set({ isLoadingWatchlist: true, watchlistError: null });
     try {
-      await syncWatchlistConfig(set);
+      await syncWatchlist(set);
     } catch (error) {
       set({
         watchlistError: getParsedApiError(error).message,
@@ -267,34 +266,10 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     set({ isSavingWatchlist: true, watchlistError: null });
 
     try {
-      if (!get().watchlistConfigVersion) {
-        await syncWatchlistConfig(set);
-      }
-
-      await systemConfigApi.update({
-        configVersion: get().watchlistConfigVersion,
-        maskToken: get().watchlistMaskToken,
-        reloadNow: true,
-        items: [
-          {
-            key: WATCHLIST_KEY,
-            value: stringifyStockListValue([...get().watchlistCodes, normalizedCode]),
-          },
-        ],
-      });
-
-      await syncWatchlistConfig(set);
+      await watchlistApi.add(normalizedCode);
+      await syncWatchlist(set);
     } catch (error) {
-      if (error instanceof SystemConfigConflictError) {
-        try {
-          await syncWatchlistConfig(set);
-        } catch {
-          // Ignore refresh failure and keep the user-facing conflict hint.
-        }
-        set({ watchlistError: '自选股列表已在其他页面更新，请重试一次。' });
-      } else {
-        set({ watchlistError: getParsedApiError(error).message });
-      }
+      set({ watchlistError: getParsedApiError(error).message });
     } finally {
       set({ isSavingWatchlist: false });
     }
@@ -306,36 +281,10 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     set({ isSavingWatchlist: true, watchlistError: null });
 
     try {
-      if (!get().watchlistConfigVersion) {
-        await syncWatchlistConfig(set);
-      }
-
-      await systemConfigApi.update({
-        configVersion: get().watchlistConfigVersion,
-        maskToken: get().watchlistMaskToken,
-        reloadNow: true,
-        items: [
-          {
-            key: WATCHLIST_KEY,
-            value: stringifyStockListValue(
-              get().watchlistCodes.filter((item) => item !== normalizedCode),
-            ),
-          },
-        ],
-      });
-
-      await syncWatchlistConfig(set);
+      await watchlistApi.remove(normalizedCode);
+      await syncWatchlist(set);
     } catch (error) {
-      if (error instanceof SystemConfigConflictError) {
-        try {
-          await syncWatchlistConfig(set);
-        } catch {
-          // Ignore refresh failure and keep the user-facing conflict hint.
-        }
-        set({ watchlistError: '自选股列表已在其他页面更新，请刷新后重试。' });
-      } else {
-        set({ watchlistError: getParsedApiError(error).message });
-      }
+      set({ watchlistError: getParsedApiError(error).message });
     } finally {
       set({ isSavingWatchlist: false });
     }
@@ -480,7 +429,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
 
     const requestId = ++analyzeRequestSeq;
     try {
-      await analysisApi.analyzeAsync({
+      const response = await analysisApi.analyzeAsync({
         stockCode: normalizedStockCode,
         reportType: 'detailed',
         stockName,
@@ -497,6 +446,29 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
         query: '',
         selectionSource: 'manual',
       });
+
+      if ('taskId' in response) {
+        set((currentState) => ({
+          pendingAutoSelectTaskId: response.taskId,
+          activeTasks: currentState.activeTasks.some((item) => item.taskId === response.taskId)
+            ? currentState.activeTasks
+            : [
+                {
+                  taskId: response.taskId,
+                  stockCode: normalizedStockCode,
+                  stockName,
+                  status: response.status,
+                  progress: 0,
+                  message: response.message,
+                  reportType: 'detailed',
+                  createdAt: new Date().toISOString(),
+                  originalQuery: originalQuery || stockCodeInput,
+                  selectionSource,
+                },
+                ...currentState.activeTasks,
+              ],
+        }));
+      }
     } catch (error) {
       if (requestId !== analyzeRequestSeq) {
         return;

@@ -1,0 +1,46 @@
+[92m00:47:52 - LiteLLM:DEBUG[0m: litellm_logging.py:199 - [Non-Blocking] Unable to import GenericAPILogger - LiteLLM Enterprise Feature - No module named 'litellm_enterprise'
+[92m00:47:52 - LiteLLM:DEBUG[0m: http_handler.py:794 - Using AiohttpTransport...
+[92m00:47:52 - LiteLLM:DEBUG[0m: http_handler.py:862 - Creating AiohttpTransport...
+[92m00:47:52 - LiteLLM:DEBUG[0m: http_handler.py:876 - NEW SESSION: Creating new ClientSession (no shared session provided)
+[92m00:47:52 - LiteLLM:DEBUG[0m: http_handler.py:794 - Using AiohttpTransport...
+[92m00:47:52 - LiteLLM:DEBUG[0m: http_handler.py:862 - Creating AiohttpTransport...
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:876 - NEW SESSION: Creating new ClientSession (no shared session provided)
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:794 - Using AiohttpTransport...
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:862 - Creating AiohttpTransport...
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:876 - NEW SESSION: Creating new ClientSession (no shared session provided)
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:794 - Using AiohttpTransport...
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:862 - Creating AiohttpTransport...
+[92m00:47:53 - LiteLLM:DEBUG[0m: http_handler.py:876 - NEW SESSION: Creating new ClientSession (no shared session provided)
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|¨€¨†        | 1/8 [00:00<00:01,  6.48it/s] 25%|¨€¨€¨„       | 2/8 [00:00<00:00,  6.21it/s] 38%|¨€¨€¨€¨‚      | 3/8 [00:00<00:00,  5.23it/s] 50%|¨€¨€¨€¨€¨€     | 4/8 [00:00<00:00,  4.85it/s] 62%|¨€¨€¨€¨€¨€¨€¨†   | 5/8 [00:01<00:00,  4.47it/s] 75%|¨€¨€¨€¨€¨€¨€¨€¨„  | 6/8 [00:01<00:00,  4.37it/s] 88%|¨€¨€¨€¨€¨€¨€¨€¨€¨‚ | 7/8 [00:01<00:00,  3.95it/s]100%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨€| 8/8 [00:01<00:00,  4.43it/s]                                             [FATAL:partition_address_space.cc(243)] Check failed: !IsConfigurablePoolInitialized(). 
+#16 0x7ffaabc851bf (D:\python\python311.dll+0x351bf)
+#17 0x7ffaabc88d08 (D:\python\python311.dll+0x38d08)
+#18 0x7ffaabc8a544 (D:\python\python311.dll+0x3a544)
+#19 0x7ffaabcae1cf (D:\python\python311.dll+0x5e1cf)
+#20 0x7ffaabcae0d2 (D:\python\python311.dll+0x5e0d2)
+#21 0x7ffaabd2833f (D:\python\python311.dll+0xd833f)
+#22 0x7ffaabc8b183 (D:\python\python311.dll+0x3b183)
+#23 0x7ffaabcb0e94 (D:\python\python311.dll+0x60e94)
+#24 0x7ffaabcae620 (D:\python\python311.dll+0x5e620)
+#25 0x7ffaabc84c64 (D:\python\python311.dll+0x34c64)
+#26 0x7ffaabc88d08 (D:\python\python311.dll+0x38d08)
+#27 0x7ffaabc8a544 (D:\python\python311.dll+0x3a544)
+#28 0x7ffaabcb0e94 (D:\python\python311.dll+0x60e94)
+#29 0x7ffaabcda058 (D:\python\python311.dll+0x8a058)
+#30 0x7ffaabc8edc8 (D:\python\python311.dll+0x3edc8)
+#31 0x7ffaabcb0e94 (D:\python\python311.dll+0x60e94)
+#13 0x7ffb33b63cc5 (D:\python\DLLs\_ctypes.pyd+0x3cc5)
+#14 0x7ffb33b62bea (D:\python\DLLs\_ctypes.pyd+0x2bea)
+#15 0x7ffb33b627e8 (D:\python\DLLs\_ctypes.pyd+0x27e8)
+#10 0x7ffb33b24771 (D:\python\DLLs\libffi-8.dll+0x4771)
+#11 0x7ffb33b24493 (D:\python\DLLs\libffi-8.dll+0x4493)
+#12 0x7ffb33b242c2 (D:\python\DLLs\libffi-8.dll+0x42c2)
+#0 0x7ff9fe37ad32 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x158ad32)
+#1 0x7ff9fe2ee5a7 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x14fe5a7)
+#2 0x7ff9fe23827d (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x144827d)
+#3 0x7ff9fd13e104 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x34e104)
+#4 0x7ff9fd13c2b8 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x34c2b8)
+#5 0x7ff9fce4f113 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x5f113)
+#6 0x7ff9fcdfe9b3 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0xe9b3)
+#7 0x7ff9fcdfea8a (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0xea8a)
+#8 0x7ff9fcdf6785 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0x6785)
+#9 0x7ff9fcdfcf23 (D:\python\Lib\site-packages\py_mini_racer\mini_racer.dll+0xcf23)

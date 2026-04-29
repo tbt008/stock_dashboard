@@ -23,6 +23,7 @@ from src.config import (
     get_configured_llm_models,
     get_effective_agent_models_to_try,
     get_effective_agent_primary_model,
+    sanitize_litellm_temperature,
 )
 
 logger = logging.getLogger(__name__)
@@ -379,11 +380,19 @@ class LLMToolAdapter:
         # Use short model name (without provider prefix) for thinking model lookup
         model_short = model.split("/")[-1] if "/" in model else model
 
+        requested_temperature = self._get_temperature(model) if temperature is None else temperature
+        resolved_temperature = sanitize_litellm_temperature(
+            model,
+            requested_temperature,
+            config=self._config,
+        )
+
         call_kwargs: Dict[str, Any] = {
             "model": model,
             "messages": openai_messages,
-            "temperature": self._get_temperature(model) if temperature is None else temperature,
         }
+        if resolved_temperature is not None:
+            call_kwargs["temperature"] = resolved_temperature
         if max_tokens is not None:
             call_kwargs["max_tokens"] = max_tokens
         if timeout is not None:

@@ -8,6 +8,7 @@ export type ApiErrorCategory =
   | 'invalid_tool_call'
   | 'portfolio_oversell'
   | 'portfolio_busy'
+  | 'request_timeout'
   | 'upstream_llm_400'
   | 'upstream_timeout'
   | 'upstream_network'
@@ -237,7 +238,7 @@ export function formatParsedApiError(parsed: ParsedApiError): string {
   if (parsed.title === parsed.message) {
     return parsed.title;
   }
-  return `${parsed.title}：${parsed.message}`;
+  return `${parsed.title}: ${parsed.message}`;
 }
 
 export function getParsedApiError(error: unknown): ParsedApiError {
@@ -316,7 +317,7 @@ export function parseApiError(error: unknown): ParsedApiError {
   if (hasStockCodeField && hasMissingParamText) {
     return createParsedApiError({
       title: '请求缺少必要参数',
-      message: '请先补充股票代码或必要输入后再试。',
+      message: '请先补充股票代码或必要输入后再重试。',
       rawMessage,
       status,
       category: 'missing_params',
@@ -369,7 +370,7 @@ export function parseApiError(error: unknown): ParsedApiError {
   ])) {
     return createParsedApiError({
       title: '当前模型不兼容工具调用',
-      message: '当前模型不适合 Agent / 工具调用场景，请更换支持工具调用的模型后重试。',
+      message: '当前模型不适合 Agent 或工具调用场景，请更换支持工具调用的模型后重试。',
       rawMessage,
       status,
       category: 'model_tool_incompatible',
@@ -392,10 +393,22 @@ export function parseApiError(error: unknown): ParsedApiError {
     });
   }
 
-  if (includesAny(matchText, ['timeout', 'timed out', 'read timeout', 'connect timeout']) || code === 'ECONNABORTED') {
+  const hasTimeoutHint = includesAny(matchText, ['timeout', 'timed out', 'read timeout', 'connect timeout'])
+    || code === 'ECONNABORTED';
+  if (!response && hasTimeoutHint) {
+    return createParsedApiError({
+      title: '请求超时',
+      message: '本地服务在限定时间内未返回结果，请稍后重试。若任务较重，可留意任务面板中的异步执行状态。',
+      rawMessage,
+      status,
+      category: 'request_timeout',
+    });
+  }
+
+  if (hasTimeoutHint || status === 504) {
     return createParsedApiError({
       title: '连接上游服务超时',
-      message: '服务端访问外部依赖时超时，请稍后重试，或检查当前网络与代理设置。',
+      message: '服务端访问外部依赖超时，请稍后重试，或检查当前网络与代理设置。',
       rawMessage,
       status,
       category: 'upstream_timeout',

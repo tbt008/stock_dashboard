@@ -156,6 +156,24 @@ beforeEach(() => {
 });
 
 describe('ChatPage', () => {
+  it('shows Hermes upstream key guidance before ask-stock chat starts', async () => {
+    mockGetAvailability.mockResolvedValue({ enabled: false, reason: 'missing_openai_api_key' });
+
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <ChatPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/OpenAI API Key/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: '分析 600519' },
+    });
+
+    expect(screen.getByRole('button', { name: /发送|处理中/ })).toBeDisabled();
+  });
+
   it('falls back to generic ask-stock when skills fail to load', async () => {
     mockGetSkills.mockRejectedValue(new Error('boom'));
 

@@ -42,8 +42,8 @@ def _make_message(
         user_name=user_id,
         chat_id=chat_id,
         chat_type=chat_type,
-        content="/chat hello",
-        raw_content="/chat hello",
+        content="hello",
+        raw_content="hello",
         mentioned=True,
         timestamp=datetime.now(),
     )

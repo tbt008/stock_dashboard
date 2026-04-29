@@ -1,11 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntelligentImport } from '../IntelligentImport';
-import { SystemConfigConflictError } from '../../../api/systemConfig';
 
-const { parseImport, update, onMerged } = vi.hoisted(() => ({
+const { parseImport, add, onMerged } = vi.hoisted(() => ({
   parseImport: vi.fn(),
-  update: vi.fn(),
+  add: vi.fn(),
   onMerged: vi.fn(),
 }));
 
@@ -16,16 +15,11 @@ vi.mock('../../../api/stocks', () => ({
   },
 }));
 
-vi.mock('../../../api/systemConfig', async () => {
-  const actual = await vi.importActual<typeof import('../../../api/systemConfig')>('../../../api/systemConfig');
-  return {
-    ...actual,
-    systemConfigApi: {
-      ...actual.systemConfigApi,
-      update,
-    },
-  };
-});
+vi.mock('../../../api/watchlist', () => ({
+  watchlistApi: {
+    add,
+  },
+}));
 
 describe('IntelligentImport', () => {
   beforeEach(() => {
@@ -97,14 +91,12 @@ describe('IntelligentImport', () => {
     expect(dataClick).not.toHaveBeenCalled();
   });
 
-  it('refreshes config state after a config version conflict', async () => {
+  it('merges parsed codes into the database-backed watchlist', async () => {
     parseImport.mockResolvedValue({
       items: [{ code: 'SZ000001', name: 'Ping An Bank', confidence: 'high' }],
       codes: [],
     });
-    update.mockRejectedValue(
-      new SystemConfigConflictError('配置版本冲突', 'v2'),
-    );
+    add.mockResolvedValue({ stockCode: 'SZ000001' });
 
     render(
       <IntelligentImport
@@ -115,21 +107,20 @@ describe('IntelligentImport', () => {
       />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText('或粘贴 CSV/Excel 复制的文本...'), {
+    fireEvent.change(screen.getByPlaceholderText('粘贴股票代码、表格行或 OCR 文本...'), {
       target: { value: '000001' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '解析' }));
+    fireEvent.click(screen.getByRole('button', { name: '解析文本' }));
 
     await screen.findByText('SZ000001');
 
     fireEvent.click(screen.getByRole('button', { name: '合并到自选股' }));
 
     await waitFor(() => {
-      expect(update).toHaveBeenCalled();
+      expect(add).toHaveBeenCalledWith('SZ000001');
     });
     await waitFor(() => {
       expect(onMerged).toHaveBeenCalledWith('SH600000,SZ000001');
     });
-    expect(await screen.findByText('配置已更新，请再次点击「合并到自选股」')).toBeInTheDocument();
   });
 });

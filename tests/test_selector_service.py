@@ -130,10 +130,12 @@ class StockSelectorServiceTestCase(unittest.TestCase):
             stock_list=["600519", "000001", "300750"],
             refresh_stock_list=lambda: None,
         )
+        watchlist_service = SimpleNamespace(list_codes=lambda: [])
         service = StockSelectorService(
             config=config,
             fetcher_manager=_FakeFetcherManager(),
             trend_analyzer=_FakeTrendAnalyzer(),
+            watchlist_service=watchlist_service,
         )
 
         payload = service.select_stocks(
@@ -156,10 +158,12 @@ class StockSelectorServiceTestCase(unittest.TestCase):
 
     def test_select_stocks_resolves_names_and_records_invalid_inputs(self) -> None:
         config = SimpleNamespace(stock_list=[], refresh_stock_list=lambda: None)
+        watchlist_service = SimpleNamespace(list_codes=lambda: [])
         service = StockSelectorService(
             config=config,
             fetcher_manager=_FakeFetcherManager(),
             trend_analyzer=_FakeTrendAnalyzer(),
+            watchlist_service=watchlist_service,
         )
 
         with patch("src.services.stock_selector_service.resolve_name_to_code") as mock_resolve:
@@ -180,10 +184,12 @@ class StockSelectorServiceTestCase(unittest.TestCase):
 
     def test_select_stocks_raises_when_no_universe_available(self) -> None:
         config = SimpleNamespace(stock_list=[], refresh_stock_list=lambda: None)
+        watchlist_service = SimpleNamespace(list_codes=lambda: [])
         service = StockSelectorService(
             config=config,
             fetcher_manager=_FakeFetcherManager(),
             trend_analyzer=_FakeTrendAnalyzer(),
+            watchlist_service=watchlist_service,
         )
 
         with self.assertRaises(ValueError):

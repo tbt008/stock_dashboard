@@ -16,8 +16,6 @@ const BACKTEST_INPUT_CLASS =
 const BACKTEST_COMPACT_INPUT_CLASS =
   'input-surface input-focus-glow h-10 rounded-xl border bg-transparent px-3 py-2 text-xs transition-all focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
 
-// ============ Helpers ============
-
 function pct(value?: number | null): string {
   if (value == null) return '--';
   return `${value.toFixed(1)}%`;
@@ -25,13 +23,14 @@ function pct(value?: number | null): string {
 
 function outcomeBadge(outcome?: string) {
   if (!outcome) return <Badge variant="default">--</Badge>;
+
   switch (outcome) {
     case 'win':
-      return <Badge variant="success" glow>WIN</Badge>;
+      return <Badge variant="success" glow>盈利</Badge>;
     case 'loss':
-      return <Badge variant="danger" glow>LOSS</Badge>;
+      return <Badge variant="danger" glow>亏损</Badge>;
     case 'neutral':
-      return <Badge variant="warning">NEUTRAL</Badge>;
+      return <Badge variant="warning">中性</Badge>;
     default:
       return <Badge variant="default">{outcome}</Badge>;
   }
@@ -40,12 +39,12 @@ function outcomeBadge(outcome?: string) {
 function statusBadge(status: string) {
   switch (status) {
     case 'completed':
-      return <Badge variant="success">completed</Badge>;
+      return <Badge variant="success">已完成</Badge>;
     case 'insufficient':
     case 'insufficient_data':
-      return <Badge variant="warning">insufficient</Badge>;
+      return <Badge variant="warning">样本不足</Badge>;
     case 'error':
-      return <Badge variant="danger">error</Badge>;
+      return <Badge variant="danger">异常</Badge>;
     default:
       return <Badge variant="default">{status}</Badge>;
   }
@@ -54,11 +53,11 @@ function statusBadge(status: string) {
 function actualMovementBadge(movement?: string | null) {
   switch (movement) {
     case 'up':
-      return <Badge variant="success">UP</Badge>;
+      return <Badge variant="success">上涨</Badge>;
     case 'down':
-      return <Badge variant="danger">DOWN</Badge>;
+      return <Badge variant="danger">下跌</Badge>;
     case 'flat':
-      return <Badge variant="warning">FLAT</Badge>;
+      return <Badge variant="warning">持平</Badge>;
     default:
       return <Badge variant="default">--</Badge>;
   }
@@ -69,7 +68,7 @@ function boolIcon(value?: boolean | null) {
     return (
       <span
         className="backtest-status-chip backtest-status-chip-success"
-        aria-label="yes"
+        aria-label="判断正确"
       >
         <StatusDot tone="success" className="backtest-status-chip-dot" />
         <Check className="h-3.5 w-3.5" />
@@ -81,7 +80,7 @@ function boolIcon(value?: boolean | null) {
     return (
       <span
         className="backtest-status-chip backtest-status-chip-danger"
-        aria-label="no"
+        aria-label="判断错误"
       >
         <StatusDot tone="danger" className="backtest-status-chip-dot" />
         <X className="h-3.5 w-3.5" />
@@ -92,15 +91,13 @@ function boolIcon(value?: boolean | null) {
   return (
     <span
       className="backtest-status-chip backtest-status-chip-neutral"
-      aria-label="unknown"
+      aria-label="结果未知"
     >
       <StatusDot tone="neutral" className="backtest-status-chip-dot" />
       <Minus className="h-3.5 w-3.5" />
     </span>
   );
 }
-
-// ============ Metric Row ============
 
 const MetricRow: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
   <div className="backtest-metric-row">
@@ -109,28 +106,29 @@ const MetricRow: React.FC<{ label: string; value: string; accent?: boolean }> = 
   </div>
 );
 
-// ============ Performance Card ============
-
 const PerformanceCard: React.FC<{ metrics: PerformanceMetrics; title: string }> = ({ metrics, title }) => (
   <Card variant="gradient" padding="md" className="animate-fade-in">
     <div className="mb-3">
       <span className="label-uppercase">{title}</span>
     </div>
-    <MetricRow label="Direction Accuracy" value={pct(metrics.directionAccuracyPct)} accent />
-    <MetricRow label="Win Rate" value={pct(metrics.winRatePct)} accent />
-    <MetricRow label="Avg Sim. Return" value={pct(metrics.avgSimulatedReturnPct)} />
-    <MetricRow label="Avg Stock Return" value={pct(metrics.avgStockReturnPct)} />
-    <MetricRow label="SL Trigger Rate" value={pct(metrics.stopLossTriggerRate)} />
-    <MetricRow label="TP Trigger Rate" value={pct(metrics.takeProfitTriggerRate)} />
-    <MetricRow label="Avg Days to Hit" value={metrics.avgDaysToFirstHit != null ? metrics.avgDaysToFirstHit.toFixed(1) : '--'} />
+    <MetricRow label="方向准确率" value={pct(metrics.directionAccuracyPct)} accent />
+    <MetricRow label="盈利占比" value={pct(metrics.winRatePct)} accent />
+    <MetricRow label="平均模拟收益" value={pct(metrics.avgSimulatedReturnPct)} />
+    <MetricRow label="平均个股收益" value={pct(metrics.avgStockReturnPct)} />
+    <MetricRow label="止损触发率" value={pct(metrics.stopLossTriggerRate)} />
+    <MetricRow label="止盈触发率" value={pct(metrics.takeProfitTriggerRate)} />
+    <MetricRow
+      label="首次触达均天数"
+      value={metrics.avgDaysToFirstHit != null ? metrics.avgDaysToFirstHit.toFixed(1) : '--'}
+    />
     <div className="backtest-metric-footer">
-      <span className="text-xs text-muted-text">Evaluations</span>
+      <span className="text-xs text-muted-text">已完成样本</span>
       <span className="text-xs text-secondary-text font-mono">
         {Number(metrics.completedCount)} / {Number(metrics.totalEvaluations)}
       </span>
     </div>
     <div className="flex items-center justify-between">
-      <span className="text-xs text-muted-text">W / L / N</span>
+      <span className="text-xs text-muted-text">盈 / 亏 / 平</span>
       <span className="text-xs font-mono">
         <span className="text-success">{metrics.winCount}</span>
         {' / '}
@@ -142,29 +140,23 @@ const PerformanceCard: React.FC<{ metrics: PerformanceMetrics; title: string }> 
   </Card>
 );
 
-// ============ Run Summary ============
-
 const RunSummary: React.FC<{ data: BacktestRunResponse }> = ({ data }) => (
   <div className="backtest-summary animate-fade-in">
-    <span className="label">Processed: <span className="value">{data.processed}</span></span>
-    <span className="label">Saved: <span className="value primary">{data.saved}</span></span>
-    <span className="label">Completed: <span className="value success">{data.completed}</span></span>
-    <span className="label">Insufficient: <span className="value warning">{data.insufficient}</span></span>
+    <span className="label">已处理：<span className="value">{data.processed}</span></span>
+    <span className="label">已入库：<span className="value primary">{data.saved}</span></span>
+    <span className="label">已完成：<span className="value success">{data.completed}</span></span>
+    <span className="label">样本不足：<span className="value warning">{data.insufficient}</span></span>
     {data.errors > 0 && (
-      <span className="label">Errors: <span className="value danger">{data.errors}</span></span>
+      <span className="label">异常：<span className="value danger">{data.errors}</span></span>
     )}
   </div>
 );
 
-// ============ Main Page ============
-
 const BacktestPage: React.FC = () => {
-  // Set page title
   useEffect(() => {
     document.title = '策略回测 - DSA';
   }, []);
 
-  // Input state
   const [codeFilter, setCodeFilter] = useState('');
   const [analysisDateFrom, setAnalysisDateFrom] = useState('');
   const [analysisDateTo, setAnalysisDateTo] = useState('');
@@ -175,14 +167,12 @@ const BacktestPage: React.FC = () => {
   const [runError, setRunError] = useState<ParsedApiError | null>(null);
   const [pageError, setPageError] = useState<ParsedApiError | null>(null);
 
-  // Results state
   const [results, setResults] = useState<BacktestResultItem[]>([]);
   const [totalResults, setTotalResults] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoadingResults, setIsLoadingResults] = useState(false);
   const pageSize = 20;
 
-  // Performance state
   const [overallPerf, setOverallPerf] = useState<PerformanceMetrics | null>(null);
   const [stockPerf, setStockPerf] = useState<PerformanceMetrics | null>(null);
   const [isLoadingPerf, setIsLoadingPerf] = useState(false);
@@ -190,7 +180,6 @@ const BacktestPage: React.FC = () => {
   const isNextDayValidation = effectiveWindowDays === 1;
   const showNextDayActualColumns = isNextDayValidation;
 
-  // Fetch results
   const fetchResults = useCallback(async (
     page = 1,
     code?: string,
@@ -220,7 +209,6 @@ const BacktestPage: React.FC = () => {
     }
   }, []);
 
-  // Fetch performance
   const fetchPerformance = useCallback(async (
     code?: string,
     windowDays?: number,
@@ -255,23 +243,19 @@ const BacktestPage: React.FC = () => {
     }
   }, []);
 
-  // Initial load — fetch performance first, then filter results by its window
   useEffect(() => {
     const init = async () => {
-      // Get latest performance (unfiltered returns most recent summary)
       const overall = await backtestApi.getOverallPerformance();
       setOverallPerf(overall);
-      // Use the summary's eval_window_days to filter results consistently
       const windowDays = overall?.evalWindowDays;
       if (windowDays && !evalDays) {
         setEvalDays(String(windowDays));
       }
       fetchResults(1, undefined, windowDays, undefined, undefined);
     };
-    init();
+    void init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Run backtest
   const handleRun = async () => {
     setIsRunning(true);
     setRunResult(null);
@@ -286,7 +270,6 @@ const BacktestPage: React.FC = () => {
         evalWindowDays,
       });
       setRunResult(response);
-      // Refresh data with same eval_window_days
       fetchResults(1, codeFilter.trim() || undefined, evalWindowDays, analysisDateFrom, analysisDateTo);
       fetchPerformance(codeFilter.trim() || undefined, evalWindowDays, analysisDateFrom, analysisDateTo);
     } catch (err) {
@@ -296,7 +279,6 @@ const BacktestPage: React.FC = () => {
     }
   };
 
-  // Filter by code
   const handleFilter = () => {
     const code = codeFilter.trim() || undefined;
     const windowDays = evalDays ? parseInt(evalDays, 10) : undefined;
@@ -319,7 +301,6 @@ const BacktestPage: React.FC = () => {
     fetchPerformance(code, 1, analysisDateFrom, analysisDateTo);
   };
 
-  // Pagination
   const totalPages = Math.ceil(totalResults / pageSize);
   const handlePageChange = (page: number) => {
     const windowDays = evalDays ? parseInt(evalDays, 10) : undefined;
@@ -327,9 +308,8 @@ const BacktestPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full flex flex-col rounded-[1.5rem] bg-transparent">
-      {/* Header */}
-      <header className="flex-shrink-0 border-b border-white/5 px-3 py-3 sm:px-4">
+    <div className="backtest-shell min-h-full flex flex-col rounded-[1.5rem] bg-transparent">
+      <header className="flex-shrink-0 rounded-[1.5rem] border border-border/70 bg-card/84 px-3 py-3 shadow-soft-card sm:px-4">
         <div className="flex max-w-5xl flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-[1_1_220px]">
             <input
@@ -337,7 +317,7 @@ const BacktestPage: React.FC = () => {
               value={codeFilter}
               onChange={(e) => setCodeFilter(e.target.value.toUpperCase())}
               onKeyDown={handleKeyDown}
-              placeholder="Filter by stock code (leave empty for all)"
+              placeholder="按股票代码筛选，不填则查看全部"
               disabled={isRunning}
               className={BACKTEST_INPUT_CLASS}
             />
@@ -348,10 +328,10 @@ const BacktestPage: React.FC = () => {
             disabled={isLoadingResults}
             className="btn-secondary flex items-center gap-1.5 whitespace-nowrap"
           >
-            Filter
+            筛选
           </button>
           <div className="flex items-center gap-2 whitespace-nowrap lg:w-40 lg:justify-between">
-            <span className="text-xs text-muted-text">Window</span>
+            <span className="text-xs text-muted-text">观察窗</span>
             <input
               type="number"
               min={1}
@@ -364,10 +344,10 @@ const BacktestPage: React.FC = () => {
             />
           </div>
           <div className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-xs text-muted-text">From</span>
+            <span className="text-xs text-muted-text">起始</span>
             <input
               type="date"
-              aria-label="Analysis date from"
+              aria-label="分析起始日期"
               value={analysisDateFrom}
               onChange={(e) => setAnalysisDateFrom(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -376,10 +356,10 @@ const BacktestPage: React.FC = () => {
             />
           </div>
           <div className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-xs text-muted-text">To</span>
+            <span className="text-xs text-muted-text">结束</span>
             <input
               type="date"
-              aria-label="Analysis date to"
+              aria-label="分析结束日期"
               value={analysisDateTo}
               onChange={(e) => setAnalysisDateTo(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -394,7 +374,7 @@ const BacktestPage: React.FC = () => {
             className={`backtest-force-btn ${isNextDayValidation ? 'active' : ''}`}
           >
             <span className="dot" />
-            1D Validation
+            次日验证
           </button>
           <button
             type="button"
@@ -403,7 +383,7 @@ const BacktestPage: React.FC = () => {
             className={`backtest-force-btn ${forceRerun ? 'active' : ''}`}
           >
             <span className="dot" />
-            Force
+            强制重跑
           </button>
           <button
             type="button"
@@ -413,14 +393,14 @@ const BacktestPage: React.FC = () => {
           >
             {isRunning ? (
               <>
-                <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
-                Running...
+                运行中...
               </>
             ) : (
-              'Run Backtest'
+              '运行回测'
             )}
           </button>
         </div>
@@ -434,48 +414,45 @@ const BacktestPage: React.FC = () => {
         )}
         <p className="mt-2 text-xs text-muted-text">
           {isNextDayValidation
-            ? 'Next-day validation mode compares AI predictions with the next trading day close.'
-            : 'Use window = 1 to review AI predictions against the next trading day close.'}
+            ? '次日验证模式会将 AI 判断与下一交易日收盘结果进行对照。'
+            : '将观察窗设为 1，可快速复核 AI 对下一交易日收盘方向的判断。'}
         </p>
       </header>
 
-      {/* Main content */}
-      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row">
-        {/* Left sidebar - Performance */}
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pt-3 lg:flex-row">
         <div className="flex max-h-[38vh] flex-col gap-3 overflow-y-auto lg:max-h-none lg:w-60 lg:flex-shrink-0">
           {isLoadingPerf ? (
             <div className="flex items-center justify-center py-8">
               <div className="backtest-spinner sm" />
             </div>
           ) : overallPerf ? (
-            <PerformanceCard metrics={overallPerf} title="Overall Performance" />
+            <PerformanceCard metrics={overallPerf} title="整体表现" />
           ) : (
             <EmptyState
-              title="No Metrics Yet"
-              description="Run a backtest to generate portfolio-level performance metrics."
+              title="暂无指标"
+              description="运行回测后可生成组合层级的表现指标。"
               className="h-full min-h-[12rem] border-dashed bg-card/45 shadow-none"
             />
           )}
 
           {stockPerf && (
-            <PerformanceCard metrics={stockPerf} title={`${stockPerf.code || codeFilter}`} />
+            <PerformanceCard metrics={stockPerf} title={`${stockPerf.code || codeFilter} 表现`} />
           )}
         </div>
 
-        {/* Right content - Results table */}
         <section className="min-h-0 flex-1 overflow-y-auto">
           {pageError ? (
             <ApiErrorAlert error={pageError} className="mb-3" />
           ) : null}
           {isLoadingResults ? (
-            <div className="flex flex-col items-center justify-center h-64">
+            <div className="flex h-64 flex-col items-center justify-center">
               <div className="backtest-spinner md" />
-              <p className="mt-3 text-secondary-text text-sm">Loading results...</p>
+              <p className="mt-3 text-sm text-secondary-text">正在加载回测结果...</p>
             </div>
           ) : results.length === 0 ? (
             <EmptyState
-              title="No Results"
-              description="Run a backtest to evaluate historical analysis accuracy"
+              title="暂无结果"
+              description="运行回测后可查看历史分析准确度。"
               className="backtest-empty-state border-dashed"
               icon={(
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -487,31 +464,31 @@ const BacktestPage: React.FC = () => {
             <div className="animate-fade-in">
               <div className="backtest-table-toolbar">
                 <div className="backtest-table-toolbar-meta">
-                  <span className="label-uppercase">{isNextDayValidation ? 'Next-Day Validation' : 'Result Set'}</span>
+                  <span className="label-uppercase">{isNextDayValidation ? '次日验证' : '结果列表'}</span>
                   <span className="text-xs text-secondary-text">
-                    {codeFilter.trim() ? `Filtered by ${codeFilter.trim()}` : 'All stocks'}
-                    {evalDays ? ` · ${evalDays} day window` : ''}
-                    {analysisDateFrom ? ` · from ${analysisDateFrom}` : ''}
-                    {analysisDateTo ? ` · to ${analysisDateTo}` : ''}
+                    {codeFilter.trim() ? `已筛选 ${codeFilter.trim()}` : '全部股票'}
+                    {evalDays ? ` · ${evalDays} 日观察窗` : ''}
+                    {analysisDateFrom ? ` · 起始 ${analysisDateFrom}` : ''}
+                    {analysisDateTo ? ` · 结束 ${analysisDateTo}` : ''}
                   </span>
                 </div>
-                <span className="backtest-table-scroll-hint">Scroll horizontally on small screens</span>
+                <span className="backtest-table-scroll-hint">小屏设备可横向滚动查看</span>
               </div>
               <div className="backtest-table-wrapper">
                 <table className="backtest-table min-w-[840px] w-full text-sm">
                   <thead className="backtest-table-head">
                     <tr className="text-left">
-                      <th className="backtest-table-head-cell">Stock</th>
-                      <th className="backtest-table-head-cell">Analysis Date</th>
-                      <th className="backtest-table-head-cell">AI Prediction</th>
+                      <th className="backtest-table-head-cell">股票</th>
+                      <th className="backtest-table-head-cell">分析日期</th>
+                      <th className="backtest-table-head-cell">AI 判断</th>
                       <th className="backtest-table-head-cell">
-                        {showNextDayActualColumns ? 'Actual' : 'Window Return'}
+                        {showNextDayActualColumns ? '实际结果' : '窗口收益'}
                       </th>
                       <th className="backtest-table-head-cell">
-                        {showNextDayActualColumns ? 'Accuracy' : 'Direction Match'}
+                        {showNextDayActualColumns ? '判断准确' : '方向匹配'}
                       </th>
-                      <th className="backtest-table-head-cell">Outcome</th>
-                      <th className="backtest-table-head-cell">Status</th>
+                      <th className="backtest-table-head-cell">结果</th>
+                      <th className="backtest-table-head-cell">状态</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -568,7 +545,6 @@ const BacktestPage: React.FC = () => {
                 </table>
               </div>
 
-              {/* Pagination */}
               <div className="mt-4">
                 <Pagination
                   currentPage={currentPage}
@@ -577,8 +553,8 @@ const BacktestPage: React.FC = () => {
                 />
               </div>
 
-              <p className="text-xs text-muted-text text-center mt-2">
-                {totalResults} result{totalResults !== 1 ? 's' : ''} total · page {currentPage} of {Math.max(totalPages, 1)}
+              <p className="mt-2 text-center text-xs text-muted-text">
+                共 {totalResults} 条结果 · 第 {currentPage} / {Math.max(totalPages, 1)} 页
               </p>
             </div>
           )}

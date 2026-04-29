@@ -20,8 +20,10 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 from src.agent.llm_adapter import LLMToolAdapter
-from src.agent.runner import run_agent_loop, parse_dashboard_json
+from src.agent.hermes_runner import run_hermes_loop
+from src.agent.runner import parse_dashboard_json, run_agent_loop
 from src.agent.tools.registry import ToolRegistry
+from src.config import Config
 from src.report_language import normalize_report_language
 from src.market_context import get_market_role, get_market_guidelines
 
@@ -592,14 +594,25 @@ class AgentExecutor:
         inline implementation while sharing the single authoritative loop
         in :mod:`src.agent.runner`.
         """
-        loop_result = run_agent_loop(
-            messages=messages,
-            tool_registry=self.tool_registry,
-            llm_adapter=self.llm_adapter,
-            max_steps=self.max_steps,
-            progress_callback=progress_callback,
-            max_wall_clock_seconds=self.timeout_seconds,
-        )
+        config = getattr(self.llm_adapter, "_config", None)
+        if isinstance(config, Config):
+            loop_result = run_hermes_loop(
+                messages=messages,
+                tool_registry=self.tool_registry,
+                config=config,
+                max_steps=self.max_steps,
+                progress_callback=progress_callback,
+                max_wall_clock_seconds=self.timeout_seconds,
+            )
+        else:
+            loop_result = run_agent_loop(
+                messages=messages,
+                tool_registry=self.tool_registry,
+                llm_adapter=self.llm_adapter,
+                max_steps=self.max_steps,
+                progress_callback=progress_callback,
+                max_wall_clock_seconds=self.timeout_seconds,
+            )
 
         model_str = loop_result.model
 

@@ -1,4 +1,4 @@
-# 📖 完整配置与部署指南
+﻿# 📖 完整配置与部署指南
 
 本文档包含 A股智能分析系统的完整配置说明，适合需要高级功能或特殊部署方式的用户。
 
@@ -335,7 +335,7 @@ daily_stock_analysis/
 | `STOCK_LIST` | 自选股代码（逗号分隔） | - |
 | `ADMIN_AUTH_ENABLED` | Web 登录：设为 `true` 启用密码保护；首次访问在网页设置初始密码，可在「系统设置 > 修改密码」修改；忘记密码执行 `python -m src.auth reset_password` | `false` |
 | `TRUST_X_FORWARDED_FOR` | 单层可信反向代理部署时设为 `true`，取 `X-Forwarded-For` 最右值作为真实客户端 IP（用于登录限流等）；直连公网时保持 `false` 防伪造。多级代理/CDN 场景下限流 key 可能退化为边缘代理 IP，需额外评估 | `false` |
-| `MAX_WORKERS` | 并发线程数 | `3` |
+| `MAX_WORKERS` | 并发线程数 | `6` |
 | `MARKET_REVIEW_ENABLED` | 启用大盘复盘 | `true` |
 | `MARKET_REVIEW_REGION` | 大盘复盘市场区域：cn(A股)、us(美股)、both(两者)，us 适合仅关注美股的用户 | `cn` |
 | `TRADING_DAY_CHECK_ENABLED` | 交易日检查：默认 `true`，非交易日跳过执行；设为 `false` 或使用 `--force-run` 可强制执行（Issue #373） | `true` |
@@ -893,19 +893,29 @@ python main.py --debug
 - 常规日志：`logs/stock_analysis_YYYYMMDD.log`
 - 调试日志：`logs/stock_analysis_debug_YYYYMMDD.log`
 
-### SQLite 写入稳态配置
+### MySQL 鏁版嵁搴?
 
-默认文件型 SQLite 会在连接建立时启用 `WAL` 并设置 `busy_timeout`，`save_daily_data()` 也已改为按 `(code, date)` 批量原子 upsert，以降低批量更新和并发回写时的锁竞争。
+褰撳墠杩愯鏃朵粎鏀寔 MySQL锛屼笉鍐嶆彁渚?SQLite 鏈湴鍏滃簳銆?
+鎺ㄨ崘鏈€灏忛厤缃細
 
-如需调整，可在 `.env` 中设置：
+| 鍙橀噺 | 璇存槑 |
+|------|------|
+| `MYSQL_HOST` | MySQL 涓绘満 |
+| `MYSQL_PORT` | MySQL 绔彛锛岄粯璁?`3306` |
+| `MYSQL_DATABASE` | 鏁版嵁搴撳悕 |
+| `MYSQL_USER` | 鐢ㄦ埛鍚?|
+| `MYSQL_PASSWORD` | 瀵嗙爜 |
+| `MYSQL_CONNECT_TIMEOUT` | 杩炴帴瓒呮椂绉掓暟锛岄粯璁?`5` |
 
-| 变量 | 默认值 | 说明 |
-|------|-------|------|
-| `SQLITE_WAL_ENABLED` | `true` | 文件型 SQLite 是否启用 `journal_mode=WAL` |
-| `SQLITE_BUSY_TIMEOUT_MS` | `5000` | SQLite 等锁超时（毫秒） |
-| `SQLITE_WRITE_RETRY_MAX` | `3` | 遇到 `database is locked` / `database table is locked` 时的最大重试次数 |
-| `SQLITE_WRITE_RETRY_BASE_DELAY` | `0.1` | 写入重试基础退避时间（秒，按指数退避递增） |
+涔熷彲浠ョ洿鎺ヤ娇鐢ㄥ畬鏁磋繛鎺ヤ覆锛?
+- `DATABASE_URL=mysql+pymysql://user:password@host:3306/dbname?charset=utf8mb4`
 
+鍏煎閮ㄧ讲骞冲彴鐨?dotted key 鍐欐硶锛?
+- `poj.mysql.ip`
+- `poj.mysql.port`
+- `poj.mysql.db`
+- `poj.mysql.username`
+- `poj.mysql.password`
 ---
 
 ## 回测功能
@@ -1268,3 +1278,21 @@ A: 检查是否启用了 Actions，以及 cron 表达式是否正确（注意是
 - Fail-open:
   - board lookup errors do not interrupt risk response.
   - response returns coverage/error details for explainability.
+
+## Web 分时图页面
+
+- 新增 Web 页面路由：`/intraday`（`apps/dsa-web/src/pages/IntradayPage.tsx`）。
+- 页面用途：
+  - 输入股票代码或名称，查看最近一个可用交易日的分钟级走势。
+  - 支持分钟周期切换：`1 / 5 / 15 / 30 / 60`。
+  - 页面不做自动轮询，只有点击“刷新分时图”时才重新拉取数据。
+- 后端接口：
+  - `GET /api/v1/stocks/{stock_code}/intraday?period=1|5|15|30|60`
+- 数据来源：
+  - A 股：优先使用现有 `akshare` / 东方财富分钟行情接口
+  - 港股：优先使用现有 `akshare` / 东方财富港股分钟行情接口
+  - 美股：使用项目现有 `yfinance` 依赖作为日内分钟线兜底
+- 设计取舍：
+  - 该页面定位为“最近可用会话快照”，不追求秒级实时。
+  - 若上游分钟行情源失败，页面会提示错误或暂无数据，但不会影响其他分析页面。
+

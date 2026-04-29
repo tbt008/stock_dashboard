@@ -57,13 +57,9 @@ bot/
 ├── commands/               # Command handlers
 │   ├── __init__.py
 │   ├── base.py             # Abstract base class for commands
-│   ├── analyze.py          # /analyze — stock analysis
-│   ├── ask.py              # /ask — single-turn question
-│   ├── batch.py            # /batch — batch watchlist analysis
-│   ├── chat.py             # /chat — multi-turn strategy chat
-│   ├── market.py           # /market — market review
-│   ├── help.py             # /help — help text
-│   └── status.py           # /status — system status
+│   ├── new.py              # /new — start a fresh session
+│   ├── clear.py            # /clear — clear current context
+│   └── chat.py             # compatibility helper for legacy explicit chat invocations
 └── platforms/              # Platform adapters
     ├── __init__.py
     ├── base.py             # Abstract base class for platforms
@@ -152,15 +148,10 @@ class BotCommand(ABC):
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `/analyze` | Analyze a specific stock | `/analyze AAPL` or `/analyze 600519` |
-| `/ask` | Single-turn question about a stock or the market | `/ask what is RSI for AAPL` |
-| `/batch` | Batch-analyze your configured watchlist | `/batch` |
-| `/chat` | Multi-turn strategy chat (maintains conversation context) | `/chat` |
-| `/market` | Market review (A-shares / US stocks) | `/market` |
-| `/help` | Show help text | `/help` |
-| `/status` | Show system status | `/status` |
+| `/new` | Start a fresh conversation session | `/new` |
+| `/clear` | Clear the current conversation context | `/clear` |
 
-> **Stock code formats:** A-shares use 6-digit codes (e.g. `600519`); HK stocks prefix `hk` (e.g. `hk00700`); US stocks use ticker symbols (e.g. `AAPL`, `TSLA`).
+All other incoming text, including unsupported slash-prefixed text, is forwarded to the agent unchanged as natural language.
 
 ---
 

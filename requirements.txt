@@ -6,6 +6,7 @@
 python-dotenv>=1.0.0        # 环境变量配置管理
 tenacity>=8.2.0             # 重试机制（指数退避）
 sqlalchemy>=2.0.0           # ORM数据库操作
+PyMySQL>=1.1.0              # MySQL driver for optional primary database mode
 schedule>=1.2.0             # 定时任务调度
 exchange-calendars>=4.5.0   # 交易日历（A股/港股/美股，Issue #373）
 
@@ -49,7 +50,7 @@ fake-useragent>=1.4.0       # 随机 User-Agent 防封禁
 httpx[socks]                # HTTP 客户端 + SOCKS 代理支持（OpenAI 可选依赖）
 dingtalk-stream >= 0.24.3    # 钉钉 Stream SDK
 # 数据库
-# SQLite 是 Python 内置，无需额外安装
+# Database driver
 
 # Discord 机器人
 discord.py>=2.0.0              # Discord 机器人开发库

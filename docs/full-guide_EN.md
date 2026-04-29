@@ -296,7 +296,7 @@ Default schedule: Every weekday at **18:00 (Beijing Time)** automatic execution.
 | Variable | Description | Default |
 |--------|------|--------|
 | `STOCK_LIST` | Watchlist codes (comma-separated) | - |
-| `MAX_WORKERS` | Concurrent threads | `3` |
+| `MAX_WORKERS` | Concurrent threads | `6` |
 | `MARKET_REVIEW_ENABLED` | Enable market review | `true` |
 | `MARKET_REVIEW_REGION` | Market review region: cn (A-shares), us (US stocks), both | `cn` |
 | `SCHEDULE_ENABLED` | Enable scheduled tasks | `false` |
@@ -727,18 +727,32 @@ Log file locations:
 - Regular logs: `logs/stock_analysis_YYYYMMDD.log`
 - Debug logs: `logs/stock_analysis_debug_YYYYMMDD.log`
 
-### SQLite Write Stability
+### MySQL Database
 
-For file-based SQLite databases, the app now enables `WAL` and sets `busy_timeout` on connection startup. `save_daily_data()` also uses a batch atomic upsert on `(code, date)` to reduce lock contention during bulk writes and concurrent callbacks.
+The runtime now requires MySQL. There is no local SQLite fallback anymore.
 
-You can tune the behavior in `.env`:
+Recommended minimum configuration:
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SQLITE_WAL_ENABLED` | `true` | Enable `journal_mode=WAL` for file-based SQLite |
-| `SQLITE_BUSY_TIMEOUT_MS` | `5000` | SQLite lock wait timeout in milliseconds |
-| `SQLITE_WRITE_RETRY_MAX` | `3` | Max retries for `database is locked` / `database table is locked` errors |
-| `SQLITE_WRITE_RETRY_BASE_DELAY` | `0.1` | Base backoff delay in seconds for exponential write retries |
+| Variable | Description |
+|----------|-------------|
+| `MYSQL_HOST` | MySQL host |
+| `MYSQL_PORT` | MySQL port, default `3306` |
+| `MYSQL_DATABASE` | Database name |
+| `MYSQL_USER` | Username |
+| `MYSQL_PASSWORD` | Password |
+| `MYSQL_CONNECT_TIMEOUT` | Connection timeout in seconds, default `5` |
+
+You can also provide a full SQLAlchemy DSN:
+
+- `DATABASE_URL=mysql+pymysql://user:password@host:3306/dbname?charset=utf8mb4`
+
+Deployment platforms that expose dotted keys are also supported:
+
+- `poj.mysql.ip`
+- `poj.mysql.port`
+- `poj.mysql.db`
+- `poj.mysql.username`
+- `poj.mysql.password`
 
 ---
 
@@ -951,6 +965,23 @@ A: Check if Actions is enabled, and if cron expression is correct (note it's UTC
 - The button calls the existing `POST /api/v1/portfolio/fx/refresh` endpoint and reloads snapshot/risk data only.
 - If upstream FX fetch fails, the page may still remain stale after refresh and will explain the fallback result inline.
 - When `PORTFOLIO_FX_UPDATE_ENABLED=false`, the refresh API returns an explicit disabled status and the page shows that online FX refresh is disabled instead of implying that no refreshable pairs exist.
+
+## Web Intraday Page
+
+- Added Web route: `/intraday` (`apps/dsa-web/src/pages/IntradayPage.tsx`).
+- Page behavior:
+  - Enter a stock code or name to view the latest available intraday session.
+  - Supports minute-period switching: `1 / 5 / 15 / 30 / 60`.
+  - The page does not auto-poll; it only refetches when the user clicks the manual refresh button.
+- Backend API:
+  - `GET /api/v1/stocks/{stock_code}/intraday?period=1|5|15|30|60`
+- Data sources:
+  - A-shares: existing `akshare` / Eastmoney minute API
+  - HK stocks: existing `akshare` / Eastmoney HK minute API
+  - US stocks: existing `yfinance` dependency as the intraday fallback
+- Intended use:
+  - This page is a latest-session snapshot view, not a realtime streaming terminal.
+  - If the upstream minute source fails, the page can show an error or empty state without affecting other analysis pages.
 
 ---
 

@@ -473,6 +473,7 @@ Enable the FastAPI service for configuration management and triggering analysis 
 | `/api/v1/analysis/tasks` | GET | Query task list |
 | `/api/v1/analysis/status/{task_id}` | GET | Query task status |
 | `/api/v1/history` | GET | Query analysis history |
+| `/api/v1/market/overview` | GET | Return homepage market overview, limit-up/broken-board/limit-down stats, sector leadership, and entry guidance |
 | `/api/v1/backtest/run` | POST | Trigger backtest |
 | `/api/v1/backtest/results` | GET | Query backtest results (paginated) |
 | `/api/v1/backtest/performance` | GET | Get overall backtest performance |

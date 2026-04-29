@@ -2,6 +2,8 @@
 
 This document explains how to run the in-repo [`hermes-agent-main`](../hermes-agent-main) as a local sidecar and route the main `daily_stock_analysis-main` analysis flow through Hermes's Codex / Responses adapter stack.
 
+> Embedded Agent note (2026-04-22): the repository's built-in Agent execution path now also reuses Hermes core loop/runtime while preserving the existing DSA system prompts and tool registry. The remainder of this document focuses on the standalone `scripts/run_with_hermes_codex.py` sidecar mode, which is still a separate operating mode with its own constraints.
+
 ## When To Use This
 
 - `hermes-agent-main` already exists inside this repository.
@@ -53,6 +55,22 @@ python scripts/run_with_hermes_codex.py --hermes-model gpt-5.4 --hermes-port 864
 6. Launches `python main.py --serve`, or whatever you pass after `--`.
 
 ## Upstream Resolution Order
+
+## Ask-Stock Chat Prerequisite
+
+The embedded Hermes ask-stock chat path also requires an upstream OpenAI-compatible key before it starts.
+At runtime these keys are now resolved from the DB-backed config center first instead of relying on separately managed local process environment variables.
+
+Resolution order:
+
+1. DB-backed `DSA_HERMES_OPENAI_API_KEY`
+2. DB-backed `OPENAI_API_KEYS`
+3. DB-backed `AIHUBMIX_KEY`
+4. DB-backed `OPENAI_API_KEY`
+
+If both are empty, ask-stock chat will stop early and return:
+
+`Hermes Codex upstream requires OpenAI-compatible credentials. Configure DSA_HERMES_OPENAI_API_KEY, OPENAI_API_KEYS, AIHUBMIX_KEY, or OPENAI_API_KEY before starting ask-stock chat.`
 
 ### Upstream `OPENAI_API_KEY`
 
@@ -110,6 +128,7 @@ The repository root `.env` is left untouched.
 ## Known Limits
 
 - Sidecar mode targets the main analysis flow, not the in-project Agent.
+- The embedded ask-stock chat path still needs `DSA_HERMES_OPENAI_API_KEY` or `OPENAI_API_KEY` even when the rest of the project is already configured through other channels.
 - If your upstream proxy does not support `codex_responses` style requests, override the upstream model or gateway accordingly.
 - Hermes upstream docs still prefer Linux / WSL2. This repository script keeps the Windows path as small as possible, but Python 3.11 in a stable local environment is still recommended.
 

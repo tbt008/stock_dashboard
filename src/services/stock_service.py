@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 ===================================
 股票数据服务层
@@ -13,9 +13,9 @@ import logging
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 
 import pandas as pd
 
@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 _MONITOR_CACHE: Dict[tuple[str, str], tuple[float, Dict[str, Any]]] = {}
 _MONITOR_CACHE_LOCK = threading.RLock()
+_MONITOR_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="stock-monitor")
 
 
 class StockService:
@@ -170,6 +171,396 @@ class StockService:
         return normalized[[column for column in keep_columns if column in normalized.columns]]
 
     @staticmethod
+    def _monitor_granularity_to_minutes(granularity: str) -> int:
+        if granularity in {"time", "1m"}:
+            return 1
+        if granularity == "5m":
+            return 5
+        raise ValueError(f"Unsupported intraday granularity: {granularity}")
+
+    @staticmethod
+    def _period_to_minutes(period: str) -> int:
+        try:
+            minutes = int(str(period).strip())
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Unsupported intraday period: {period}") from exc
+
+        if minutes not in {1, 5, 15, 30, 60}:
+            raise ValueError(f"Unsupported intraday period: {period}")
+        return minutes
+
+    @classmethod
+    def _infer_market_tag(cls, stock_code: str) -> str:
+        market_label = cls._infer_market_label(stock_code)
+        if market_label == "A股":
+            return "cn"
+        if market_label == "港股":
+            return "hk"
+        return "us"
+
+    @staticmethod
+    def _safe_float(value: Any) -> Optional[float]:
+        try:
+            if value is None or pd.isna(value):
+                return None
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    @classmethod
+    def _to_a_share_minute_symbol(cls, stock_code: str) -> str:
+        code = cls._normalize_monitor_stock_code(stock_code)
+        if not code.isdigit() or len(code) != 6:
+            raise ValueError(f"Unsupported A-share code for intraday data: {stock_code}")
+
+        if code.startswith(("4", "8")):
+            return f"bj{code}"
+        if code.startswith(("5", "6", "9")):
+            return f"sh{code}"
+        return f"sz{code}"
+
+    def _resolve_latest_session_date(self, stock_code: str):
+        from data_provider.base import DataFetcherManager
+
+        manager = DataFetcherManager()
+        df, _ = manager.get_daily_data(stock_code, days=10)
+        if df is None or df.empty or "date" not in df.columns:
+            return None
+
+        date_series = self._normalize_datetime_series(df["date"]).dropna()
+        if date_series.empty:
+            return None
+        return date_series.dt.date.max()
+
+    def _resolve_stock_name(self, stock_code: str, quote: Optional[Dict[str, Any]] = None) -> Optional[str]:
+        if isinstance(quote, dict):
+            stock_name = str(quote.get("stock_name") or "").strip()
+            if stock_name:
+                return stock_name
+
+        try:
+            from data_provider.base import DataFetcherManager
+
+            return DataFetcherManager().get_stock_name(stock_code)
+        except Exception:
+            return None
+
+    def _resolve_intraday_baseline_price(
+        self,
+        stock_code: str,
+        quote: Optional[Dict[str, Any]] = None,
+        session_date=None,
+    ) -> Optional[float]:
+        if isinstance(quote, dict):
+            prev_close = self._safe_float(quote.get("prev_close"))
+            if prev_close and prev_close > 0:
+                return prev_close
+
+        try:
+            from data_provider.base import DataFetcherManager
+
+            df, _ = DataFetcherManager().get_daily_data(stock_code, days=10)
+            if df is None or df.empty:
+                return None
+
+            normalized = df.copy()
+            normalized["date"] = self._normalize_datetime_series(normalized["date"])
+            normalized = normalized.dropna(subset=["date", "close"]).sort_values("date")
+            if normalized.empty:
+                return None
+
+            if session_date is not None:
+                earlier = normalized[normalized["date"].dt.date < session_date]
+                if not earlier.empty:
+                    value = self._safe_float(earlier.iloc[-1].get("close"))
+                    if value and value > 0:
+                        return value
+
+            if len(normalized) >= 2:
+                value = self._safe_float(normalized.iloc[-2].get("close"))
+                if value and value > 0:
+                    return value
+
+            return self._safe_float(normalized.iloc[-1].get("close"))
+        except Exception:
+            return None
+
+    def _load_akshare_intraday_ticks(self, stock_code: str) -> pd.DataFrame:
+        import akshare as ak
+
+        df = ak.stock_intraday_em(symbol=stock_code)
+        if df is None or df.empty:
+            raise ValueError(f"No tick data for {stock_code}")
+
+        normalized = df.rename(
+            columns={
+                "时间": "time",
+                "成交价": "price",
+                "手数": "hands",
+                "买卖盘性质": "side",
+            }
+        ).copy()
+        normalized["price"] = pd.to_numeric(normalized.get("price"), errors="coerce")
+        normalized["hands"] = pd.to_numeric(normalized.get("hands"), errors="coerce")
+        normalized = normalized.dropna(subset=["time", "price", "hands"])
+        if normalized.empty:
+            raise ValueError(f"No tick rows for {stock_code}")
+        return normalized
+
+    def _get_akshare_a_share_minute_frame(
+        self,
+        stock_code: str,
+        period_minutes: int,
+    ) -> Tuple[pd.DataFrame, str, Optional[object]]:
+        import akshare as ak
+
+        symbol = self._to_a_share_minute_symbol(stock_code)
+        df = ak.stock_zh_a_minute(symbol=symbol, period=str(period_minutes))
+        if df is None or df.empty:
+            raise ValueError(f"No Akshare minute data for {stock_code}")
+
+        normalized = df.rename(columns={"day": "date"}).copy()
+        keep_columns = ["date", "open", "high", "low", "close", "volume", "amount"]
+        normalized = normalized[[column for column in keep_columns if column in normalized.columns]]
+
+        for column in ("open", "high", "low", "close", "volume", "amount"):
+            if column in normalized.columns:
+                normalized[column] = pd.to_numeric(normalized[column], errors="coerce")
+
+        normalized["date"] = self._normalize_datetime_series(normalized["date"])
+        normalized = normalized.dropna(subset=["date", "open", "high", "low", "close"]).sort_values("date")
+        if normalized.empty:
+            raise ValueError(f"No normalized Akshare minute rows for {stock_code}")
+
+        session_date = normalized["date"].dt.date.max()
+        if session_date is not None:
+            normalized = normalized[normalized["date"].dt.date == session_date].copy()
+        if normalized.empty:
+            raise ValueError(f"No latest-session Akshare minute rows for {stock_code}")
+
+        if "amount" not in normalized.columns:
+            normalized["amount"] = normalized.get("close", 0).fillna(0) * normalized.get("volume", 0).fillna(0)
+
+        return normalized.reset_index(drop=True), f"akshare:a_share_minute:{period_minutes}m", session_date
+
+    def _aggregate_tick_frame_to_bars(
+        self,
+        tick_frame: pd.DataFrame,
+        *,
+        session_date,
+        period_minutes: int,
+    ) -> pd.DataFrame:
+        normalized = tick_frame.copy()
+        normalized["datetime"] = pd.to_datetime(
+            session_date.isoformat() + " " + normalized["time"].astype(str),
+            errors="coerce",
+        )
+        normalized = normalized.dropna(subset=["datetime", "price", "hands"]).sort_values("datetime")
+        if normalized.empty:
+            raise ValueError("Tick data cannot be aggregated")
+
+        normalized["volume"] = normalized["hands"] * 100.0
+        normalized["amount"] = normalized["volume"] * normalized["price"]
+        normalized["bucket"] = normalized["datetime"].dt.floor(f"{period_minutes}min")
+
+        bars = (
+            normalized.groupby("bucket", as_index=False)
+            .agg(
+                open=("price", "first"),
+                high=("price", "max"),
+                low=("price", "min"),
+                close=("price", "last"),
+                volume=("volume", "sum"),
+                amount=("amount", "sum"),
+            )
+            .rename(columns={"bucket": "date"})
+        )
+        bars = bars.dropna(subset=["date", "open", "high", "low", "close"]).sort_values("date")
+        if bars.empty:
+            raise ValueError("No bars after tick aggregation")
+        return bars.reset_index(drop=True)
+
+    def _frame_to_intraday_points(
+        self,
+        df: pd.DataFrame,
+        *,
+        baseline_price: Optional[float],
+    ) -> List[Dict[str, Any]]:
+        normalized = df.copy()
+        normalized["date"] = self._normalize_datetime_series(normalized["date"])
+        normalized = normalized.dropna(subset=["date", "open", "high", "low", "close"]).sort_values("date")
+        if normalized.empty:
+            return []
+
+        volume_cumsum = normalized["volume"].fillna(0).cumsum()
+        amount_cumsum = normalized["amount"].fillna(0).cumsum()
+        normalized["average_price"] = amount_cumsum.divide(volume_cumsum.where(volume_cumsum > 0))
+
+        points: List[Dict[str, Any]] = []
+        for _, row in normalized.iterrows():
+            close_price = float(row["close"])
+            change_percent = None
+            if baseline_price is not None and baseline_price > 0:
+                change_percent = round((close_price / baseline_price - 1) * 100, 2)
+            points.append(
+                {
+                    "timestamp": row["date"].isoformat(),
+                    "open": float(row["open"]),
+                    "high": float(row["high"]),
+                    "low": float(row["low"]),
+                    "close": close_price,
+                    "volume": float(row["volume"]) if pd.notna(row.get("volume")) else None,
+                    "amount": float(row["amount"]) if pd.notna(row.get("amount")) else None,
+                    "average_price": float(row["average_price"]) if pd.notna(row.get("average_price")) else None,
+                    "change_percent": change_percent,
+                }
+            )
+        return points
+
+    def _get_a_share_tick_intraday_frame(
+        self,
+        stock_code: str,
+        period_minutes: int,
+    ) -> Tuple[pd.DataFrame, str, Optional[object]]:
+        session_date = self._resolve_latest_session_date(stock_code)
+        if session_date is None:
+            raise ValueError(f"No latest session date for {stock_code}")
+
+        tick_frame = self._load_akshare_intraday_ticks(stock_code)
+        bars = self._aggregate_tick_frame_to_bars(
+            tick_frame,
+            session_date=session_date,
+            period_minutes=period_minutes,
+        )
+        return bars, f"akshare:intraday_ticks:{period_minutes}m", session_date
+
+    def _get_pytdx_intraday_frame(
+        self,
+        stock_code: str,
+        period_minutes: int,
+    ) -> Tuple[pd.DataFrame, str]:
+        from data_provider.pytdx_fetcher import PytdxFetcher
+
+        category_map = {
+            5: 0,
+            15: 1,
+            30: 2,
+            60: 3,
+        }
+        category = category_map.get(period_minutes)
+        if category is None:
+            raise ValueError(f"Pytdx does not support {period_minutes}m")
+
+        fetcher = PytdxFetcher()
+        market, code = fetcher._get_market_code(stock_code)
+        with fetcher._pytdx_session() as api:
+            raw = api.get_security_bars(category=category, market=market, code=code, start=0, count=240)
+            if raw is None or len(raw) == 0:
+                raise ValueError(f"No Pytdx intraday data for {stock_code}")
+            df = api.to_df(raw)
+
+        normalized = df.rename(
+            columns={
+                "datetime": "date",
+                "vol": "volume",
+            }
+        ).copy()
+        if "amount" not in normalized.columns:
+            normalized["amount"] = normalized.get("close", 0).fillna(0) * normalized.get("volume", 0).fillna(0)
+        keep_columns = ["date", "open", "high", "low", "close", "volume", "amount"]
+        normalized = normalized[[column for column in keep_columns if column in normalized.columns]]
+        normalized["date"] = self._normalize_datetime_series(normalized["date"])
+        normalized = normalized.dropna(subset=["date", "open", "high", "low", "close"]).sort_values("date")
+        if normalized.empty:
+            raise ValueError(f"No Pytdx bars for {stock_code}")
+        return normalized.reset_index(drop=True), f"pytdx:{period_minutes}m"
+
+    def _get_yfinance_intraday_frame(
+        self,
+        stock_code: str,
+        period_minutes: int,
+    ) -> Tuple[pd.DataFrame, str, Optional[object]]:
+        import yfinance as yf
+        from data_provider.yfinance_fetcher import YfinanceFetcher
+
+        interval_map = {
+            1: "1m",
+            5: "5m",
+            15: "15m",
+            30: "30m",
+            60: "60m",
+        }
+        interval = interval_map[period_minutes]
+        period = "1d" if period_minutes == 1 else "5d"
+        fetcher = YfinanceFetcher()
+        ticker = fetcher._convert_stock_code(stock_code)
+
+        df = yf.download(
+            tickers=ticker,
+            period=period,
+            interval=interval,
+            progress=False,
+            auto_adjust=False,
+            prepost=False,
+            multi_level_index=True,
+        )
+
+        if df is None or df.empty:
+            raise ValueError(f"No yfinance intraday data for {stock_code}")
+
+        normalized = self._normalize_intraday_frame(df, ticker)
+        if normalized.empty:
+            raise ValueError(f"No yfinance rows for {stock_code}")
+
+        normalized["date"] = self._normalize_datetime_series(normalized["date"])
+        session_date = normalized["date"].dt.date.max()
+        latest_session = normalized[normalized["date"].dt.date == session_date].copy()
+        if latest_session.empty:
+            latest_session = normalized.copy()
+        return latest_session.reset_index(drop=True), f"yfinance:{interval}", session_date
+
+    def _get_intraday_frame(
+        self,
+        stock_code: str,
+        *,
+        market_tag: str,
+        period_minutes: int,
+    ) -> Tuple[pd.DataFrame, str, Optional[object]]:
+        if market_tag == "cn":
+            errors: List[str] = []
+
+            try:
+                return self._get_akshare_a_share_minute_frame(stock_code, period_minutes)
+            except Exception as exc:
+                errors.append(str(exc))
+
+            if period_minutes in {5, 15, 30, 60}:
+                try:
+                    frame, source = self._get_pytdx_intraday_frame(stock_code, period_minutes)
+                    session_date = self._normalize_datetime_series(frame["date"]).dt.date.max()
+                    return frame, source, session_date
+                except Exception as exc:
+                    errors.append(str(exc))
+
+            if period_minutes in {1, 5}:
+                try:
+                    from data_provider.infoway_fetcher import InfowayFetcher
+
+                    fetcher = InfowayFetcher()
+                    if fetcher._is_available():
+                        granularity = "1m" if period_minutes == 1 else "5m"
+                        frame = fetcher.get_intraday_data(stock_code, granularity=granularity)
+                        if frame is not None and not frame.empty:
+                            session_date = self._normalize_datetime_series(frame["date"]).dt.date.max()
+                            return frame, f"infoway:{granularity}", session_date
+                except Exception as exc:
+                    errors.append(str(exc))
+
+            raise ValueError("; ".join(item for item in errors if item) or f"No intraday data for {stock_code}")
+
+        return self._get_yfinance_intraday_frame(stock_code, period_minutes)
+
+    @staticmethod
     def _quote_to_payload(quote: Any, stock_code: str, source: Optional[str] = None) -> Optional[Dict[str, Any]]:
         if quote is None or not getattr(quote, "has_basic_data", lambda: False)():
             return None
@@ -194,6 +585,24 @@ class StockService:
         return self.get_realtime_quote(stock_code)
 
     def _get_a_share_intraday_monitor_points(self, stock_code: str, granularity: str) -> tuple[List[Dict[str, Any]], str]:
+        try:
+            period_minutes = self._monitor_granularity_to_minutes(granularity)
+            frame, source, _ = self._get_intraday_frame(
+                stock_code,
+                market_tag="cn",
+                period_minutes=period_minutes,
+            )
+            points = self._frame_to_monitor_points(
+                frame,
+                label_format="%H:%M",
+                average_window=12 if period_minutes == 1 else 10,
+                limit=240 if period_minutes == 1 else 120,
+            )
+            if points:
+                return points, source
+        except Exception as exc:
+            logger.warning("A股逐笔聚合分钟线获取失败 %s %s: %s", stock_code, granularity, exc)
+
         infoway_points, infoway_source = self._get_infoway_intraday_monitor_points(stock_code, granularity)
         if infoway_points:
             return infoway_points, infoway_source
@@ -430,6 +839,38 @@ class StockService:
             logger.error(f"获取历史数据失败: {e}", exc_info=True)
             return {"stock_code": stock_code, "period": period, "data": []}
 
+    def get_intraday_data(self, stock_code: str, period: str = "1") -> Dict[str, Any]:
+        period_minutes = self._period_to_minutes(period)
+        provider_code = self._normalize_monitor_stock_code(stock_code)
+        market_tag = self._infer_market_tag(stock_code)
+
+        quote = self.get_realtime_quote(provider_code)
+        frame, source, session_date = self._get_intraday_frame(
+            provider_code,
+            market_tag=market_tag,
+            period_minutes=period_minutes,
+        )
+        baseline_price = self._resolve_intraday_baseline_price(
+            provider_code,
+            quote=quote,
+            session_date=session_date,
+        )
+        points = self._frame_to_intraday_points(frame, baseline_price=baseline_price)
+        if not points:
+            raise ValueError(f"No intraday data for {provider_code}")
+
+        return {
+            "stock_code": provider_code,
+            "stock_name": self._resolve_stock_name(provider_code, quote=quote),
+            "market": market_tag,
+            "period": str(period_minutes),
+            "source": source,
+            "session_date": session_date.isoformat() if session_date else None,
+            "baseline_price": baseline_price,
+            "update_time": datetime.now().isoformat(),
+            "points": points,
+        }
+
     def get_monitor_data(self, stock_code: str, granularity: str = "time") -> Dict[str, Any]:
         allowed = {"time", "1m", "5m", "day", "week"}
         if granularity not in allowed:
@@ -452,28 +893,37 @@ class StockService:
                 return self._get_intraday_monitor_points(provider_code, granularity)
             return self._get_daily_monitor_points(provider_code, granularity)
 
-        executor = ThreadPoolExecutor(max_workers=2)
         quote = None
-        try:
-            quote_future = executor.submit(load_quote)
-            data_future = executor.submit(load_series)
+        quote_future = _MONITOR_EXECUTOR.submit(load_quote)
+        data_future = _MONITOR_EXECUTOR.submit(load_series)
 
-            try:
-                data, source = data_future.result()
-            except Exception as exc:
-                logger.error(f"获取盯盘数据失败: {exc}", exc_info=True)
+        _done, _pending = wait({quote_future, data_future}, return_when=FIRST_COMPLETED)
+        data = None
+        source = ""
+        try:
+            data, source = data_future.result()
+        except Exception as exc:
+            if granularity in {"time", "1m", "5m"}:
+                logger.warning(
+                    "鍒嗛挓绾х洴鐩樻暟鎹笉鍙敤锛屽洖閫€鍒扮湡瀹炴棩绾挎暟鎹? %s %s %s",
+                    stock_code,
+                    granularity,
+                    exc,
+                )
+                data, fallback_source = self._get_daily_monitor_points(provider_code, "day")
+                source = f"{fallback_source}:daily_fallback"
+            else:
+                logger.error(f"鑾峰彇鐩洏鏁版嵁澶辫触: {exc}", exc_info=True)
                 raise
 
-            if quote_future.done():
-                try:
-                    quote = quote_future.result()
-                except Exception as exc:
-                    logger.warning(f"获取盯盘实时行情失败，继续返回图表数据: {stock_code} {granularity} {exc}")
-                    quote = None
-            else:
-                logger.info("盯盘实时行情仍在加载，先返回已就绪图表数据: %s %s", stock_code, granularity)
-        finally:
-            executor.shutdown(wait=False, cancel_futures=False)
+        if quote_future.done():
+            try:
+                quote = quote_future.result()
+            except Exception as exc:
+                logger.warning(f"鑾峰彇鐩洏瀹炴椂琛屾儏澶辫触锛岀户缁繑鍥炲浘琛ㄦ暟鎹? {stock_code} {granularity} {exc}")
+                quote = None
+        else:
+            logger.info("鐩洏瀹炴椂琛屾儏浠嶅湪鍔犺浇锛屽厛杩斿洖宸插氨缁浘琛ㄦ暟鎹? %s %s", stock_code, granularity)
 
         stock_name = None
         if quote:

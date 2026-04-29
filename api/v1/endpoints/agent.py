@@ -100,8 +100,10 @@ class AgentAvailabilityResponse(BaseModel):
 
 @router.get("/availability", response_model=AgentAvailabilityResponse)
 async def get_agent_availability():
-    """Compatibility endpoint: ask-stock now directly attempts Hermes execution."""
-    return AgentAvailabilityResponse(enabled=True, reason="enabled")
+    """Return current ask-stock availability including Hermes startup prerequisites."""
+    from src.agent.hermes_sidecar import get_ask_stock_availability
+
+    return AgentAvailabilityResponse(**get_ask_stock_availability(get_config()))
 
 
 @router.get("/models", response_model=AgentModelsResponse)
@@ -247,6 +249,8 @@ async def get_chat_session_messages(session_id: str, limit: int = 100):
 async def delete_chat_session(session_id: str):
     """删除指定会话"""
     from src.storage import get_db
+    from src.agent.conversation import conversation_manager
+    conversation_manager.clear(session_id)
     count = get_db().delete_conversation_session(session_id)
     return {"deleted": count}
 

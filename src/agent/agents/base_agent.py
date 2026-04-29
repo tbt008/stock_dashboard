@@ -18,9 +18,11 @@ from typing import Any, Callable, Dict, List, Optional
 from src.agent.llm_adapter import LLMToolAdapter
 from src.agent.memory import AgentMemory
 from src.agent.protocols import AgentContext, AgentOpinion, StageResult, StageStatus
+from src.agent.hermes_runner import run_hermes_loop
 from src.agent.runner import RunLoopResult, run_agent_loop
 from src.agent.skills.defaults import extract_skill_id
 from src.agent.tools.registry import ToolRegistry
+from src.config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -110,14 +112,25 @@ class BaseAgent(ABC):
             # Restrict tools if the agent declares a subset
             registry = self._filtered_registry()
 
-            loop_result: RunLoopResult = run_agent_loop(
-                messages=messages,
-                tool_registry=registry,
-                llm_adapter=self.llm_adapter,
-                max_steps=self.max_steps,
-                progress_callback=progress_callback,
-                max_wall_clock_seconds=timeout_seconds,
-            )
+            config = getattr(self.llm_adapter, "_config", None)
+            if isinstance(config, Config):
+                loop_result = run_hermes_loop(
+                    messages=messages,
+                    tool_registry=registry,
+                    config=config,
+                    max_steps=self.max_steps,
+                    progress_callback=progress_callback,
+                    max_wall_clock_seconds=timeout_seconds,
+                )
+            else:
+                loop_result = run_agent_loop(
+                    messages=messages,
+                    tool_registry=registry,
+                    llm_adapter=self.llm_adapter,
+                    max_steps=self.max_steps,
+                    progress_callback=progress_callback,
+                    max_wall_clock_seconds=timeout_seconds,
+                )
 
             result.tokens_used = loop_result.total_tokens
             result.tool_calls_count = len(loop_result.tool_calls_log)

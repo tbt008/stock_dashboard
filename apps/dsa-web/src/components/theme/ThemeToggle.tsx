@@ -12,17 +12,17 @@ const THEME_OPTIONS: Array<{
   label: string;
   icon: typeof Sun;
 }> = [
-  { value: 'light', label: '浅色', icon: Sun },
-  { value: 'dark', label: '深色', icon: Moon },
+  { value: 'light', label: '浅色模式', icon: Sun },
+  { value: 'dark', label: '深色模式', icon: Moon },
   { value: 'system', label: '跟随系统', icon: Monitor },
 ];
 
 function resolveThemeLabel(theme: string | undefined) {
   switch (theme) {
     case 'light':
-      return '浅色';
+      return '浅色模式';
     case 'dark':
-      return '深色';
+      return '深色模式';
     default:
       return '跟随系统';
   }
@@ -71,9 +71,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         data-state={open ? 'open' : 'closed'}
         className={cn(
           isNavVariant
-            ? 'group relative flex h-12 w-full select-none items-center gap-3 rounded-[1.35rem] border border-border/50 bg-card/62 px-4 text-sm text-secondary-text shadow-[inset_0_1px_0_hsl(0_0%_100%_/_0.28)] transition-all duration-300 hover:border-border/70 hover:bg-card/78 hover:text-foreground data-[state=open]:border-subtle data-[state=open]:bg-subtle data-[state=open]:text-foreground'
-            : 'inline-flex h-10 items-center gap-2 rounded-xl border border-border/70 bg-card/88 px-3 text-sm text-secondary-text shadow-soft-card backdrop-blur-xl transition-colors hover:bg-hover hover:text-foreground',
-          isNavVariant && collapsed ? 'justify-center px-2' : ''
+            ? 'group relative flex h-11 w-full select-none items-center gap-3 rounded-[1rem] border border-border/70 bg-card/84 px-4 text-sm text-secondary-text shadow-soft-card transition-all duration-300 hover:border-border hover:bg-hover hover:text-foreground data-[state=open]:border-border data-[state=open]:bg-hover data-[state=open]:text-foreground'
+            : 'inline-flex h-10 items-center gap-2 rounded-[0.95rem] border border-border/70 bg-card/88 px-3 text-sm text-secondary-text shadow-soft-card transition-colors hover:border-border hover:bg-hover hover:text-foreground',
+          isNavVariant && collapsed ? 'justify-center px-2' : '',
         )}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -90,12 +90,12 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       {open ? (
         <div
           role="menu"
-          aria-label="主题模式"
+          aria-label="主题菜单"
           className={cn(
-            'z-[100] min-w-[8rem] overflow-hidden rounded-2xl border border-border/70 bg-elevated/96 p-1.5 shadow-[0_24px_48px_rgba(3,8,20,0.32)] backdrop-blur-xl',
+            'z-[100] min-w-[8rem] overflow-hidden rounded-[1rem] border border-border/80 bg-elevated/98 p-1.5 shadow-[0_20px_40px_rgba(0,0,0,0.28)] backdrop-blur-xl',
             isNavVariant
               ? 'absolute bottom-full left-0 right-0 mb-2 w-full min-w-0'
-              : 'absolute right-0 mt-2'
+              : 'absolute right-0 mt-2',
           )}
         >
           {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
@@ -113,8 +113,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
                 className={cn(
                   'flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors',
                   isActive
-                    ? 'bg-cyan/10 text-foreground'
-                    : 'text-secondary-text hover:bg-hover hover:text-foreground'
+                    ? 'bg-hover text-foreground'
+                    : 'text-secondary-text hover:bg-hover hover:text-foreground',
                 )}
               >
                 <span className="flex items-center gap-2">

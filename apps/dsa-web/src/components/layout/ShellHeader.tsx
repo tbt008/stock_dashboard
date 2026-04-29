@@ -11,7 +11,12 @@ type ShellHeaderProps = {
 
 const TITLES: Record<string, { title: string; description: string }> = {
   '/': { title: '首页', description: '股票分析与历史报告工作台' },
+  '/monitor': { title: '盯盘', description: '查看实时走势、分时结构与关键观察位' },
+  '/selector': { title: '选股', description: '批量筛选候选股票并整理入场观察名单' },
   '/chat': { title: '问股', description: '多轮策略问答与历史会话管理' },
+  '/config-overview': { title: '配置总览', description: '查看当前生效的提示词、技能和配置快照' },
+  '/intraday': { title: '分时图', description: '查看最近一个可用交易日的分钟级走势' },
+  '/portfolio': { title: '持仓', description: '账户、持仓、风险与导入管理' },
   '/backtest': { title: '回测', description: '回测任务与结果浏览' },
   '/settings': { title: '设置', description: '系统配置、模型与认证管理' },
 };
@@ -22,7 +27,10 @@ export const ShellHeader: React.FC<ShellHeaderProps> = ({
   onOpenMobileNav,
 }) => {
   const location = useLocation();
-  const current = TITLES[location.pathname] ?? { title: 'Daily Stock Analysis', description: 'Web workspace' };
+  const current = TITLES[location.pathname] ?? {
+    title: 'Daily Stock Analysis',
+    description: 'Web workspace',
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/84 backdrop-blur-xl">

@@ -206,13 +206,13 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
   return (
     <div
       className={cn(
-        'rounded-[1.15rem] border bg-[var(--settings-surface)] p-4 shadow-soft-card transition-[background-color,border-color,box-shadow] duration-200',
+        'rounded-[1.15rem] border bg-[var(--settings-surface)] p-4 transition-[background-color,border-color,box-shadow] duration-200',
         hasError ? 'border-danger/40 hover:border-danger/55' : 'border-[var(--settings-border)] hover:border-[var(--settings-border-strong)]',
         'hover:bg-[var(--settings-surface-hover)]',
       )}
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <label className="text-sm font-semibold text-foreground" htmlFor={controlId}>
+        <label className="text-sm font-medium text-foreground" htmlFor={controlId}>
           {title}
         </label>
         {schema?.isSensitive ? (
@@ -229,7 +229,7 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
 
       {description ? (
         <Tooltip content={description}>
-          <p className="mb-3 inline-flex max-w-full text-xs leading-5 text-muted-text">
+          <p className="mb-3 inline-flex max-w-full text-xs leading-5 text-secondary-text">
             {description}
           </p>
         </Tooltip>

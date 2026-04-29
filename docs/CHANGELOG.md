@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -8,6 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 > For user-friendly release highlights, see the [GitHub Releases](https://github.com/ZhuLinsen/daily_stock_analysis/releases) page.
 
 ## [Unreleased]
+- [改进] Web 选股页新增本地草稿持久化与最近记录，刷新页面后保留股票池输入，并可一键恢复最近几次选股条件
+- [修复] Web 问股对话改为真正按 SSE 增量渲染 Hermes 输出，分析页在任务完成后会自动切换到最新报告并减少“必须手动刷新才更新”的情况
+- [改进] 默认分析并发提升到 6，并为市场总览/盯盘接口复用线程池以减少高频请求的线程创建开销
+- [改进] Web 市场总览页重做为深色移动交易看板风格，按情绪、仓位、操作和板块分区重排首页信息层级
+- [改进] 运行时数据库链路移除 SQLite fallback 与 SQLite 专用配置，统一要求使用 MySQL（DATABASE_URL 或 MYSQL_*）
+- [改进] 自选股迁移脚本现会对统一表 `watchlist_items` 做股票代码规范化与等价去重，清理 `002309.SZ` / `002309` 这类混用格式
+- [改进] Web 配置总览与系统设置页改为可切换工作区视图，减少长页面滚动并补充分类/工作区导航与下拉切换
+- [改进] 新增一次性脚本 `scripts/migrate_watchlist_tables.py`，用于归档旧表 `stock_watchlist_items`、迁移历史数据到 `watchlists` / `watchlist_items` 并删除旧表；运行时代码已移除对旧表的直接依赖
+- [修复] Windows 下 Hermes ask-stock sidecar 启动前会清理触发 `WinError 87` 的陈旧 `gateway.pid`，避免健康检查卡死在旧 PID 检测
+- [修复] Web 分析页区分本地请求超时与上游服务超时，隐藏通用 axios 超时细节，并将分析请求超时预算提升到 120 秒
+- [改进] 自选股运行时读写现统一切换到 `watchlists` / `watchlist_items`，旧表 `stock_watchlist_items` 不再作为运行时来源，避免同一项目同时维护两套自选表
+- [改进] Web 市场总览页改为更克制的中文工作台风格，收紧卡片圆角与层级，并在分区缺数时统一使用骨架占位而不是整页等待
+- [改进] Hermes 问股 sidecar、本地 Hermes 启动脚本与仓库内 AI review 脚本现统一优先从数据库配置中心读取 LLM 相关密钥，不再各自依赖独立的进程环境变量来源
+- [修复] 问股页现在会在启动 Hermes ask-stock 对话前预检 `DSA_HERMES_OPENAI_API_KEY` / `OPENAI_API_KEY`，缺失时直接给出配置指引而不是等首次发送后再报运行时错误
+- [改进] Web 选股页完成全中文化，统一输入区、统计卡片、候选结果与排除说明文案
+- [改进] Web 聊天页、监控页与持仓页完成一轮逐页文案中文收口与紧凑简约化调整，统一清理剩余乱码标签、说明文案与过度卡片化的信息区块。
+- [改进] Web 前端工作台与设置页更新为更克制的深色简约风格，统一侧边栏、卡片、按钮和输入框视觉。
+- [改进] 自选股列表改为独立数据库表存储并新增 `/api/v1/watchlist` 接口，Web 端问股会话选择移除本地 `localStorage` 依赖，聊天记录与分析记录继续统一保存在数据库中
+- [改进] 运行时配置改为只从数据库配置中心加载；`main.py` 的定时重载、Web 配置导出与 `Config` 热更新链路不再依赖本地 `.env` / `config.json` 兜底。
+- [修复] Web 首页市场总览接口改为限时聚合后端真实数据，超时字段直接按部分结果返回并在前端提示“先显示已返回部分”，同时优化 `/monitor` 分时图坐标范围与折线样式，避免早盘数据挤在左侧和价格轴留白过大
+- [修复] Web 首页 A 股市场统计优先使用 akshare `stock_market_activity_legu()` 快速获取上涨/下跌/涨停/跌停真实家数，避免全市场行情慢查导致首页长期显示 0
+- [改进] 后端存储现支持 MySQL 作为主数据库连接，运行时会在主库不可用时自动回退到本地 SQLite；同时补充 `MYSQL_*` / `DATABASE_FALLBACK_TO_SQLITE` 配置项与驱动依赖
+- [改进] Web 首页改为大盘驾驶舱，新增市场总览、涨停/炸板/跌停统计、主线板块与入场建议，并将原首页分析工作台迁移到“分析”标签
+- [新功能] Web 新增只读“配置总览”页面，可集中查看当前生效的系统提示词、交易技能/策略蓝图、运行摘要与已脱敏的配置快照
+- [修复] Bot dispatcher 现在只保留 `/new` 和 `/clear` 两个显式命令；其他消息包括未注册的斜杠输入都会按自然语言原样交给 Agent，不再自动改写成 `/ask`、`/chat` 或 `/help`
+- [修复] Feishu / Stream Bot 的自然语言问股路由不再把 `A股`、`B股` 等市场标签里的单字母误识别成美股代码，避免把纯市场方向问题错误改写成 `/ask A ...`
+- [修复] Hermes Agent 内嵌运行时与问股 sidecar 现统一继承项目当前 OpenAI 兼容模型、base URL 与 reasoning 配置，避免 Bot 或问股链路继续回落到旧的硬编码上游导致 503
+- [改进] 飞书 Stream Bot 现会先回复带表情的“已收到/处理中”卡片，并在 Agent 执行阶段持续刷新状态；若底层执行器提供增量文本，还会同步预览部分正文
 - [改进] 飞书应用机器人现在默认把非 `/` 开头的私聊消息视为聊天内容；常见问候会直接回复，能识别出股票代码或名称的消息会优先直达问股链路，并过滤失败占位消息避免污染后续会话上下文
 - [新功能] Web 侧边栏新增“选股”页面入口，支持直接调用 `/api/v1/selector/run` 输入股票池或回退自选股执行批量技术筛选并查看候选与排除原因
 - [改进] Web 首页历史分析列表支持直接把历史股票加入自选，市场情绪卡片与侧边导航布局同步优化了视觉对齐与观感
@@ -31,6 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [修复] `/monitor` 的 A 股分钟线在东方财富链路连续失败时，现会自动回退到 YFinance 分钟数据，避免接口直接返回 500。
 - [改进] `/monitor` 盯盘页现会并发请求 `/quote` 与 `/monitor`，优先显示先返回的实时行情；A 股东财 quote 源也改为并发抢首个可用结果。
 - [改进] 默认实时行情与 `/monitor` A 股分时链路已停用东方财富相关接口；运行时会跳过 `efinance` / `akshare_em`，默认改走 `tencent,akshare_sina,tushare` 与通用分钟线源。
+
+- [???] Web ?????????????????????????????????
 
 - [鏀硅繘] 灏?WebUI / FastAPI 榛樿鏈嶅姟绔彛缁熶竴浠?`8000` 璋冩暣涓?`8050`锛屽苟鍚屾妗岄潰绔€丏ocker銆佹祴璇曚笌鏂囨。銆?
 - [鏂板姛鑳絔 鏂板 `scripts/build-linux-release.ps1`銆乣scripts/install_linux_release.sh`銆乣scripts/start_linux_release.sh`锛屾敮鎸佷粠鏈湴宸ヤ綔鍖烘墦鍑?Linux 鍙戝竷鍖呭苟鍦ㄦ湇鍔″櫒瑙ｅ帇鍚庣洿鎺ュ畨瑁呰繍琛?
@@ -978,3 +1008,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 [1.2.0]: https://github.com/ZhuLinsen/daily_stock_analysis/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ZhuLinsen/daily_stock_analysis/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ZhuLinsen/daily_stock_analysis/releases/tag/v1.0.0
+
+

@@ -10,8 +10,6 @@ import {
 } from '../api/error';
 import { generateUUID } from '../utils/uuid';
 
-const STORAGE_KEY_SESSION = 'dsa_chat_session_id';
-
 export interface ProgressStep {
   type: string;
   step?: number;
@@ -61,16 +59,11 @@ interface AgentChatActions {
   startStream: (payload: ChatStreamRequest, meta?: StreamMeta) => Promise<void>;
 }
 
-const getInitialSessionId = (): string =>
-  typeof localStorage !== 'undefined'
-    ? localStorage.getItem(STORAGE_KEY_SESSION) || generateUUID()
-    : generateUUID();
-
 export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set, get) => ({
   messages: [],
   loading: false,
   progressSteps: [],
-  sessionId: getInitialSessionId(),
+  sessionId: generateUUID(),
   sessions: [],
   sessionsLoading: false,
   chatError: null,
@@ -96,36 +89,27 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
   },
 
   loadInitialSession: async () => {
-    const { hasInitialLoad } = get();
-    if (hasInitialLoad) return;
-    set({ hasInitialLoad: true, sessionsLoading: true });
+    if (get().hasInitialLoad) return;
 
+    set({ hasInitialLoad: true, sessionsLoading: true });
     try {
       const sessionList = await agentApi.getChatSessions();
-      set({ sessions: sessionList });
-
-      const savedId = localStorage.getItem(STORAGE_KEY_SESSION);
-      if (savedId) {
-        const sessionExists = sessionList.some((s) => s.session_id === savedId);
-        if (sessionExists) {
-          const msgs = await agentApi.getChatSessionMessages(savedId);
-          if (msgs.length > 0) {
-            set({
-              messages: msgs.map((m) => ({
-                id: m.id,
-                role: m.role,
-                content: m.content,
-              })),
-            });
-          }
-        } else {
-          const newId = generateUUID();
-          set({ sessionId: newId });
-          localStorage.setItem(STORAGE_KEY_SESSION, newId);
-        }
-      } else {
-        localStorage.setItem(STORAGE_KEY_SESSION, get().sessionId);
+      if (sessionList.length === 0) {
+        set({ sessions: [], messages: [] });
+        return;
       }
+
+      const initialSessionId = sessionList[0].session_id;
+      const msgs = await agentApi.getChatSessionMessages(initialSessionId);
+      set({
+        sessions: sessionList,
+        sessionId: initialSessionId,
+        messages: msgs.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+        })),
+      });
     } catch {
       // Ignore
     } finally {
@@ -138,10 +122,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
     if (targetSessionId === sessionId && messages.length > 0) return;
 
     abortController?.abort();
-    set({ abortController: null });
-
-    set({ messages: [], sessionId: targetSessionId });
-    localStorage.setItem(STORAGE_KEY_SESSION, targetSessionId);
+    set({ abortController: null, messages: [], sessionId: targetSessionId });
 
     try {
       const msgs = await agentApi.getChatSessionMessages(targetSessionId);
@@ -158,18 +139,15 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
   },
 
   startNewChat: () => {
-    // Abort any in-flight stream so the old request does not keep running
     get().abortController?.abort();
-    const newId = generateUUID();
     set({
-      sessionId: newId,
+      sessionId: generateUUID(),
       messages: [],
       loading: false,
       progressSteps: [],
       chatError: null,
       abortController: null,
     });
-    localStorage.setItem(STORAGE_KEY_SESSION, newId);
   },
 
   startStream: async (payload, meta) => {
@@ -206,6 +184,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       loading: true,
       progressSteps: [],
       chatError: null,
+      sessionId: streamSessionId,
       sessions: s.sessions.some((x) => x.session_id === streamSessionId)
         ? s.sessions
         : [
@@ -230,12 +209,16 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
     };
 
     try {
-      const response = await agentApi.chatStream(payload, { signal: ac.signal });
+      const response = await agentApi.chatStream(
+        { ...payload, session_id: streamSessionId },
+        { signal: ac.signal },
+      );
       const reader = response.body!.getReader();
       const decoder = new TextDecoder();
       let buf = '';
       let finalContent: string | null = null;
       let streamedContent = '';
+
       const processLine = (line: string) => {
         if (!line.startsWith('data: ')) return;
 
@@ -245,9 +228,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
         };
         if (event.type === 'text_delta') {
           const delta = event.content ?? '';
-          if (!delta) {
-            return;
-          }
+          if (!delta) return;
           streamedContent += delta;
           updateAssistantMessage((message) => ({
             ...message,
@@ -266,9 +247,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
           };
           if (doneEvent.success === false) {
             const parsedStreamError = getParsedApiError(
-              doneEvent.error ||
-                doneEvent.content ||
-                '大模型调用出错，请检查 API Key 配置',
+              doneEvent.error || doneEvent.content || '大模型调用出错，请检查 API Key 配置',
             );
             throw createParsedApiError({
               title: '问股执行失败',
@@ -323,8 +302,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       }
 
       const { sessionId: currentSessionId, currentRoute } = get();
-      const shouldAppend =
-        currentSessionId === streamSessionId && !ac.signal.aborted;
+      const shouldAppend = currentSessionId === streamSessionId && !ac.signal.aborted;
 
       if (shouldAppend) {
         const resolvedContent = finalContent ?? streamedContent;
@@ -342,31 +320,31 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         set((s) => ({
-          messages: s.messages.filter((message) => (
-            message.id !== assistantMessageId || message.content.trim().length > 0
-          )).map((message) => (
-            message.id === assistantMessageId
-              ? {
-                  ...message,
-                  streaming: false,
-                  thinkingSteps: [...currentProgressSteps],
-                }
-              : message
-          )),
+          messages: s.messages
+            .filter((message) => message.id !== assistantMessageId || message.content.trim().length > 0)
+            .map((message) => (
+              message.id === assistantMessageId
+                ? {
+                    ...message,
+                    streaming: false,
+                    thinkingSteps: [...currentProgressSteps],
+                  }
+                : message
+            )),
         }));
       } else {
         set((s) => ({
-          messages: s.messages.filter((message) => (
-            message.id !== assistantMessageId || message.content.trim().length > 0
-          )).map((message) => (
-            message.id === assistantMessageId
-              ? {
-                  ...message,
-                  streaming: false,
-                  thinkingSteps: [...currentProgressSteps],
-                }
-              : message
-          )),
+          messages: s.messages
+            .filter((message) => message.id !== assistantMessageId || message.content.trim().length > 0)
+            .map((message) => (
+              message.id === assistantMessageId
+                ? {
+                    ...message,
+                    streaming: false,
+                    thinkingSteps: [...currentProgressSteps],
+                  }
+                : message
+            )),
         }));
         set({ chatError: getParsedApiError(error) });
         const { currentRoute } = get();

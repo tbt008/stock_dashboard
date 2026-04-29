@@ -75,6 +75,90 @@ export interface SystemConfigResponse {
   updatedAt?: string;
 }
 
+export interface SystemConfigInsightHighlight {
+  key: string;
+  label: string;
+  value: string;
+  description?: string | null;
+}
+
+export interface SystemConfigPolicyBlock {
+  id: string;
+  title: string;
+  description?: string | null;
+  content: string;
+}
+
+export interface SystemConfigPromptPreview {
+  id: string;
+  title: string;
+  mode: 'analysis' | 'chat';
+  market: 'cn' | 'us';
+  reportLanguage: 'zh' | 'en';
+  templateMode: 'legacy' | 'skill_aware';
+  content: string;
+}
+
+export interface SystemConfigSkillSummary {
+  id: string;
+  name: string;
+  description: string;
+  source?: string | null;
+  category?: string | null;
+  marketRegimes: string[];
+  defaultPriority?: number | null;
+  isActive: boolean;
+  isDefault: boolean;
+  isDefaultRouter: boolean;
+  userInvocable: boolean;
+}
+
+export interface MarketStrategyDimension {
+  name: string;
+  objective: string;
+  checkpoints: string[];
+}
+
+export interface MarketStrategyBlueprint {
+  region: 'cn' | 'us';
+  title: string;
+  positioning: string;
+  principles: string[];
+  dimensions: MarketStrategyDimension[];
+  actionFramework: string[];
+}
+
+export interface SystemConfigSnapshotItem {
+  key: string;
+  title?: string | null;
+  description?: string | null;
+  category: string;
+  value: string;
+  isSensitive: boolean;
+  isConfigured: boolean;
+  dataType?: string | null;
+  uiControl?: string | null;
+}
+
+export interface SystemConfigSnapshotCategory {
+  category: string;
+  title: string;
+  description?: string | null;
+  items: SystemConfigSnapshotItem[];
+}
+
+export interface SystemConfigInsightsResponse {
+  configVersion: string;
+  updatedAt?: string | null;
+  runtimeHighlights: SystemConfigInsightHighlight[];
+  policyBlocks: SystemConfigPolicyBlock[];
+  promptPreviews: SystemConfigPromptPreview[];
+  activeSkills: SystemConfigSkillSummary[];
+  availableSkills: SystemConfigSkillSummary[];
+  marketBlueprints: MarketStrategyBlueprint[];
+  configSnapshot: SystemConfigSnapshotCategory[];
+}
+
 export interface ExportSystemConfigResponse {
   content: string;
   configVersion: string;

@@ -43,15 +43,14 @@ describe('Shell', () => {
             <div>page content</div>
           </Shell>
         </ThemeProvider>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getAllByRole('button', { name: '切换主题' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: '问股' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '分时图' })).toBeInTheDocument();
     expect(screen.getByTestId('chat-completion-badge')).toBeInTheDocument();
-    const logoutButton = screen.getByRole('button', { name: '退出' });
-    expect(logoutButton).toBeInTheDocument();
-    expect(logoutButton).toHaveClass('cursor-pointer');
+    expect(screen.getByRole('button', { name: '退出登录' })).toBeInTheDocument();
   });
 
   it.skip('opens the theme menu from the sidebar toggle', async () => {
@@ -62,7 +61,7 @@ describe('Shell', () => {
             <div>page content</div>
           </Shell>
         </ThemeProvider>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: '切换主题' })[0]);
@@ -78,10 +77,10 @@ describe('Shell', () => {
             <div>page content</div>
           </Shell>
         </ThemeProvider>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '退出' }));
+    fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
 
     expect(await screen.findByRole('heading', { name: '退出登录' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '确认退出' }));

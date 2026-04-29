@@ -166,7 +166,7 @@ describe('MarketMonitorPage', () => {
     expect(points.map((item) => item.sessionMinute)).toEqual([120, 121]);
   });
 
-  it('keeps A-share intraday axes symmetric around previous close', () => {
+  it('pins A-share intraday axes to the limit-up and limit-down range', () => {
     const summary = {
       latest: 10.4,
       open: 10.0,
@@ -201,14 +201,12 @@ describe('MarketMonitorPage', () => {
       { timestamp: '2026-04-22T09:31:00', label: '09:31', open: 10.02, high: 10.4, low: 10.01, close: 10.38, volume: 1300, amount: 13494, average: 10.18 },
     ], 'A股', 10), 'A股');
 
-    expect(axis.priceDomain[0]).toBeLessThan(summary.previousClose);
-    expect(axis.priceDomain[1]).toBeGreaterThan(summary.previousClose);
-    expect(Number((summary.previousClose - Number(axis.priceDomain[0])).toFixed(6)))
-      .toBe(Number((Number(axis.priceDomain[1]) - summary.previousClose).toFixed(6)));
-    expect(axis.percentDomain[0]).toBeLessThan(0);
-    expect(axis.percentDomain[1]).toBeGreaterThan(0);
-    expect(Number(Math.abs(Number(axis.percentDomain[0])).toFixed(6)))
-      .toBe(Number(Math.abs(Number(axis.percentDomain[1])).toFixed(6)));
+    expect(axis.priceDomain[0]).toBe(9);
+    expect(axis.priceDomain[1]).toBe(11);
+    expect(axis.percentDomain[0]).toBe(-10);
+    expect(axis.percentDomain[1]).toBe(10);
+    expect(axis.xDomain[1]).toBeGreaterThanOrEqual(60);
+    expect(axis.xDomain[1]).toBeLessThanOrEqual(120);
   });
 
   it('renders the monitor dashboard with realtime sections', async () => {

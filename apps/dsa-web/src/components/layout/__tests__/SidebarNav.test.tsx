@@ -37,7 +37,7 @@ describe('SidebarNav', () => {
     );
 
     expect(screen.getByTestId('chat-completion-badge')).toBeInTheDocument();
-    expect(screen.getByLabelText('问股有新消息')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '配置总览' })).toBeInTheDocument();
 
     completionBadgeState.value = false;
     rerender(
@@ -62,7 +62,7 @@ describe('SidebarNav', () => {
     expect(screen.getByRole('button', { name: '切换主题(折叠)' })).toBeInTheDocument();
   });
 
-  it('shows the market monitor entry in navigation', () => {
+  it('shows the monitor, selector, and config overview entries in navigation', () => {
     render(
       <MemoryRouter initialEntries={['/monitor']}>
         <SidebarNav />
@@ -71,6 +71,7 @@ describe('SidebarNav', () => {
 
     expect(screen.getByRole('link', { name: '盯盘' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '选股' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '配置总览' })).toBeInTheDocument();
   });
 
   it('opens the logout confirmation and confirms logout', async () => {
@@ -80,7 +81,7 @@ describe('SidebarNav', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '退出' }));
+    fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
 
     expect(await screen.findByRole('heading', { name: '退出登录' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '确认退出' }));

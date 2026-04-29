@@ -5,7 +5,17 @@ AI code review script used by GitHub Actions PR Review workflow.
 import json
 import os
 import subprocess
+import sys
 import traceback
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
+try:
+    from src.core.config_storage import read_persisted_config_map
+except Exception:
+    read_persisted_config_map = None
 
 
 MAX_DIFF_LENGTH = 18000
@@ -23,6 +33,28 @@ REVIEW_PATHS = [
     '.github/scripts/*.py',
     'apps/dsa-web/**',
 ]
+
+
+def _read_db_config_map():
+    if read_persisted_config_map is None:
+        return {}
+    try:
+        return read_persisted_config_map()
+    except Exception:
+        return {}
+
+
+def _db_first_value(*keys: str, default: str = "") -> str:
+    config_map = _read_db_config_map()
+    for key in keys:
+        value = str(config_map.get(key, "") or "").strip()
+        if value:
+            return value
+    for key in keys:
+        value = str(os.environ.get(key, "") or "").strip()
+        if value:
+            return value
+    return default
 
 
 def run_git(args):
@@ -170,8 +202,8 @@ def build_prompt(diff_content, files, truncated, pr_title, pr_body):
 
 def review_with_gemini(prompt):
     """Run review with Gemini API."""
-    api_key = os.environ.get('GEMINI_API_KEY')
-    model = os.environ.get('GEMINI_MODEL') or os.environ.get('GEMINI_MODEL_FALLBACK') or 'gemini-2.5-flash'
+    api_key = _db_first_value('GEMINI_API_KEY')
+    model = _db_first_value('GEMINI_MODEL', 'GEMINI_MODEL_FALLBACK', default='gemini-2.5-flash')
 
     if not api_key:
         print("❌ Gemini API Key 未配置（检查 GitHub Secrets: GEMINI_API_KEY）")
@@ -200,9 +232,9 @@ def review_with_gemini(prompt):
 
 def review_with_openai(prompt):
     """Run review with OpenAI-compatible API as fallback."""
-    api_key = os.environ.get('OPENAI_API_KEY')
-    base_url = os.environ.get('OPENAI_BASE_URL', 'https://api.openai.com/v1')
-    model = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
+    api_key = _db_first_value('OPENAI_API_KEYS', 'AIHUBMIX_KEY', 'OPENAI_API_KEY').split(',', 1)[0].strip()
+    base_url = _db_first_value('OPENAI_BASE_URL', default='https://api.openai.com/v1')
+    model = _db_first_value('OPENAI_MODEL', default='gpt-4o-mini')
 
     if not api_key:
         print("❌ OpenAI API Key 未配置（检查 GitHub Secrets: OPENAI_API_KEY）")

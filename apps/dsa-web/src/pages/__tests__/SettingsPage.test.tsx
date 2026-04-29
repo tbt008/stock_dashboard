@@ -65,11 +65,11 @@ vi.mock('../../utils/constants', async () => {
 });
 
 vi.mock('../../components/settings', () => ({
-  AuthSettingsCard: () => <div>认证与登录保护</div>,
-  ChangePasswordCard: () => <div>修改密码</div>,
+  AuthSettingsCard: () => <div>认证设置模块</div>,
+  ChangePasswordCard: () => <div>修改密码模块</div>,
   IntelligentImport: ({ onMerged }: { onMerged: (value: string) => void }) => (
     <button type="button" onClick={() => onMerged('SZ000001,SZ000002')}>
-      merge stock list
+      合并股票列表
     </button>
   ),
   LLMChannelEditor: ({
@@ -81,7 +81,7 @@ vi.mock('../../components/settings', () => ({
       type="button"
       onClick={() => onSaved([{ key: 'LLM_CHANNELS', value: 'primary,backup' }])}
     >
-      save llm channels
+      保存 LLM 渠道
     </button>
   ),
   SettingsAlert: ({ title, message }: { title: string; message: string }) => (
@@ -131,10 +131,10 @@ vi.mock('../../components/settings', () => ({
 }));
 
 const baseCategories = [
-  { category: 'system', title: 'System', description: '系统设置', displayOrder: 1, fields: [] },
-  { category: 'base', title: 'Base', description: '基础配置', displayOrder: 2, fields: [] },
-  { category: 'ai_model', title: 'AI', description: '模型配置', displayOrder: 3, fields: [] },
-  { category: 'agent', title: 'Agent', description: 'Agent 配置', displayOrder: 4, fields: [] },
+  { category: 'system', title: 'System', description: 'System settings', displayOrder: 1, fields: [] },
+  { category: 'base', title: 'Base', description: 'Base settings', displayOrder: 2, fields: [] },
+  { category: 'ai_model', title: 'AI', description: 'AI settings', displayOrder: 3, fields: [] },
+  { category: 'agent', title: 'Agent', description: 'Agent settings', displayOrder: 4, fields: [] },
 ];
 
 type ConfigState = {
@@ -313,19 +313,31 @@ describe('SettingsPage', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(mockedAnchorClick);
   });
 
-  it('renders category navigation and auth settings modules', async () => {
+  it('renders the page shell and category overview by default', async () => {
     render(<SettingsPage />);
 
-    expect(await screen.findByRole('heading', { name: '系统设置' })).toBeInTheDocument();
-    expect(screen.getByText('认证与登录保护')).toBeInTheDocument();
-    expect(screen.getByText('修改密码')).toBeInTheDocument();
+    expect((await screen.findAllByRole('heading', { name: '系统设置' })).length).toBeGreaterThan(0);
+    expect((screen.getAllByRole('heading', { name: '系统设置' })).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: '系统设置 总览' })).toBeInTheDocument();
     expect(load).toHaveBeenCalled();
   });
 
-  it('renders web build info in system settings', async () => {
+  it('opens the authentication workspace from the workspace switcher', async () => {
     render(<SettingsPage />);
 
-    expect(await screen.findByRole('heading', { name: '版本信息' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: '认证设置' }));
+    expect(await screen.findByText('认证设置模块')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '修改密码' }));
+    expect(await screen.findByText('修改密码模块')).toBeInTheDocument();
+  });
+
+  it('renders web build info in the build workspace', async () => {
+    render(<SettingsPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: '构建信息' }));
+
+    expect(await screen.findByRole('heading', { name: '构建信息' })).toBeInTheDocument();
     expect(screen.getByText('3.11.0')).toBeInTheDocument();
     expect(screen.getByText('build-20260329-021530Z')).toBeInTheDocument();
     expect(screen.getByText('2026-03-29T02:15:30.000Z')).toBeInTheDocument();
@@ -354,9 +366,9 @@ describe('SettingsPage', () => {
     });
 
     render(<SettingsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: '构建信息' }));
 
-    expect(await screen.findByRole('heading', { name: '版本信息' })).toBeInTheDocument();
-    expect(screen.getByText(/当前 package\.json 仍为占位版本 0\.0\.0/)).toBeInTheDocument();
+    expect(await screen.findByText(/当前 package 版本仍是占位值 `0\.0\.0`/)).toBeInTheDocument();
     expect(screen.getAllByText('build-20260329-021530Z')).toHaveLength(2);
   });
 
@@ -365,17 +377,14 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />);
 
-    // Clear the initial load call from useEffect
     vi.clearAllMocks();
-
     fireEvent.click(screen.getByRole('button', { name: '重置' }));
 
-    // Reset should call resetDraft and NOT call load
     expect(resetDraft).toHaveBeenCalledTimes(1);
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('shows deep research and event monitor fields in the agent category when available', () => {
+  it('shows editable fields in the fields workspace for agent category', async () => {
     useSystemConfigMock.mockReturnValue(buildSystemConfigState({
       activeCategory: 'agent',
       itemsByCategory: {
@@ -417,57 +426,16 @@ describe('SettingsPage', () => {
               displayOrder: 2,
             },
           },
-          {
-            key: 'AGENT_EVENT_MONITOR_ENABLED',
-            value: 'false',
-            rawValueExists: true,
-            isMasked: false,
-            schema: {
-              key: 'AGENT_EVENT_MONITOR_ENABLED',
-              category: 'agent',
-              dataType: 'boolean',
-              uiControl: 'switch',
-              isSensitive: false,
-              isRequired: false,
-              isEditable: true,
-              options: [],
-              validation: {},
-              displayOrder: 3,
-            },
-          },
         ],
       },
     }));
 
     render(<SettingsPage />);
 
-    expect(screen.getByText('AGENT_ORCHESTRATOR_TIMEOUT_S')).toBeInTheDocument();
+    const editableFieldButtons = await screen.findAllByRole('button', { name: /可编辑字段/ });
+    fireEvent.click(editableFieldButtons[0]);
+    expect(await screen.findByText('AGENT_ORCHESTRATOR_TIMEOUT_S')).toBeInTheDocument();
     expect(screen.getByText('AGENT_DEEP_RESEARCH_BUDGET')).toBeInTheDocument();
-    expect(screen.getByText('AGENT_EVENT_MONITOR_ENABLED')).toBeInTheDocument();
-  });
-
-  it('reset button semantic: discards local changes without network request', () => {
-    // Simulate user has unsaved drafts
-    const dirtyState = buildSystemConfigState({
-      hasDirty: true,
-      dirtyCount: 2,
-    });
-
-    useSystemConfigMock.mockReturnValue(dirtyState);
-
-    render(<SettingsPage />);
-
-    // Clear initial useEffect load call
-    vi.clearAllMocks();
-
-    // Click reset button
-    fireEvent.click(screen.getByRole('button', { name: '重置' }));
-
-    // Verify semantic: reset should only discard local changes
-    // It should NOT trigger a network load
-    expect(resetDraft).toHaveBeenCalledTimes(1);
-    expect(load).not.toHaveBeenCalled();
-    expect(save).not.toHaveBeenCalled();
   });
 
   it('refreshes server state after intelligent import merges stock list', async () => {
@@ -475,7 +443,8 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'merge stock list' }));
+    fireEvent.click(await screen.findByRole('button', { name: '智能导入' }));
+    fireEvent.click(screen.getByRole('button', { name: '合并股票列表' }));
 
     expect(refreshAfterExternalSave).toHaveBeenCalledWith(['STOCK_LIST']);
     expect(load).toHaveBeenCalledTimes(1);
@@ -486,16 +455,17 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'save llm channels' }));
+    fireEvent.click(await screen.findByRole('button', { name: '模型接入' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存 LLM 渠道' }));
 
     expect(refreshAfterExternalSave).toHaveBeenCalledWith(['LLM_CHANNELS']);
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('does not render desktop env backup card outside desktop runtime', () => {
+  it('does not render desktop env backup workspace outside desktop runtime', () => {
     render(<SettingsPage />);
 
-    expect(screen.queryByRole('heading', { name: '配置备份' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '桌面端备份' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '导出 .env' })).not.toBeInTheDocument();
   });
 
@@ -504,8 +474,8 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />);
 
+    fireEvent.click(await screen.findByRole('button', { name: '桌面端备份' }));
     vi.clearAllMocks();
-
     fireEvent.click(screen.getByRole('button', { name: '导出 .env' }));
 
     await waitFor(() => expect(exportDesktopEnv).toHaveBeenCalledTimes(1));
@@ -519,8 +489,8 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />);
 
+    fireEvent.click(await screen.findByRole('button', { name: '桌面端备份' }));
     vi.clearAllMocks();
-
     fireEvent.click(screen.getByRole('button', { name: '导入 .env' }));
 
     expect(await screen.findByText('导入会覆盖当前草稿')).toBeInTheDocument();
@@ -531,6 +501,7 @@ describe('SettingsPage', () => {
     (window as { dsaDesktop?: unknown }).dsaDesktop = { version: '0.1.0' };
 
     const { container } = render(<SettingsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: '桌面端备份' }));
 
     vi.clearAllMocks();
 
@@ -552,6 +523,7 @@ describe('SettingsPage', () => {
     load.mockResolvedValue(false);
 
     const { container } = render(<SettingsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: '桌面端备份' }));
 
     vi.clearAllMocks();
     load.mockResolvedValue(false);
@@ -567,8 +539,7 @@ describe('SettingsPage', () => {
 
     await waitFor(() => expect(importDesktopEnv).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
-    expect(screen.getByText('配置已导入但刷新失败')).toBeInTheDocument();
-    expect(screen.getByText('备份已导入，但重新加载配置失败，请手动重载页面。')).toBeInTheDocument();
-    expect(screen.queryByText('已导入 .env 备份并重新加载配置。')).not.toBeInTheDocument();
+    expect(screen.getByText('配置已导入，但刷新失败')).toBeInTheDocument();
+    expect(screen.getByText(/请手动刷新/)).toBeInTheDocument();
   });
 });

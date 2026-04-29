@@ -40,7 +40,7 @@ class TaskService:
     _instance: Optional['TaskService'] = None
     _lock = threading.Lock()
 
-    def __init__(self, max_workers: int = 3):
+    def __init__(self, max_workers: int = 6):
         self._executor: Optional[ThreadPoolExecutor] = None
         self._max_workers = max_workers
         self._tasks: Dict[str, Dict[str, Any]] = {}

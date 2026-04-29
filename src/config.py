@@ -18,11 +18,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 from urllib.parse import urlparse
 from dataclasses import dataclass, field
+from sqlalchemy.engine import URL
 
 from src.core.config_storage import (
     get_active_persisted_config_path,
     load_persisted_config_into_environment,
     read_persisted_config_map,
+    resolve_bootstrap_config_value,
 )
 from src.report_language import (
     is_supported_report_language_value,
@@ -332,6 +334,50 @@ def resolve_unified_llm_temperature(model: str) -> float:
     return 0.7
 
 
+def resolve_litellm_wire_model(model: str, config: Optional["Config"] = None) -> str:
+    """Resolve a router alias to the underlying LiteLLM wire model when possible."""
+    normalized_model = (model or "").strip()
+    if not normalized_model or config is None:
+        return normalized_model
+
+    for entry in getattr(config, "llm_model_list", []) or []:
+        if str(entry.get("model_name") or "").strip() != normalized_model:
+            continue
+        litellm_params = entry.get("litellm_params") or {}
+        wire_model = str(litellm_params.get("model") or "").strip()
+        if wire_model:
+            return wire_model
+    return normalized_model
+
+
+def is_openai_gpt5_family_model(model: str, config: Optional["Config"] = None) -> bool:
+    """Whether the effective wire model is part of the GPT-5 family."""
+    resolved_model = resolve_litellm_wire_model(model, config=config)
+    if not resolved_model:
+        return False
+
+    short_model = resolved_model.split("/", 1)[1] if "/" in resolved_model else resolved_model
+    return short_model.lower().startswith("gpt-5")
+
+
+def sanitize_litellm_temperature(
+    model: str,
+    temperature: Optional[float],
+    config: Optional["Config"] = None,
+) -> Optional[float]:
+    """Return a LiteLLM-safe temperature for the target model.
+
+    GPT-5 family OpenAI-compatible models reject custom temperature values in
+    tool/reasoning flows. Omitting the parameter lets the provider default
+    apply and avoids `UnsupportedParamsError`.
+    """
+    if temperature is None:
+        return None
+    if is_openai_gpt5_family_model(model, config=config):
+        return None
+    return float(temperature)
+
+
 def _get_litellm_provider(model: str) -> str:
     """Extract the LiteLLM provider prefix from a model string."""
     if not model:
@@ -421,16 +467,14 @@ def has_runtime_source_for_model(config: "Config", model: str) -> bool:
 
 def setup_env(override: bool = False):
     """
-    Initialize environment variables from the persisted local config file.
+    Initialize environment variables from the database-backed config store.
 
     Args:
-        override: If True, overwrite existing environment variables with values
-                  from the persisted config file. Set to True when reloading
-                  config after updates. Default is False to preserve behavior
-                  on initial load where process environment variables take
-                  precedence.
+        override: Backward-compatible parameter. Runtime business config is
+                  always refreshed from the database and no longer falls back
+                  to local process environment values.
     """
-    Config._capture_bootstrap_runtime_env_overrides()
+    Config._reset_managed_runtime_environment()
     load_persisted_config_into_environment(override=override)
 
 
@@ -654,11 +698,15 @@ class Config:
     prefetch_realtime_quotes: bool = True
 
     # === 数据库配置 ===
-    database_path: str = "./data/stock_analysis.db"
-    sqlite_wal_enabled: bool = True
-    sqlite_busy_timeout_ms: int = 5000
-    sqlite_write_retry_max: int = 3
-    sqlite_write_retry_base_delay: float = 0.1
+    database_url: Optional[str] = None
+    database_backend: str = "mysql"
+    mysql_host: Optional[str] = None
+    mysql_port: int = 3306
+    mysql_database: Optional[str] = None
+    mysql_user: Optional[str] = None
+    mysql_password: Optional[str] = None
+    mysql_charset: str = "utf8mb4"
+    mysql_connect_timeout: int = 5
 
     # 是否保存分析上下文快照（用于历史回溯）
     save_context_snapshot: bool = True
@@ -675,7 +723,7 @@ class Config:
     log_level: str = "INFO"  # 日志级别
     
     # === 系统配置 ===
-    max_workers: int = 3  # 低并发防封禁
+    max_workers: int = 6  # 默认提速，仍保留可配置上限
     debug: bool = False
     http_proxy: Optional[str] = None  # HTTP 代理 (例如: http://127.0.0.1:10809)
     https_proxy: Optional[str] = None # HTTPS 代理
@@ -800,6 +848,42 @@ class Config:
     )
     _BOOTSTRAP_RUNTIME_ENV_OVERRIDES_CAPTURED = False
     _BOOTSTRAP_RUNTIME_ENV_OVERRIDES = frozenset()
+    _MANAGED_RUNTIME_ENV_KEYS: Optional[frozenset[str]] = None
+    _BOOTSTRAP_DB_CONFIG_KEYS = frozenset(
+        {
+            "DATABASE_URL",
+            "DATABASE_BACKEND",
+            "MYSQL_HOST",
+            "MYSQL_PORT",
+            "MYSQL_DATABASE",
+            "MYSQL_DB",
+            "MYSQL_USER",
+            "MYSQL_USERNAME",
+            "MYSQL_PASSWORD",
+            "MYSQL_CHARSET",
+            "MYSQL_CONNECT_TIMEOUT",
+            "DB_HOST",
+            "DB_PORT",
+            "DB_NAME",
+            "DB_USER",
+            "DB_USERNAME",
+            "DB_PASSWORD",
+            "DB_CHARSET",
+            "DB_CONNECT_TIMEOUT",
+            "POJ_MYSQL_URL",
+            "POJ_MYSQL_IP",
+            "POJ_MYSQL_PORT",
+            "POJ_MYSQL_DB",
+            "POJ_MYSQL_USERNAME",
+            "POJ_MYSQL_PASSWORD",
+            "poj.mysql.url",
+            "poj.mysql.ip",
+            "poj.mysql.port",
+            "poj.mysql.db",
+            "poj.mysql.username",
+            "poj.mysql.password",
+        }
+    )
 
     def __post_init__(self) -> None:
         _log = logging.getLogger(__name__)
@@ -855,11 +939,10 @@ class Config:
         2. WebUI 可写的运行期关键键优先复用持久化 `.env`，但保留启动时显式进程环境变量的 override
         3. 代码中的默认值
         """
-        cls._capture_bootstrap_runtime_env_overrides()
-        preexisting_report_language = os.environ.get("REPORT_LANGUAGE")
+        # Runtime config must come from the DB-backed config center only.
 
         # 确保环境变量已加载
-        setup_env()
+        setup_env(override=True)
 
         # === 智能代理配置 (关键修复) ===
         # 如果配置了代理，自动设置 NO_PROXY 以排除国内数据源，避免行情获取失败
@@ -921,34 +1004,34 @@ class Config:
         
         # === LiteLLM multi-key parsing ===
         # GEMINI_API_KEYS (comma-separated) > GEMINI_API_KEY (single)
-        _gemini_keys_raw = os.getenv('GEMINI_API_KEYS', '')
+        _gemini_keys_raw = cls._resolve_env_value('GEMINI_API_KEYS', default='') or ''
         gemini_api_keys = [k.strip() for k in _gemini_keys_raw.split(',') if k.strip()]
-        _single_gemini = os.getenv('GEMINI_API_KEY', '').strip()
+        _single_gemini = (cls._resolve_env_value('GEMINI_API_KEY', default='') or '').strip()
         if not gemini_api_keys and _single_gemini:
             gemini_api_keys = [_single_gemini]
 
         # ANTHROPIC_API_KEYS > ANTHROPIC_API_KEY
-        _anthropic_keys_raw = os.getenv('ANTHROPIC_API_KEYS', '')
+        _anthropic_keys_raw = cls._resolve_env_value('ANTHROPIC_API_KEYS', default='') or ''
         anthropic_api_keys = [k.strip() for k in _anthropic_keys_raw.split(',') if k.strip()]
-        _single_anthropic = os.getenv('ANTHROPIC_API_KEY', '').strip()
+        _single_anthropic = (cls._resolve_env_value('ANTHROPIC_API_KEY', default='') or '').strip()
         if not anthropic_api_keys and _single_anthropic:
             anthropic_api_keys = [_single_anthropic]
 
         # OPENAI_API_KEYS > AIHUBMIX_KEY > OPENAI_API_KEY
-        _openai_keys_raw = os.getenv('OPENAI_API_KEYS', '')
+        _openai_keys_raw = cls._resolve_env_value('OPENAI_API_KEYS', default='') or ''
         openai_api_keys = [k.strip() for k in _openai_keys_raw.split(',') if k.strip()]
         if not openai_api_keys:
-            _aihubmix = os.getenv('AIHUBMIX_KEY', '').strip()
-            _single_openai = os.getenv('OPENAI_API_KEY', '').strip()
+            _aihubmix = (cls._resolve_env_value('AIHUBMIX_KEY', default='') or '').strip()
+            _single_openai = (cls._resolve_env_value('OPENAI_API_KEY', default='') or '').strip()
             _fallback_key = _aihubmix or _single_openai
             if _fallback_key:
                 openai_api_keys = [_fallback_key]
 
         # DEEPSEEK_API_KEYS > DEEPSEEK_API_KEY (independent from OpenAI-compatible layer)
-        _deepseek_keys_raw = os.getenv('DEEPSEEK_API_KEYS', '')
+        _deepseek_keys_raw = cls._resolve_env_value('DEEPSEEK_API_KEYS', default='') or ''
         deepseek_api_keys = [k.strip() for k in _deepseek_keys_raw.split(',') if k.strip()]
         if not deepseek_api_keys:
-            _single_deepseek = os.getenv('DEEPSEEK_API_KEY', '').strip()
+            _single_deepseek = (cls._resolve_env_value('DEEPSEEK_API_KEY', default='') or '').strip()
             if _single_deepseek:
                 deepseek_api_keys = [_single_deepseek]
 
@@ -1009,8 +1092,8 @@ class Config:
         if not llm_model_list:
             llm_model_list = cls._legacy_keys_to_model_list(
                 gemini_api_keys, anthropic_api_keys, openai_api_keys,
-                os.getenv('OPENAI_BASE_URL') or (
-                    'https://aihubmix.com/v1' if os.getenv('AIHUBMIX_KEY') else None
+                cls._resolve_env_value('OPENAI_BASE_URL') or (
+                    'https://aihubmix.com/v1' if cls._resolve_env_value('AIHUBMIX_KEY') else None
                 ),
                 deepseek_api_keys,
             )
@@ -1080,6 +1163,81 @@ class Config:
         )
 
         # 企微消息类型与最大字节数逻辑
+        database_url = cls._resolve_env_alias_value(
+            "DATABASE_URL",
+            "POJ_MYSQL_URL",
+            "poj.mysql.url",
+        )
+        mysql_host = cls._resolve_env_alias_value(
+            "MYSQL_HOST",
+            "DB_HOST",
+            "POJ_MYSQL_IP",
+            "poj.mysql.ip",
+        )
+        mysql_database = cls._resolve_env_alias_value(
+            "MYSQL_DATABASE",
+            "MYSQL_DB",
+            "DB_NAME",
+            "POJ_MYSQL_DB",
+            "poj.mysql.db",
+        )
+        mysql_user = cls._resolve_env_alias_value(
+            "MYSQL_USER",
+            "MYSQL_USERNAME",
+            "DB_USER",
+            "DB_USERNAME",
+            "POJ_MYSQL_USERNAME",
+            "poj.mysql.username",
+        )
+        mysql_password = cls._resolve_env_alias_value(
+            "MYSQL_PASSWORD",
+            "DB_PASSWORD",
+            "POJ_MYSQL_PASSWORD",
+            "poj.mysql.password",
+        )
+        mysql_port = parse_env_int(
+            cls._resolve_env_alias_value(
+                "MYSQL_PORT",
+                "DB_PORT",
+                "POJ_MYSQL_PORT",
+                "poj.mysql.port",
+                default="3306",
+            ),
+            3306,
+            field_name="MYSQL_PORT",
+            minimum=1,
+            maximum=65535,
+        )
+        mysql_connect_timeout = parse_env_int(
+            cls._resolve_env_alias_value(
+                "MYSQL_CONNECT_TIMEOUT",
+                "DB_CONNECT_TIMEOUT",
+                default="5",
+            ),
+            5,
+            field_name="MYSQL_CONNECT_TIMEOUT",
+            minimum=1,
+        )
+        mysql_charset = (
+            cls._resolve_env_alias_value(
+                "MYSQL_CHARSET",
+                "DB_CHARSET",
+                default="utf8mb4",
+            )
+            or "utf8mb4"
+        ).strip()
+        database_backend = cls._resolve_database_backend(
+            cls._resolve_env_alias_value(
+                "DATABASE_BACKEND",
+                "DB_BACKEND",
+                default="mysql",
+            ),
+            database_url=database_url,
+            mysql_host=mysql_host,
+            mysql_database=mysql_database,
+            mysql_user=mysql_user,
+        )
+
         wechat_msg_type = os.getenv('WECHAT_MSG_TYPE', 'markdown')
         wechat_msg_type_lower = wechat_msg_type.lower()
         wechat_max_bytes_env = os.getenv('WECHAT_MAX_BYTES')
@@ -1121,9 +1279,7 @@ class Config:
             prefer_env_file=True,
         )
 
-        report_language_raw = cls._resolve_report_language_env_value(
-            preexisting_report_language
-        )
+        report_language_raw = cls._resolve_report_language_env_value()
         
         return cls(
             stock_list=stock_list,
@@ -1148,14 +1304,14 @@ class Config:
             anthropic_api_keys=anthropic_api_keys,
             openai_api_keys=openai_api_keys,
             deepseek_api_keys=deepseek_api_keys,
-            gemini_api_key=os.getenv('GEMINI_API_KEY'),
+            gemini_api_key=cls._resolve_env_value('GEMINI_API_KEY'),
             gemini_model=os.getenv('GEMINI_MODEL', 'gemini-3-flash-preview'),
             gemini_model_fallback=os.getenv('GEMINI_MODEL_FALLBACK', 'gemini-2.5-flash'),
             gemini_temperature=parse_env_float(os.getenv('GEMINI_TEMPERATURE'), 0.7, field_name='GEMINI_TEMPERATURE'),
             gemini_request_delay=parse_env_float(os.getenv('GEMINI_REQUEST_DELAY'), 2.0, field_name='GEMINI_REQUEST_DELAY', minimum=0.0),
             gemini_max_retries=parse_env_int(os.getenv('GEMINI_MAX_RETRIES'), 5, field_name='GEMINI_MAX_RETRIES', minimum=0),
             gemini_retry_delay=parse_env_float(os.getenv('GEMINI_RETRY_DELAY'), 5.0, field_name='GEMINI_RETRY_DELAY', minimum=0.0),
-            anthropic_api_key=os.getenv('ANTHROPIC_API_KEY'),
+            anthropic_api_key=cls._resolve_env_value('ANTHROPIC_API_KEY'),
             anthropic_model=os.getenv('ANTHROPIC_MODEL', 'claude-3-5-sonnet-20241022'),
             anthropic_temperature=parse_env_float(os.getenv('ANTHROPIC_TEMPERATURE'), 0.7, field_name='ANTHROPIC_TEMPERATURE'),
             anthropic_max_tokens=parse_env_int(os.getenv('ANTHROPIC_MAX_TOKENS'), 8192, field_name='ANTHROPIC_MAX_TOKENS', minimum=1),
@@ -1165,9 +1321,9 @@ class Config:
             # base_url is auto-set to aihubmix.com/v1 when AIHUBMIX_KEY is used and no explicit
             # OPENAI_BASE_URL override is provided.
             # Model names match upstream (e.g. gemini-3.1-pro-preview, gpt-4o, gpt-4o-free, deepseek-chat).
-            openai_api_key=os.getenv('AIHUBMIX_KEY') or os.getenv('OPENAI_API_KEY') or None,
-            openai_base_url=os.getenv('OPENAI_BASE_URL') or (
-                'https://aihubmix.com/v1' if os.getenv('AIHUBMIX_KEY') else None
+            openai_api_key=cls._resolve_env_alias_value('AIHUBMIX_KEY', 'OPENAI_API_KEY') or None,
+            openai_base_url=cls._resolve_env_value('OPENAI_BASE_URL') or (
+                'https://aihubmix.com/v1' if cls._resolve_env_value('AIHUBMIX_KEY') else None
             ),  # noqa: E501
             openai_model=os.getenv('OPENAI_MODEL', 'gpt-4o-mini'),
             openai_vision_model=os.getenv('OPENAI_VISION_MODEL') or None,
@@ -1309,26 +1465,15 @@ class Config:
             ),
             md2img_engine=cls._parse_md2img_engine(os.getenv('MD2IMG_ENGINE', 'wkhtmltoimage')),
             prefetch_realtime_quotes=os.getenv('PREFETCH_REALTIME_QUOTES', 'true').lower() == 'true',
-            database_path=os.getenv('DATABASE_PATH', './data/stock_analysis.db'),
-            sqlite_wal_enabled=os.getenv('SQLITE_WAL_ENABLED', 'true').lower() == 'true',
-            sqlite_busy_timeout_ms=parse_env_int(
-                os.getenv('SQLITE_BUSY_TIMEOUT_MS'),
-                5000,
-                field_name='SQLITE_BUSY_TIMEOUT_MS',
-                minimum=0,
-            ),
-            sqlite_write_retry_max=parse_env_int(
-                os.getenv('SQLITE_WRITE_RETRY_MAX'),
-                3,
-                field_name='SQLITE_WRITE_RETRY_MAX',
-                minimum=0,
-            ),
-            sqlite_write_retry_base_delay=parse_env_float(
-                os.getenv('SQLITE_WRITE_RETRY_BASE_DELAY'),
-                0.1,
-                field_name='SQLITE_WRITE_RETRY_BASE_DELAY',
-                minimum=0.0,
-            ),
+            database_url=database_url,
+            database_backend=database_backend,
+            mysql_host=mysql_host,
+            mysql_port=mysql_port,
+            mysql_database=mysql_database,
+            mysql_user=mysql_user,
+            mysql_password=mysql_password,
+            mysql_charset=mysql_charset,
+            mysql_connect_timeout=mysql_connect_timeout,
             save_context_snapshot=os.getenv('SAVE_CONTEXT_SNAPSHOT', 'true').lower() == 'true',
             backtest_enabled=os.getenv('BACKTEST_ENABLED', 'true').lower() == 'true',
             backtest_eval_window_days=parse_env_int(os.getenv('BACKTEST_EVAL_WINDOW_DAYS'), 10, field_name='BACKTEST_EVAL_WINDOW_DAYS', minimum=1),
@@ -1342,7 +1487,7 @@ class Config:
             ),
             log_dir=os.getenv('LOG_DIR', './logs'),
             log_level=os.getenv('LOG_LEVEL', 'INFO'),
-            max_workers=parse_env_int(os.getenv('MAX_WORKERS'), 3, field_name='MAX_WORKERS', minimum=1),
+            max_workers=parse_env_int(os.getenv('MAX_WORKERS'), 6, field_name='MAX_WORKERS', minimum=1),
             debug=os.getenv('DEBUG', 'false').lower() == 'true',
             config_validate_mode=os.getenv('CONFIG_VALIDATE_MODE', 'warn').lower(),
             http_proxy=os.getenv('HTTP_PROXY'),
@@ -1501,7 +1646,7 @@ class Config:
                 val = params.get(key)
                 if isinstance(val, str) and val.startswith('os.environ/'):
                     env_name = val.split('/', 1)[1]
-                    params[key] = os.getenv(env_name, '')
+                    params[key] = cls._resolve_env_value(env_name, default='') or ''
 
         _logger.info(f"LITELLM_CONFIG: loaded {len(model_list)} model deployment(s) from {path}")
         return model_list
@@ -1528,26 +1673,26 @@ class Config:
                 continue
             ch_upper = ch_name.upper()
 
-            base_url = os.getenv(f'LLM_{ch_upper}_BASE_URL', '').strip() or None
-            protocol_raw = os.getenv(f'LLM_{ch_upper}_PROTOCOL', '').strip()
-            enabled = parse_env_bool(os.getenv(f'LLM_{ch_upper}_ENABLED'), default=True)
+            base_url = (cls._resolve_env_value(f'LLM_{ch_upper}_BASE_URL', default='') or '').strip() or None
+            protocol_raw = (cls._resolve_env_value(f'LLM_{ch_upper}_PROTOCOL', default='') or '').strip()
+            enabled = parse_env_bool(cls._resolve_env_value(f'LLM_{ch_upper}_ENABLED'), default=True)
 
             # API keys: LLM_{NAME}_API_KEYS (multi) > LLM_{NAME}_API_KEY (single)
-            api_keys_raw = os.getenv(f'LLM_{ch_upper}_API_KEYS', '')
+            api_keys_raw = cls._resolve_env_value(f'LLM_{ch_upper}_API_KEYS', default='') or ''
             api_keys = [k.strip() for k in api_keys_raw.split(',') if k.strip()]
             if not api_keys:
-                single_key = os.getenv(f'LLM_{ch_upper}_API_KEY', '').strip()
+                single_key = (cls._resolve_env_value(f'LLM_{ch_upper}_API_KEY', default='') or '').strip()
                 if single_key:
                     api_keys = [single_key]
 
             # Models
-            models_raw = os.getenv(f'LLM_{ch_upper}_MODELS', '')
+            models_raw = cls._resolve_env_value(f'LLM_{ch_upper}_MODELS', default='') or ''
             raw_models = [m.strip() for m in models_raw.split(',') if m.strip()]
             protocol = resolve_llm_channel_protocol(protocol_raw, base_url=base_url, models=raw_models, channel_name=ch_name)
             models = [normalize_llm_channel_model(m, protocol, base_url) for m in raw_models]
 
             # Extra headers (JSON string, optional)
-            extra_headers_raw = os.getenv(f'LLM_{ch_upper}_EXTRA_HEADERS', '').strip()
+            extra_headers_raw = (cls._resolve_env_value(f'LLM_{ch_upper}_EXTRA_HEADERS', default='') or '').strip()
             extra_headers = None
             if extra_headers_raw:
                 try:
@@ -1725,7 +1870,7 @@ class Config:
 
     @classmethod
     def _get_env_file_value(cls, key: str) -> Optional[str]:
-        """Read one config key directly from the persisted local config file."""
+        """Read one config key directly from the database-backed config store."""
         config_values = read_persisted_config_map()
         value = config_values.get(key.upper())
         if value is None:
@@ -1740,85 +1885,127 @@ class Config:
         default: Optional[str] = None,
         prefer_env_file: bool = False,
     ) -> Optional[str]:
-        """Resolve one env value, optionally preferring the persisted `.env` copy."""
-        env_value = os.getenv(key)
+        """Resolve one managed config value from the database-backed store only."""
+        del prefer_env_file
+        if key in cls._BOOTSTRAP_DB_CONFIG_KEYS:
+            bootstrap_value = resolve_bootstrap_config_value(key)
+            if bootstrap_value is not None:
+                return bootstrap_value
         file_value = cls._get_env_file_value(key)
-
-        should_prefer_file = prefer_env_file or key in cls._WEBUI_RUNTIME_ENV_FILE_PRIORITY_KEYS
-        if should_prefer_file and file_value is not None:
-            if env_value is not None and cls._has_bootstrap_runtime_env_override(key):
-                return env_value
-            return file_value
-        if env_value is not None:
-            return env_value
         if file_value is not None:
             return file_value
         return default
 
     @classmethod
-    def _capture_bootstrap_runtime_env_overrides(cls) -> None:
-        """Remember process-provided runtime env overrides before dotenv mutates os.environ.
-
-        Called by ``setup_env()`` **before** ``load_dotenv()``, so ``os.environ``
-        only contains genuine process-level values (Docker ``environment:``,
-        Dockerfile ``ENV``, shell exports, etc.).
-
-        A key is treated as an explicit override when it is present in
-        ``os.environ`` and either:
-        * absent from the persisted ``.env`` file, **or**
-        * present with a **different** value.
-
-        When both values are identical, the distinction is irrelevant and we
-        do **not** flag the key, so that a later ``.env`` update by WebUI can
-        take effect on config reload without requiring a container restart.
-        """
-        if cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES_CAPTURED:
-            return
-
-        explicit_overrides = set()
-        for key in cls._WEBUI_RUNTIME_ENV_FILE_PRIORITY_KEYS:
-            env_value = os.environ.get(key)
-            if env_value is None:
+    def _resolve_env_alias_value(
+        cls,
+        *keys: str,
+        default: Optional[str] = None,
+        prefer_env_file: bool = False,
+    ) -> Optional[str]:
+        """Resolve the first non-empty value from one or more equivalent keys."""
+        for key in keys:
+            value = cls._resolve_env_value(
+                key,
+                default=None,
+                prefer_env_file=prefer_env_file,
+            )
+            if value is None:
                 continue
+            text = str(value)
+            if text.strip() == "":
+                continue
+            return text
+        return default
 
-            file_value = cls._get_env_file_value(key)
-            if file_value is None or env_value != file_value:
-                explicit_overrides.add(key)
-
-        cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES = frozenset(explicit_overrides)
+    @classmethod
+    def _capture_bootstrap_runtime_env_overrides(cls) -> None:
+        """Retained for backward compatibility; runtime env overrides are disabled."""
         cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES_CAPTURED = True
 
     @classmethod
     def _has_bootstrap_runtime_env_override(cls, key: str) -> bool:
-        cls._capture_bootstrap_runtime_env_overrides()
-        return key in cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES
+        del key
+        return False
 
     @classmethod
     def _resolve_report_language_env_value(
         cls,
-        preexisting_env_value: Optional[str],
     ) -> str:
-        """Resolve REPORT_LANGUAGE while preserving real process env overrides."""
+        """Resolve REPORT_LANGUAGE from the database-backed runtime config."""
         file_value = cls._get_env_file_value("REPORT_LANGUAGE")
-        env_value = os.getenv("REPORT_LANGUAGE")
-
-        if preexisting_env_value is not None:
-            env_text = preexisting_env_value.strip()
-            file_text = (file_value or "").strip()
-            if file_text and env_text and env_text.lower() != file_text.lower():
-                env_file = str(get_active_persisted_config_path())
-                logging.getLogger(__name__).warning(
-                    "REPORT_LANGUAGE environment value '%s' overrides %s ('%s')",
-                    preexisting_env_value,
-                    env_file,
-                    file_value,
-                )
-            return preexisting_env_value
 
         if file_value is not None:
             return file_value
 
-        return env_value or "zh"
+        return os.getenv("REPORT_LANGUAGE") or "zh"
+
+    @classmethod
+    def _managed_runtime_env_keys(cls) -> frozenset[str]:
+        """Return config keys that must not fall back to process env values."""
+        if cls._MANAGED_RUNTIME_ENV_KEYS is not None:
+            return cls._MANAGED_RUNTIME_ENV_KEYS
+
+        source = Path(__file__).read_text(encoding="utf-8")
+        patterns = (
+            r"os\.getenv\(\s*['\"]([A-Za-z0-9_.-]+)['\"]",
+            r"_resolve_env_value\(\s*['\"]([A-Za-z0-9_.-]+)['\"]",
+        )
+        keys = set()
+        for pattern in patterns:
+            keys.update(re.findall(pattern, source, flags=re.MULTILINE))
+
+        keys.update(
+            {
+                "DATABASE_URL",
+                "MYSQL_HOST",
+                "MYSQL_PORT",
+                "MYSQL_DATABASE",
+                "MYSQL_DB",
+                "MYSQL_USER",
+                "MYSQL_USERNAME",
+                "MYSQL_PASSWORD",
+                "MYSQL_CHARSET",
+                "MYSQL_CONNECT_TIMEOUT",
+                "USE_PROXY",
+                "PROXY_HOST",
+                "PROXY_PORT",
+                "HTTP_PROXY",
+                "HTTPS_PROXY",
+                "NO_PROXY",
+                "http_proxy",
+                "https_proxy",
+                "no_proxy",
+                "DB_HOST",
+                "DB_PORT",
+                "DB_NAME",
+                "DB_USER",
+                "DB_USERNAME",
+                "DB_PASSWORD",
+                "DB_CHARSET",
+                "DB_CONNECT_TIMEOUT",
+                "POJ_MYSQL_URL",
+                "POJ_MYSQL_IP",
+                "POJ_MYSQL_PORT",
+                "POJ_MYSQL_DB",
+                "POJ_MYSQL_USERNAME",
+                "POJ_MYSQL_PASSWORD",
+                "poj.mysql.url",
+                "poj.mysql.ip",
+                "poj.mysql.port",
+                "poj.mysql.db",
+                "poj.mysql.username",
+                "poj.mysql.password",
+            }
+        )
+        cls._MANAGED_RUNTIME_ENV_KEYS = frozenset(keys)
+        return cls._MANAGED_RUNTIME_ENV_KEYS
+
+    @classmethod
+    def _reset_managed_runtime_environment(cls) -> None:
+        """Clear managed runtime config env keys before reloading DB values."""
+        for key in cls._managed_runtime_env_keys():
+            os.environ.pop(key, None)
 
     @classmethod
     def _parse_report_language(cls, value: Optional[str]) -> str:
@@ -1921,11 +2108,39 @@ class Config:
         return resolved
 
     @classmethod
+    def _resolve_database_backend(
+        cls,
+        explicit_backend: Optional[str],
+        *,
+        database_url: Optional[str],
+        mysql_host: Optional[str],
+        mysql_database: Optional[str],
+        mysql_user: Optional[str],
+    ) -> str:
+        """Resolve desired database backend."""
+        backend = (explicit_backend or "mysql").strip().lower()
+        if backend not in {"auto", "mysql"}:
+            logging.getLogger(__name__).warning(
+                "DATABASE_BACKEND '%s' invalid, fallback to 'mysql' (valid: auto/mysql)",
+                explicit_backend,
+            )
+            backend = "mysql"
+
+        if backend == "auto":
+            if database_url and database_url.strip():
+                return "mysql"
+            if mysql_host and mysql_database and mysql_user:
+                return "mysql"
+            return "mysql"
+        return backend
+
+    @classmethod
     def reset_instance(cls) -> None:
         """重置单例（主要用于测试）"""
         cls._instance = None
         cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES_CAPTURED = False
         cls._BOOTSTRAP_RUNTIME_ENV_OVERRIDES = frozenset()
+        cls._MANAGED_RUNTIME_ENV_KEYS = None
 
     def has_searxng_enabled(self) -> bool:
         """Whether SearXNG fallback is enabled via self-hosted or public mode."""
@@ -1994,26 +2209,34 @@ class Config:
 
     def refresh_stock_list(self) -> None:
         """
-        热读取 STOCK_LIST 环境变量并更新配置中的自选股列表
+        热读取数据库自选股列表并更新配置中的自选股缓存
         
         支持两种配置方式：
-        1. 本地持久化配置文件（默认 `local/config.json`） - 修改后下次执行自动生效
-        2. 系统环境变量（GitHub Actions、Docker） - 启动时固定，运行中不变
+        1. 优先读取数据库 watchlist 表
+        2. watchlist 为空时回退到 legacy `STOCK_LIST`
         """
-        stock_list_str = ''
-        config_values = read_persisted_config_map()
-        if config_values:
-            stock_list_str = (config_values.get('STOCK_LIST') or '').strip()
+        stock_list: List[str] = []
 
-        # 如果本地配置文件不存在或未配置，才尝试从系统环境变量读取
-        if not stock_list_str:
-            stock_list_str = os.getenv('STOCK_LIST', '')
+        try:
+            from src.services.watchlist_service import WatchlistService
 
-        stock_list = [
-            (c or "").strip().upper()
-            for c in stock_list_str.split(',')
-            if (c or "").strip()
-        ]
+            stock_list = WatchlistService().list_codes()
+        except Exception as exc:
+            logger.debug("refresh_stock_list fallback to legacy STOCK_LIST: %s", exc)
+
+        if not stock_list:
+            stock_list_str = ''
+            config_values = read_persisted_config_map()
+            if config_values:
+                stock_list_str = (config_values.get('STOCK_LIST') or '').strip()
+            if not stock_list_str:
+                stock_list_str = os.getenv('STOCK_LIST', '')
+
+            stock_list = [
+                (c or "").strip().upper()
+                for c in stock_list_str.split(',')
+                if (c or "").strip()
+            ]
 
         if not stock_list:
             stock_list = ['000001']
@@ -2311,15 +2534,36 @@ class Config:
         """
         return [issue.message for issue in self.validate_structured()]
     
+    def get_mysql_db_url(self) -> Optional[str]:
+        """Return the configured MySQL URL when configuration is complete."""
+        explicit_url = (self.database_url or "").strip()
+        if explicit_url:
+            return explicit_url
+
+        if not (self.mysql_host and self.mysql_database and self.mysql_user):
+            return None
+
+        return URL.create(
+            "mysql+pymysql",
+            username=self.mysql_user,
+            password=self.mysql_password or "",
+            host=self.mysql_host,
+            port=int(self.mysql_port or 3306),
+            database=self.mysql_database,
+            query={
+                "charset": self.mysql_charset or "utf8mb4",
+                "connect_timeout": str(max(1, int(self.mysql_connect_timeout or 5))),
+            },
+        ).render_as_string(hide_password=False)
+
     def get_db_url(self) -> str:
-        """
-        获取 SQLAlchemy 数据库连接 URL
-        
-        自动创建数据库目录（如果不存在）
-        """
-        db_path = Path(self.database_path)
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        return f"sqlite:///{db_path.absolute()}"
+        """Return the required MySQL database URL."""
+        mysql_url = self.get_mysql_db_url()
+        if mysql_url:
+            return mysql_url
+        raise RuntimeError(
+            "MySQL configuration is incomplete. Set DATABASE_URL or MYSQL_HOST/MYSQL_DATABASE/MYSQL_USER."
+        )
 
 
 # === 便捷的配置访问函数 ===
@@ -2352,6 +2596,38 @@ def get_api_keys_for_model(model: str, config: Config) -> List[str]:
     return []
 
 
+def get_db_config_value(key: str, default: Optional[str] = None) -> Optional[str]:
+    """Read one DB-backed config value without relying on process env fallbacks."""
+    return Config._resolve_env_value(key, default=default)
+
+
+def get_db_config_alias_value(*keys: str, default: Optional[str] = None) -> Optional[str]:
+    """Read the first non-empty DB-backed value from equivalent keys."""
+    return Config._resolve_env_alias_value(*keys, default=default)
+
+
+def _split_db_config_values(raw_value: Optional[str]) -> List[str]:
+    return [item.strip() for item in (raw_value or "").split(",") if item and item.strip()]
+
+
+def get_openai_compatible_runtime_keys(config: Optional[Config] = None) -> List[str]:
+    """Resolve OpenAI-compatible keys from DB-backed runtime config."""
+    if config is not None and getattr(config, "openai_api_keys", None):
+        return [key for key in config.openai_api_keys if key and len(key) >= 8]
+
+    openai_api_keys = _split_db_config_values(get_db_config_value("OPENAI_API_KEYS", ""))
+    if openai_api_keys:
+        return openai_api_keys
+
+    fallback_key = get_db_config_alias_value(
+        "DSA_HERMES_OPENAI_API_KEY",
+        "AIHUBMIX_KEY",
+        "OPENAI_API_KEY",
+        default="",
+    )
+    return [fallback_key] if fallback_key else []
+
+
 def extra_litellm_params(model: str, config: Config) -> Dict[str, Any]:
     """Build extra litellm params for a model (legacy path only).
 
@@ -2379,7 +2655,7 @@ if __name__ == "__main__":
     config = get_config()
     print("=== 配置加载测试 ===")
     print(f"自选股列表: {config.stock_list}")
-    print(f"数据库路径: {config.database_path}")
+    print(f"数据库后端: {config.database_backend}")
     print(f"最大并发数: {config.max_workers}")
     print(f"调试模式: {config.debug}")
     

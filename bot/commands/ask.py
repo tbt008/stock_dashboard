@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from bot.commands.base import BotCommand
 from bot.models import BotMessage, BotResponse
+from bot.progress import get_progress_callback
 from data_provider.base import canonical_stock_code
 from src.config import get_config
 from src.storage import get_db
@@ -236,12 +237,14 @@ class AskCommand(BotCommand):
         try:
             from src.agent.factory import build_agent_executor
 
+            progress_callback = get_progress_callback(message)
             executor = build_agent_executor(config, skills=[skill_id] if skill_id else None)
             user_msg = self._build_user_message(code, skill_id, skill_text)
             session_id = f"{message.platform}_{message.user_id}:ask_{code}_{uuid.uuid4()}"
             result = executor.chat(
                 message=user_msg,
                 session_id=session_id,
+                progress_callback=progress_callback,
                 context=self._build_execution_context(code, skill_id),
             )
 
@@ -268,10 +271,20 @@ class AskCommand(BotCommand):
         from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError, as_completed
 
         skill_name = self._resolve_skill_name(skill_id)
+        progress_callback = get_progress_callback(message)
         results: Dict[str, Dict[str, Any]] = {}
         errors: Dict[str, str] = {}
         started_at = time.monotonic()
         overall_timeout_s = self._MULTI_ANALYZE_TIMEOUT_S
+
+        if progress_callback:
+            progress_callback(
+                {
+                    "type": "thinking",
+                    "step": 1,
+                    "message": f"正在并行分析 {len(codes)} 只股票...",
+                }
+            )
 
         platform = message.platform
         user_id = message.user_id
@@ -330,6 +343,15 @@ class AskCommand(BotCommand):
                 except Exception as exc:
                     code = future_map[future]
                     errors[code] = f"执行异常: {exc}"
+                if progress_callback:
+                    completed = len(results) + len(errors)
+                    progress_callback(
+                        {
+                            "type": "generating",
+                            "step": 1,
+                            "message": f"{completed}/{len(codes)} 只股票已完成，正在汇总结果...",
+                        }
+                    )
         except FutureTimeoutError:
             logger.warning("[AskCommand] Multi-stock analysis hit overall timeout (%.1fs)", overall_timeout_s)
             for future, code in future_map.items():

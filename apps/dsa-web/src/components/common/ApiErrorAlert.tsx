@@ -18,7 +18,9 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
   dismissLabel = '关闭',
   onDismiss,
 }) => {
-  const showDetails = error.rawMessage.trim() && error.rawMessage.trim() !== error.message.trim();
+  const rawMessage = error.rawMessage.trim();
+  const hideGenericTimeoutDetail = /^timeout of \d+ms exceeded$/i.test(rawMessage);
+  const showDetails = rawMessage && rawMessage !== error.message.trim() && !hideGenericTimeoutDetail;
 
   return (
     <div

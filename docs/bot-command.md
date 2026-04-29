@@ -52,10 +52,9 @@ bot/
 ├── commands/               # 命令处理器
 │   ├── __init__.py
 │   ├── base.py             # 命令抽象基类
-│   ├── analyze.py          # /analyze 股票分析
-│   ├── market.py           # /market 大盘复盘
-│   ├── help.py             # /help 帮助信息
-│   └── status.py           # /status 系统状态
+│   ├── new.py              # /new 开启新的会话
+│   ├── clear.py            # /clear 清空当前上下文
+│   └── chat.py             # 兼容旧式显式聊天调用
 └── platforms/              # 平台适配器
     ├── __init__.py
     ├── base.py             # 平台抽象基类
@@ -185,15 +184,11 @@ class CommandDispatcher:
 
 |------|------|------|------|
 
-| /analyze | /a, 分析 | 分析指定股票 | `/analyze 600519` |
+| /new | - | 开启新的会话 | `/new` |
 
-| /market | /m, 大盘 | 大盘复盘 | `/market` |
+| /clear | - | 清空当前上下文 | `/clear` |
 
-| /batch | /b, 批量 | 批量分析自选股 | `/batch` |
-
-| /help | /h, 帮助 | 显示帮助信息 | `/help` |
-
-| /status | /s, 状态 | 系统状态 | `/status` |
+除 `/new` 和 `/clear` 外，其余消息都会按自然语言原样交给 Agent；即使文本以 `/` 开头，只要不是这两个命令，也不会再被 dispatcher 改写成其他内部命令。
 
 ## 五、Webhook 路由
 
@@ -262,4 +257,3 @@ telegram_webhook_secret: str           # 新增：Webhook 密钥
     bot_rate_limit_window: int = 60       # 频率限制：窗口时间（秒）
     bot_admin_users: List[str] = field(default_factory=list)  # 管理员用户 ID 列表，限制敏感操作
 ```
-

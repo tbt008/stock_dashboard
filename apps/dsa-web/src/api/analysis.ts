@@ -10,6 +10,8 @@ import type {
   TaskListResponse,
 } from '../types/analysis';
 
+const ANALYSIS_REQUEST_TIMEOUT_MS = 120000;
+
 // ============ API Interfaces ============
 
 export const analysisApi = {
@@ -33,7 +35,8 @@ export const analysisApi = {
 
     const response = await apiClient.post<Record<string, unknown>>(
       '/api/v1/analysis/analyze',
-      requestData
+      requestData,
+      { timeout: ANALYSIS_REQUEST_TIMEOUT_MS },
     );
 
     const result = toCamelCase<AnalyzeResponse>(response.data);
@@ -68,9 +71,10 @@ export const analysisApi = {
       '/api/v1/analysis/analyze',
       requestData,
       {
+        timeout: ANALYSIS_REQUEST_TIMEOUT_MS,
         // Allow 202 accepted responses in addition to standard success codes.
         validateStatus: (status) => status === 200 || status === 202 || status === 409,
-      }
+      },
     );
 
     // Handle duplicate submission compatibility.
@@ -93,7 +97,7 @@ export const analysisApi = {
    */
   getStatus: async (taskId: string): Promise<TaskStatus> => {
     const response = await apiClient.get<Record<string, unknown>>(
-      `/api/v1/analysis/status/${taskId}`
+      `/api/v1/analysis/status/${taskId}`,
     );
 
     const data = toCamelCase<TaskStatus>(response.data);
@@ -119,7 +123,7 @@ export const analysisApi = {
   }): Promise<TaskListResponse> => {
     const response = await apiClient.get<Record<string, unknown>>(
       '/api/v1/analysis/tasks',
-      { params }
+      { params },
     );
 
     const data = toCamelCase<TaskListResponse>(response.data);

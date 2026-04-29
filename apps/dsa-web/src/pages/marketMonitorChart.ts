@@ -23,6 +23,11 @@ export type IntradayAxisConfig = {
   ticks: number[];
 };
 
+export type AshareLimitPrices = {
+  upperLimit: number;
+  lowerLimit: number;
+};
+
 function parseClockLabel(value?: string | null): string {
   if (!value) {
     return '';
@@ -62,26 +67,60 @@ function convertToSessionMinute(clock: string): number | null {
   return 121 + (totalMinutes - afternoonStart);
 }
 
+function roundUpToStep(value: number, step: number): number {
+  return Math.ceil(value / step) * step;
+}
+
+function roundToPriceStep(value: number): number {
+  return Number(value.toFixed(2));
+}
+
+export function resolveAshareLimitPrices(referencePrice: number): AshareLimitPrices | null {
+  if (!Number.isFinite(referencePrice) || referencePrice <= 0) {
+    return null;
+  }
+
+  return {
+    lowerLimit: roundToPriceStep(referencePrice * 0.9),
+    upperLimit: roundToPriceStep(referencePrice * 1.1),
+  };
+}
+
+function sessionMinuteToClock(value: number): string {
+  const minute = Math.max(0, Math.min(241, Math.round(value)));
+  const totalMinutes = minute <= 120 ? (9 * 60 + 30) + minute : (13 * 60) + (minute - 121);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+function buildAshareTicks(domainEnd: number): number[] {
+  const end = Math.max(0, Math.min(241, Math.round(domainEnd)));
+  const ticks: number[] = [];
+
+  if (end <= 120) {
+    const step = end <= 75 ? 15 : 30;
+    for (let tick = 0; tick <= end; tick += step) {
+      ticks.push(tick);
+    }
+  } else {
+    for (let tick = 0; tick <= 120; tick += 30) {
+      ticks.push(tick);
+    }
+    for (let tick = 121; tick <= end; tick += 30) {
+      ticks.push(tick);
+    }
+  }
+
+  if (ticks[ticks.length - 1] !== end) {
+    ticks.push(end);
+  }
+
+  return ticks.filter((tick, index, items) => items.indexOf(tick) === index);
+}
+
 export function formatIntradayTick(value: number): string {
-  if (value <= 0) {
-    return '09:30';
-  }
-  if (value === 60) {
-    return '10:30';
-  }
-  if (value === 120) {
-    return '11:30';
-  }
-  if (value === 121) {
-    return '13:00';
-  }
-  if (value === 181) {
-    return '14:00';
-  }
-  if (value >= 241) {
-    return '15:00';
-  }
-  return '';
+  return sessionMinuteToClock(value);
 }
 
 export function resolveIntradayAxisLabel(value: number, market: string, series: IntradayChartPoint[]): string {
@@ -137,27 +176,26 @@ export function resolveIntradayAxisConfig(
   }
 
   const referencePrice = summary.previousClose || summary.latest || 0;
-  const priceCandidates = [
-    summary.low,
-    summary.high,
-    summary.support,
-    summary.resistance,
-    summary.latest,
-    summary.latestAverage,
-    ...series.flatMap((item) => [item.close, item.average ?? item.close]),
-  ].filter((value) => Number.isFinite(value));
-  const rawMaxDeviation = Math.max(
-    ...priceCandidates.map((value) => Math.abs(value - referencePrice)),
-    referencePrice * 0.001,
-    0.01,
-  );
-  const paddedDeviation = rawMaxDeviation + Math.max(rawMaxDeviation * 0.08, referencePrice * 0.0015, 0.01);
-  const percentSpan = referencePrice > 0 ? (paddedDeviation / referencePrice) * 100 : 1;
+  const latestSessionMinute = series.length > 0
+    ? Math.max(...series.map((item) => item.sessionMinute))
+    : 0;
+  const limitPrices = resolveAshareLimitPrices(referencePrice);
+  const lowerBound = limitPrices?.lowerLimit ?? 0;
+  const upperBound = limitPrices?.upperLimit ?? 0;
+  const lowerPercent = referencePrice > 0 ? -10 : -1;
+  const upperPercent = referencePrice > 0 ? 10 : 1;
+  let xDomainEnd = 241;
+
+  if (latestSessionMinute > 0 && latestSessionMinute <= 120) {
+    xDomainEnd = Math.min(120, Math.max(60, roundUpToStep(latestSessionMinute + 15, 15)));
+  } else if (latestSessionMinute > 120 && latestSessionMinute < 241) {
+    xDomainEnd = Math.min(241, Math.max(181, roundUpToStep(latestSessionMinute + 20, 20)));
+  }
 
   return {
-    priceDomain: [referencePrice - paddedDeviation, referencePrice + paddedDeviation],
-    percentDomain: [-percentSpan, percentSpan],
-    xDomain: [0, 241],
-    ticks: [0, 60, 120, 181, 241],
+    priceDomain: [lowerBound, upperBound],
+    percentDomain: [lowerPercent, upperPercent],
+    xDomain: [0, xDomainEnd],
+    ticks: buildAshareTicks(xDomainEnd),
   };
 }

@@ -22,6 +22,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from src.config import get_openai_compatible_runtime_keys
+
 logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
@@ -45,11 +47,44 @@ HERMES_MODEL_NAME = "hermes-agent"
 API_KEY = "dsa-hermes-local"
 PLUGIN_NAME = "dsa_stock_tools"
 PLUGIN_TOOLSET = "plugin_dsa_stock_tools"
-UPSTREAM_PROVIDER_KEY = "my_codex"
-UPSTREAM_MODEL = "gpt-5.4"
-UPSTREAM_BASE_URL = "http://120.53.242.115:8099/v1"
+UPSTREAM_PROVIDER_KEY = "dsa_openai_compatible"
 UPSTREAM_API_MODE = "codex_responses"
-UPSTREAM_REASONING_EFFORT = "medium"
+UPSTREAM_DEFAULT_MODEL = "gpt-5.4"
+UPSTREAM_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+UPSTREAM_DEFAULT_REASONING_EFFORT = "medium"
+_WINDOWS_STALE_PID_WINERRORS = {87}
+
+
+def _resolve_hermes_upstream_api_key(config=None) -> str:
+    dedicated_key = ""
+    try:
+        from src.config import get_db_config_value
+
+        dedicated_key = (get_db_config_value("DSA_HERMES_OPENAI_API_KEY", "") or "").strip()
+    except Exception:
+        dedicated_key = ""
+    if not dedicated_key:
+        dedicated_key = (os.getenv("DSA_HERMES_OPENAI_API_KEY", "") or "").strip()
+    if dedicated_key:
+        return dedicated_key
+
+    keys = get_openai_compatible_runtime_keys(config=config)
+    return keys[0].strip() if keys else ""
+
+
+def get_ask_stock_availability(config) -> Dict[str, Any]:
+    """Return ask-stock availability including Hermes upstream key requirements."""
+    base_availability = getattr(config, "get_agent_availability", lambda: {"enabled": True, "reason": "enabled"})()
+    if not base_availability.get("enabled", False):
+        return dict(base_availability)
+
+    if not _resolve_hermes_upstream_api_key(config=config):
+        return {
+            "enabled": False,
+            "reason": "missing_openai_api_key",
+        }
+
+    return {"enabled": True, "reason": "enabled"}
 
 
 def get_tool_token() -> str:
@@ -62,18 +97,26 @@ def hermes_base_url() -> str:
     return f"http://{host}:{port}"
 
 
-def _discover_python311() -> str:
-    candidates = [
-        os.getenv("HERMES_PYTHON_BIN", "").strip(),
-        "/Users/admin/.local/bin/python3.11",
-        "python3.11",
-    ]
-    for candidate in candidates:
-        if not candidate:
+def _discover_python311() -> List[str]:
+    candidate_cmds: List[List[str]] = []
+    env_python = os.getenv("HERMES_PYTHON_BIN", "").strip()
+    if env_python:
+        candidate_cmds.append([env_python])
+    candidate_cmds.extend(
+        [
+            ["py", "-3.11"],
+            ["python3.11"],
+            ["python"],
+            ["/Users/admin/.local/bin/python3.11"],
+        ]
+    )
+
+    for candidate_cmd in candidate_cmds:
+        if not candidate_cmd:
             continue
         try:
             proc = subprocess.run(
-                [candidate, "--version"],
+                [*candidate_cmd, "--version"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -82,7 +125,7 @@ def _discover_python311() -> str:
         except Exception:
             continue
         if proc.returncode == 0 and "Python 3.11" in (proc.stdout or ""):
-            return candidate
+            return candidate_cmd
     raise RuntimeError(
         "Hermes integration requires Python 3.11. "
         "Set HERMES_PYTHON_BIN to a working python3.11 interpreter."
@@ -108,11 +151,51 @@ def _healthcheck(base_url: str, timeout: float = 1.5) -> bool:
         return False
 
 
+def _cleanup_windows_stale_gateway_pid() -> None:
+    """Remove Hermes' stale gateway PID file when Windows rejects signal-0 checks."""
+    if os.name != "nt":
+        return
+
+    pid_path = HERMES_HOME / "gateway.pid"
+    if not pid_path.exists():
+        return
+
+    try:
+        payload = json.loads(pid_path.read_text(encoding="utf-8"))
+        pid = int(payload.get("pid"))
+    except Exception:
+        logger.warning("[HermesSidecar] Removing unreadable gateway PID file: %s", pid_path)
+        pid_path.unlink(missing_ok=True)
+        return
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        logger.info("[HermesSidecar] Removing stale Hermes gateway PID file for exited PID %s", pid)
+        pid_path.unlink(missing_ok=True)
+        return
+    except PermissionError:
+        return
+    except OSError as exc:
+        if getattr(exc, "winerror", None) in _WINDOWS_STALE_PID_WINERRORS:
+            logger.warning(
+                "[HermesSidecar] Removing stale Hermes gateway PID file after WinError %s for PID %s",
+                getattr(exc, "winerror", None),
+                pid,
+            )
+            pid_path.unlink(missing_ok=True)
+            return
+        return
+
 def _run_command(args: list[str], *, cwd: Path) -> None:
     logger.info("[HermesSidecar] Running command: %s", " ".join(args))
+    env = os.environ.copy()
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
     proc = subprocess.run(
         args,
         cwd=str(cwd),
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -124,7 +207,56 @@ def _run_command(args: list[str], *, cwd: Path) -> None:
 
 
 def _venv_python() -> str:
+    if os.name == "nt":
+        return str(HERMES_VENV / "Scripts" / "python.exe")
     return str(HERMES_VENV / "bin" / "python")
+
+
+def _normalize_upstream_base_url(base_url: str) -> str:
+    cleaned = (base_url or "").strip().rstrip("/")
+    if cleaned.endswith("/responses"):
+        return cleaned[: -len("/responses")]
+    if cleaned.endswith("/chat/completions"):
+        return cleaned[: -len("/chat/completions")]
+    return cleaned
+
+
+def _resolve_upstream_runtime(config) -> Dict[str, str]:
+    from src.config import get_effective_agent_primary_model, resolve_litellm_wire_model
+
+    requested_model = (
+        get_effective_agent_primary_model(config)
+        or getattr(config, "litellm_model", "")
+        or f"openai/{UPSTREAM_DEFAULT_MODEL}"
+    ).strip()
+    wire_model = (resolve_litellm_wire_model(requested_model, config) or requested_model).strip()
+    if "/" in wire_model:
+        provider, provider_model = wire_model.split("/", 1)
+    else:
+        provider, provider_model = "openai", wire_model
+
+    provider = (provider or "openai").strip().lower()
+    if provider != "openai":
+        raise RuntimeError(
+            "Hermes ask-stock sidecar currently requires an OpenAI-compatible Agent model. "
+            f"Current effective Agent model is '{requested_model}'."
+        )
+
+    base_url = _normalize_upstream_base_url(
+        getattr(config, "openai_base_url", "") or UPSTREAM_DEFAULT_BASE_URL
+    )
+    reasoning_effort = (
+        getattr(config, "openai_reasoning_effort", None)
+        or UPSTREAM_DEFAULT_REASONING_EFFORT
+    )
+
+    return {
+        "provider_key": UPSTREAM_PROVIDER_KEY,
+        "model": (provider_model or UPSTREAM_DEFAULT_MODEL).strip(),
+        "base_url": base_url,
+        "api_mode": UPSTREAM_API_MODE,
+        "reasoning_effort": str(reasoning_effort).strip().lower() or UPSTREAM_DEFAULT_REASONING_EFFORT,
+    }
 
 
 def _write_plugin_files(dsa_api_base_url: str) -> None:
@@ -220,26 +352,27 @@ def register(ctx):
 def _write_config(_config, dsa_api_base_url: str) -> None:
     HERMES_HOME.mkdir(parents=True, exist_ok=True)
     _write_plugin_files(dsa_api_base_url)
+    upstream = _resolve_upstream_runtime(_config)
 
     config_yaml = f"""model:
-  provider: {UPSTREAM_PROVIDER_KEY}
-  default: {UPSTREAM_MODEL}
+  provider: {upstream["provider_key"]}
+  default: {upstream["model"]}
 agent:
-  reasoning_effort: {UPSTREAM_REASONING_EFFORT}
+  reasoning_effort: {upstream["reasoning_effort"]}
 providers:
-  {UPSTREAM_PROVIDER_KEY}:
-    name: {UPSTREAM_PROVIDER_KEY}
-    base_url: {UPSTREAM_BASE_URL}
+  {upstream["provider_key"]}:
+    name: {upstream["provider_key"]}
+    base_url: {upstream["base_url"]}
     key_env: OPENAI_API_KEY
-    api_mode: {UPSTREAM_API_MODE}
-    default_model: {UPSTREAM_MODEL}
+    api_mode: {upstream["api_mode"]}
+    default_model: {upstream["model"]}
 custom_providers:
-  - name: {UPSTREAM_PROVIDER_KEY}
-    provider_key: {UPSTREAM_PROVIDER_KEY}
-    base_url: {UPSTREAM_BASE_URL}
+  - name: {upstream["provider_key"]}
+    provider_key: {upstream["provider_key"]}
+    base_url: {upstream["base_url"]}
     key_env: OPENAI_API_KEY
-    api_mode: {UPSTREAM_API_MODE}
-    model: {UPSTREAM_MODEL}
+    api_mode: {upstream["api_mode"]}
+    model: {upstream["model"]}
 platforms:
   api_server:
     enabled: true
@@ -261,12 +394,12 @@ def _bootstrap_if_needed() -> None:
     if _BOOTSTRAPPED and Path(_venv_python()).exists():
         return
 
-    python311 = _discover_python311()
+    python311_cmd = _discover_python311()
     RUNTIME_ROOT.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
     if not Path(_venv_python()).exists():
-        _run_command([python311, "-m", "venv", str(HERMES_VENV)], cwd=REPO_ROOT)
+        _run_command([*python311_cmd, "-m", "venv", str(HERMES_VENV)], cwd=REPO_ROOT)
         _run_command([_venv_python(), "-m", "pip", "install", "--upgrade", "pip"], cwd=REPO_ROOT)
         _run_command(
             [_venv_python(), "-m", "pip", "install", "-e", str(HERMES_REPO), "aiohttp", "openai"],
@@ -287,6 +420,7 @@ def ensure_sidecar_running(config, *, dsa_api_base_url: str) -> str:
 
         _bootstrap_if_needed()
         _write_config(config, _normalize_local_base_url(dsa_api_base_url))
+        _cleanup_windows_stale_gateway_pid()
 
         env = os.environ.copy()
         env["HERMES_HOME"] = str(HERMES_HOME)
@@ -295,14 +429,13 @@ def ensure_sidecar_running(config, *, dsa_api_base_url: str) -> str:
         env["API_SERVER_KEY"] = API_KEY
         env["DSA_HERMES_TOOL_BASE_URL"] = _normalize_local_base_url(dsa_api_base_url)
         env["DSA_HERMES_TOOL_TOKEN"] = _TOOL_TOKEN
-        hermes_openai_api_key = (
-            os.getenv("DSA_HERMES_OPENAI_API_KEY", "").strip()
-            or os.getenv("OPENAI_API_KEY", "").strip()
-        )
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        hermes_openai_api_key = _resolve_hermes_upstream_api_key(config=config)
         if not hermes_openai_api_key:
             raise RuntimeError(
-                "Hermes Codex upstream requires OPENAI_API_KEY. "
-                "Set DSA_HERMES_OPENAI_API_KEY or OPENAI_API_KEY before starting ask-stock chat."
+                "Hermes Codex upstream requires OpenAI-compatible credentials. "
+                "Configure DSA_HERMES_OPENAI_API_KEY, OPENAI_API_KEYS, AIHUBMIX_KEY, or OPENAI_API_KEY before starting ask-stock chat."
             )
         env["OPENAI_API_KEY"] = hermes_openai_api_key
 
@@ -405,6 +538,22 @@ def call_chat_completion_stream(
     decoder = codecs.getincrementaldecoder("utf-8")()
     buffer = ""
 
+    def _iter_stream_text(response):
+        readline = getattr(response, "readline", None)
+        if callable(readline):
+            while True:
+                chunk = readline()
+                if not chunk:
+                    break
+                yield decoder.decode(chunk)
+            return
+
+        while True:
+            chunk = response.read(1024)
+            if not chunk:
+                break
+            yield decoder.decode(chunk)
+
     def _handle_event(data: str) -> bool:
         nonlocal usage, model
         if data == "[DONE]":
@@ -433,11 +582,10 @@ def call_chat_completion_stream(
 
     try:
         with urllib.request.urlopen(request, timeout=300) as response:
-            while True:
-                chunk = response.read(8192)
-                if not chunk:
-                    break
-                buffer += decoder.decode(chunk)
+            for chunk_text in _iter_stream_text(response):
+                if not chunk_text:
+                    continue
+                buffer += chunk_text
                 events, buffer = _extract_sse_data_events(buffer)
                 for event in events:
                     if _handle_event(event):

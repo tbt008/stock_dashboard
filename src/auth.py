@@ -56,9 +56,11 @@ def _ensure_env_loaded() -> None:
 
 
 def _get_data_dir() -> Path:
-    """Return DATA_DIR as parent of DATABASE_PATH."""
-    db_path = os.getenv("DATABASE_PATH", "./data/stock_analysis.db")
-    return Path(db_path).resolve().parent
+    """Return the runtime data directory for auth artifacts."""
+    configured = (os.getenv("DATA_DIR") or "").strip()
+    if configured:
+        return Path(configured).resolve()
+    return (Path(__file__).resolve().parent.parent / "data").resolve()
 
 
 def _get_credential_path() -> Path:

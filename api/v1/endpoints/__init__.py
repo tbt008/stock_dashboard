@@ -12,6 +12,7 @@ from api.v1.endpoints import (
     health,
     analysis,
     history,
+    market,
     stocks,
     backtest,
     system_config,
@@ -20,11 +21,13 @@ from api.v1.endpoints import (
     usage,
     portfolio,
     selector,
+    watchlist,
 )
 __all__ = [
     "health",
     "analysis",
     "history",
+    "market",
     "stocks",
     "backtest",
     "system_config",
@@ -33,4 +36,5 @@ __all__ = [
     "usage",
     "portfolio",
     "selector",
+    "watchlist",
 ]

@@ -313,6 +313,15 @@ class BaseFetcher(ABC):
         """
         return None
 
+    def get_broken_board_count(self, date: Optional[str] = None) -> Optional[int]:
+        """
+        获取炸板家数。
+
+        Args:
+            date: 交易日，格式 YYYYMMDD；为空时由数据源自行兜底。
+        """
+        return None
+
     def get_sector_rankings(self, n: int = 5) -> Optional[Tuple[List[Dict], List[Dict]]]:
         """
         获取板块涨跌榜
@@ -1674,6 +1683,19 @@ class DataFetcherManager:
                 logger.warning(f"[{fetcher.name}] 获取市场统计失败: {e}")
                 continue
         return {}
+
+    def get_broken_board_count(self, date: Optional[str] = None) -> Optional[int]:
+        """获取炸板家数（自动切换数据源）。"""
+        for fetcher in self._get_fetchers_snapshot():
+            try:
+                count = fetcher.get_broken_board_count(date=date)
+                if count is not None:
+                    logger.info(f"[{fetcher.name}] 获取炸板家数成功")
+                    return count
+            except Exception as e:
+                logger.warning(f"[{fetcher.name}] 获取炸板家数失败: {e}")
+                continue
+        return None
 
     def _run_with_timeout(
         self,
